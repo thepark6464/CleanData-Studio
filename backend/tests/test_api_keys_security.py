@@ -37,7 +37,7 @@ def _make_client(tmp_path, environment: str = "production") -> TestClient:
 
 
 def test_api_key_lifecycle_plan_gating_and_usage(tmp_path):
-    client = _make_client(tmp_path)
+    client = _make_client(tmp_path, environment="test")
     free_user = "user-free-no-api"
     pro_user = "user-pro-api"
     free_headers = {"Authorization": f"Bearer {_make_jwt(free_user)}"}

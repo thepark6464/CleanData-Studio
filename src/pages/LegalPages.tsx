@@ -108,10 +108,11 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               keys are shown once at creation and persisted strictly as peppered HMAC-SHA256 hashes.
             </li>
             <li>
-              <strong>Payment &amp; Billing Records:</strong> Online payments and recurring mandates
-              are processed by Cashfree Payments. We store Cashfree order/subscription references,
-              INR amounts, payment status, and credit ledger entries. We do not collect or store raw
-              card numbers, CVV, bank credentials, or UPI PINs on our servers.
+              <strong>Payment &amp; Billing Records:</strong> Online payments and recurring subscriptions
+              are processed by Dodo Payments. We store Dodo payment, checkout session, and
+              subscription references, INR amounts, payment status, and credit ledger entries. We
+              do not collect or store raw card numbers, CVV, bank credentials, or UPI PINs on our
+              servers.
             </li>
             <li>
               <strong>Operational Telemetry:</strong> Application logs record request IDs, endpoint
@@ -168,7 +169,7 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           <p>
             Traffic is encrypted in transit via HTTPS/TLS. We rely on Vercel for application hosting,
             Supabase for authentication and row-level-security-protected database storage, and
-            Cashfree Payments for payment processing. Server-side workers must read uploaded bytes
+            Dodo Payments for payment processing. Server-side workers must read uploaded bytes
             to execute Pandas/openpyxl transformations, so server-path jobs are not end-to-end
             zero-knowledge encrypted.
           </p>
@@ -240,7 +241,7 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             <li>
               All paid plans (Starter ₹299/month, Pro ₹799/month, Business ₹1,999/month) and
               one-time credit packs (10 Credits ₹49, 50 Credits ₹149, 150 Credits ₹349, 500 Credits
-              ₹899) are billed in Indian Rupees (INR) through Cashfree Payments.
+              ₹899) are billed in Indian Rupees (INR) through Dodo Payments.
             </li>
             <li>
               <strong>Credit Metering:</strong> Server jobs consume{' '}
@@ -319,7 +320,7 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             This Refund &amp; Cancellation Policy applies to all paid subscriptions and one-time
             credit packs purchased on {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}),
             operated by <strong className="font-semibold text-slate-900">{MERCHANT_INFO.legalName}</strong>{' '}
-            and processed via Cashfree Payments.
+            and processed via Dodo Payments.
           </p>
         </section>
 
@@ -343,12 +344,12 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
                 'Dashboard → Credits & Billing'
               )}{' '}
               using the <em>Cancel monthly auto-renewal</em> action. Cancelling stops all future
-              recurring charges on your Cashfree mandate (UPI AutoPay, Card, or eNACH) immediately.
+              recurring charges on your Dodo Payments subscription immediately.
             </li>
             <li>
-              <strong>Switching Plans:</strong> Upgrading or downgrading creates a new subscription
-              mandate and automatically cancels your previous active recurring mandate once the new
-              mandate activates.
+              <strong>Switching Plans:</strong> Upgrading or downgrading starts a new subscription
+              checkout and automatically cancels your previous active recurring subscription once the
+              new plan activates.
             </li>
             <li>
               <strong>Non-Refundable Active Cycles:</strong> Once a monthly subscription cycle has
@@ -366,7 +367,7 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               One-time credit packs are digital service credits valid for 12 months from the date of
-              purchase and are granted to your account immediately upon Cashfree payment verification.
+              purchase and are granted to your account immediately upon Dodo Payments verification.
             </li>
             <li>
               Because digital credits are provisioned immediately upon successful payment, completed
@@ -403,12 +404,12 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             </li>
             <li>
               <strong>Non-Delivery After Capture:</strong> Your payment was debited and confirmed by
-              Cashfree, but the corresponding credits or subscription activation could not be
+              Dodo Payments, but the corresponding credits or subscription activation could not be
               delivered or reconciled to your account.
             </li>
             <li>
               <strong>Verified Unauthorized or Erroneous Billing:</strong> An erroneous charge
-              verified against Cashfree transaction logs.
+              verified against Dodo Payments transaction logs.
             </li>
           </ul>
           <p>
@@ -425,12 +426,13 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             ) : (
               'Dashboard → Credits & Billing'
             )}{' '}
-            with your Cashfree Order ID (<code className="font-mono text-xs">cd_ord_...</code>) or
-            Subscription ID (<code className="font-mono text-xs">cd_sub_...</code>) within 7 days
-            of the transaction.
+            with your Dodo Payment ID (<code className="font-mono text-xs">pay_...</code>),
+            Subscription ID (<code className="font-mono text-xs">sub_...</code>), or checkout
+            reference (<code className="font-mono text-xs">cd_ord_...</code> /{' '}
+            <code className="font-mono text-xs">cd_sub_...</code>) within 7 days of the transaction.
           </p>
           <p>
-            When an approved monetary refund is processed via Cashfree, any unspent credits
+            When an approved monetary refund is processed via Dodo Payments, any unspent credits
             associated with that payment are revoked from your CleanData wallet, and the refunded
             amount is returned to your original payment method within 5–7 business days depending on
             your bank, card issuer, or UPI provider.

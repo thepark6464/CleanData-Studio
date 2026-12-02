@@ -35,6 +35,8 @@ create table if not exists public.subscriptions (
   provider_subscription_id text unique,
   cf_subscription_id text,
   provider_plan_id text,
+  checkout_session_id text,
+  dodo_customer_id text,
   current_period_start timestamptz,
   current_period_end timestamptz,
   cancel_at_period_end boolean not null default false,
@@ -136,6 +138,7 @@ create table if not exists public.payments (
   provider_payment_id text unique,
   provider_order_id text,
   provider_reference_id text,
+  checkout_session_id text,
   kind text check (kind in ('credit_pack','subscription')),
   package_id uuid references public.credit_packages(id),
   plan_id uuid references public.plans(id),
@@ -167,4 +170,7 @@ create index if not exists idx_usage_user on public.api_usage(user_id, created_a
 create index if not exists idx_credit_tx_user on public.credit_transactions(user_id, created_at desc);
 create index if not exists idx_api_keys_user on public.api_keys(user_id);
 create index if not exists idx_payments_user on public.payments(user_id, created_at desc);
+create index if not exists idx_payments_checkout_session on public.payments(checkout_session_id) where checkout_session_id is not null;
+create index if not exists idx_payments_provider_reference on public.payments(provider_reference_id) where provider_reference_id is not null;
 create index if not exists idx_subscriptions_user on public.subscriptions(user_id, created_at desc);
+create index if not exists idx_subscriptions_checkout_session on public.subscriptions(checkout_session_id) where checkout_session_id is not null;

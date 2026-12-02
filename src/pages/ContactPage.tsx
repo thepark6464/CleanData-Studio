@@ -93,7 +93,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-slate-600">
-              Check live Cashfree order (<code className="font-mono text-slate-800">cd_ord_...</code>) or subscription (<code className="font-mono text-slate-800">cd_sub_...</code>) status, reconcile pending credits, or cancel monthly auto-renewal directly inside{' '}
+              Check live Dodo Payments payment (<code className="font-mono text-slate-800">pay_...</code>), subscription (<code className="font-mono text-slate-800">sub_...</code>), or checkout reference status, reconcile pending credits, or cancel monthly auto-renewal directly inside{' '}
               <AppLink
                 to="/dashboard/billing"
                 onNavigate={onNavigate}

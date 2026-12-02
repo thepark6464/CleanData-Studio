@@ -3,10 +3,13 @@ Allow: /
 Allow: /cleaner
 Allow: /pricing
 Allow: /developers
+Allow: /about
+Allow: /contact
 Allow: /privacy
 Allow: /terms
+Allow: /refund-policy
 Disallow: /auth
 Disallow: /dashboard
 Disallow: /dashboard/
 
-Sitemap: /sitemap.xml
+Sitemap: https://cleandata-studio.vercel.app/sitemap.xml

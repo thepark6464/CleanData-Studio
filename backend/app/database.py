@@ -441,26 +441,31 @@ class SupabaseServiceClient:
         package_id: str | None = None,
         plan_id: str | None = None,
         provider_order_id: str | None = None,
+        checkout_session_id: str | None = None,
     ) -> str:
         headers = {**self._headers(), "Prefer": "resolution=merge-duplicates,return=representation"}
+        row_payload: dict[str, Any] = {
+            "user_id": user_id,
+            "amount": amount_paise,
+            "currency": currency,
+            "provider": provider,
+            "provider_payment_id": provider_payment_id,
+            "provider_order_id": provider_order_id or provider_payment_id,
+            "kind": kind,
+            "package_id": package_id,
+            "plan_id": plan_id,
+            "status": "pending",
+        }
+        if checkout_session_id:
+            row_payload["checkout_session_id"] = checkout_session_id
+
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.post(
                     f"{self.base_url}/rest/v1/payments",
                     headers=headers,
                     params={"on_conflict": "provider_payment_id"},
-                    json={
-                        "user_id": user_id,
-                        "amount": amount_paise,
-                        "currency": currency,
-                        "provider": provider,
-                        "provider_payment_id": provider_payment_id,
-                        "provider_order_id": provider_order_id or provider_payment_id,
-                        "kind": kind,
-                        "package_id": package_id,
-                        "plan_id": plan_id,
-                        "status": "pending",
-                    },
+                    json=row_payload,
                 )
         except httpx.HTTPError as exc:
             raise SupabaseOperationError(
@@ -486,23 +491,31 @@ class SupabaseServiceClient:
         provider_subscription_id: str,
         cf_subscription_id: str | None = None,
         provider_plan_id: str | None = None,
+        checkout_session_id: str | None = None,
+        dodo_customer_id: str | None = None,
     ) -> str:
         headers = {**self._headers(), "Prefer": "resolution=merge-duplicates,return=representation"}
+        row_payload: dict[str, Any] = {
+            "user_id": user_id,
+            "plan_id": plan_id,
+            "status": "pending",
+            "provider": provider,
+            "provider_subscription_id": provider_subscription_id,
+            "cf_subscription_id": cf_subscription_id,
+            "provider_plan_id": provider_plan_id,
+        }
+        if checkout_session_id:
+            row_payload["checkout_session_id"] = checkout_session_id
+        if dodo_customer_id:
+            row_payload["dodo_customer_id"] = dodo_customer_id
+
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.post(
                     f"{self.base_url}/rest/v1/subscriptions",
                     headers=headers,
                     params={"on_conflict": "provider_subscription_id"},
-                    json={
-                        "user_id": user_id,
-                        "plan_id": plan_id,
-                        "status": "pending",
-                        "provider": provider,
-                        "provider_subscription_id": provider_subscription_id,
-                        "cf_subscription_id": cf_subscription_id,
-                        "provider_plan_id": provider_plan_id,
-                    },
+                    json=row_payload,
                 )
         except httpx.HTTPError as exc:
             raise SupabaseOperationError(
@@ -528,9 +541,9 @@ class SupabaseServiceClient:
                     f"{self.base_url}/rest/v1/payments",
                     headers=self._headers(),
                     params={
-                        "select": "id,user_id,amount,currency,provider,provider_payment_id,provider_order_id,kind,package_id,plan_id,status,credit_packages(name),plans(name)",
+                        "select": "id,user_id,amount,currency,provider,provider_payment_id,provider_order_id,provider_reference_id,checkout_session_id,kind,package_id,plan_id,status,credit_packages(name),plans(name)",
                         "user_id": f"eq.{user_id}",
-                        "or": f"(provider_payment_id.eq.{provider_payment_id},provider_order_id.eq.{provider_payment_id})",
+                        "or": f"(provider_payment_id.eq.{provider_payment_id},provider_order_id.eq.{provider_payment_id},provider_reference_id.eq.{provider_payment_id},checkout_session_id.eq.{provider_payment_id})",
                         "limit": "1",
                     },
                 )
@@ -551,7 +564,7 @@ class SupabaseServiceClient:
                     headers=self._headers(),
                     params={
                         "select": "user_id",
-                        "or": f"(provider_payment_id.eq.{order_id},provider_order_id.eq.{order_id})",
+                        "or": f"(provider_payment_id.eq.{order_id},provider_order_id.eq.{order_id},provider_reference_id.eq.{order_id},checkout_session_id.eq.{order_id})",
                         "limit": "1",
                     },
                 )
@@ -573,9 +586,9 @@ class SupabaseServiceClient:
                     f"{self.base_url}/rest/v1/subscriptions",
                     headers=self._headers(),
                     params={
-                        "select": "id,user_id,plan_id,status,provider,provider_subscription_id,plans(name,monthly_price,monthly_credits)",
+                        "select": "id,user_id,plan_id,status,provider,provider_subscription_id,checkout_session_id,dodo_customer_id,plans(name,monthly_price,monthly_credits)",
                         "user_id": f"eq.{user_id}",
-                        "provider_subscription_id": f"eq.{subscription_id}",
+                        "or": f"(provider_subscription_id.eq.{subscription_id},checkout_session_id.eq.{subscription_id})",
                         "limit": "1",
                     },
                 )
@@ -596,7 +609,7 @@ class SupabaseServiceClient:
                     headers=self._headers(),
                     params={
                         "select": "user_id",
-                        "provider_subscription_id": f"eq.{subscription_id}",
+                        "or": f"(provider_subscription_id.eq.{subscription_id},checkout_session_id.eq.{subscription_id})",
                         "limit": "1",
                     },
                 )
@@ -609,7 +622,7 @@ class SupabaseServiceClient:
                     headers=self._headers(),
                     params={
                         "select": "user_id",
-                        "or": f"(provider_payment_id.eq.{subscription_id},provider_order_id.eq.{subscription_id})",
+                        "or": f"(provider_payment_id.eq.{subscription_id},provider_order_id.eq.{subscription_id},provider_reference_id.eq.{subscription_id},checkout_session_id.eq.{subscription_id})",
                         "limit": "1",
                     },
                 )
@@ -626,7 +639,7 @@ class SupabaseServiceClient:
                 error_message=str(exc) or "Unable to look up subscription owner.",
             ) from exc
 
-    async def list_other_active_cashfree_subscriptions(
+    async def list_other_active_paid_subscriptions(
         self, user_id: str, exclude_subscription_id: str
     ) -> list[dict[str, Any]]:
         try:
@@ -637,7 +650,7 @@ class SupabaseServiceClient:
                     params={
                         "select": "id,provider,provider_subscription_id,status",
                         "user_id": f"eq.{user_id}",
-                        "provider": "eq.cashfree",
+                        "provider": "in.(dodo,cashfree,test_hmac)",
                         "status": "in.(active,past_due)",
                         "provider_subscription_id": f"neq.{exclude_subscription_id}",
                     },
@@ -651,7 +664,7 @@ class SupabaseServiceClient:
         rows = self._parse_response_json("select_other_subscriptions", resp)
         return [r for r in rows if isinstance(r, dict) and r.get("provider_subscription_id")] if isinstance(rows, list) else []
 
-    async def get_latest_active_cashfree_subscription(
+    async def get_latest_active_paid_subscription(
         self, user_id: str
     ) -> dict[str, Any] | None:
         try:
@@ -662,7 +675,7 @@ class SupabaseServiceClient:
                     params={
                         "select": "id,provider,provider_subscription_id,status,plans(name)",
                         "user_id": f"eq.{user_id}",
-                        "provider": "eq.cashfree",
+                        "provider": "in.(dodo,cashfree,test_hmac)",
                         "status": "in.(active,past_due)",
                         "order": "created_at.desc",
                         "limit": "1",
@@ -891,7 +904,7 @@ class SupabaseServiceClient:
                     id=str(p.get("id") or ""),
                     amount_paise=_safe_int(p.get("amount"), 0),
                     currency=str(p.get("currency") or "INR"),
-                    provider=str(p.get("provider") or "cashfree"),
+                    provider=str(p.get("provider") or "dodo"),
                     provider_payment_id=p.get("provider_payment_id"),
                     kind=_normalize_payment_kind(p),  # type: ignore[arg-type]
                     item_name=_extract_item_name(p),
@@ -1100,7 +1113,7 @@ def map_billing_db_error(
         return ApiServiceError(
             503,
             "BILLING_MIGRATION_MISSING",
-            "Billing database tables or RPC functions are missing or outdated. Verify Supabase migrations 0001-0006 and retry.",
+            "Billing database tables or RPC functions are missing or outdated. Verify Supabase migrations 0001-0008 and retry.",
         )
     if is_auth_error:
         return ApiServiceError(

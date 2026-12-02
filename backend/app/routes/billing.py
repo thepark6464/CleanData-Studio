@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from app.auth.jwt_auth import require_jwt_user
+from app.config import Settings
 from app.database import SupabaseOperationError, SupabaseServiceClient, map_billing_db_error
 from app.models import (
     BillingSummaryResponse,
@@ -70,16 +71,23 @@ def _require_billing_db(request: Request) -> SupabaseServiceClient | None:
     )
 
 
-def _resolve_plan_from_cashfree(
+def _resolve_plan_from_dodo(
     verification: SubscriptionVerificationResult,
+    settings: Settings,
 ) -> PlanSpec | None:
     if verification.plan_id:
+        mapped = settings.resolve_catalog_from_dodo_product_id(verification.plan_id)
+        if mapped and mapped[0] == "subscription" and mapped[1] in PLAN_CATALOG:
+            spec = PLAN_CATALOG[mapped[1]]
+            if spec.monthly_price_paise > 0:
+                return spec
+
         by_id = _PROVIDER_PLAN_ID_MAP.get(verification.plan_id.strip().lower())
         if by_id:
             return by_id
 
     tags = verification.subscription_tags or {}
-    tag_plan = str(tags.get("plan_name") or "").strip()
+    tag_plan = str(tags.get("plan_name") or tags.get("item_name") or "").strip()
     if tag_plan and tag_plan in PLAN_CATALOG and PLAN_CATALOG[tag_plan].monthly_price_paise > 0:
         return PLAN_CATALOG[tag_plan]
 
@@ -94,11 +102,12 @@ def _resolve_plan_from_cashfree(
     return None
 
 
-def _assert_cashfree_subscription_ownership(
+def _assert_dodo_subscription_ownership(
     *,
     verification: SubscriptionVerificationResult,
     user_id: str,
     user_email: str | None,
+    has_local_owned_payment: bool = False,
 ) -> None:
     tags = verification.subscription_tags or {}
     tag_user_id = str(tags.get("user_id") or "").strip()
@@ -107,19 +116,22 @@ def _assert_cashfree_subscription_ownership(
             raise ApiServiceError(
                 403,
                 "SUBSCRIPTION_OWNERSHIP_MISMATCH",
-                "This Cashfree subscription is linked to a different user account.",
+                "This Dodo Payments subscription is linked to a different user account.",
             )
         return
 
-    cf_email = (verification.customer_email or "").strip().lower()
+    if has_local_owned_payment:
+        return
+
+    dodo_email = (verification.customer_email or "").strip().lower()
     auth_email = (user_email or "").strip().lower()
-    if cf_email and auth_email and cf_email == auth_email:
+    if dodo_email and auth_email and dodo_email == auth_email:
         return
 
     raise ApiServiceError(
         403,
         "SUBSCRIPTION_OWNERSHIP_UNVERIFIED",
-        "Ownership of this Cashfree subscription could not be verified for your signed-in account.",
+        "Ownership of this Dodo Payments subscription could not be verified for your signed-in account.",
     )
 
 
@@ -132,20 +144,22 @@ async def _reconcile_subscription_record(
     user_email: str | None,
     sub_id: str,
     verification: SubscriptionVerificationResult,
+    checkout_ref: str | None = None,
 ) -> str:
-    plan_spec = _resolve_plan_from_cashfree(verification)
+    settings: Settings = request.app.state.settings
+    plan_spec = _resolve_plan_from_dodo(verification, settings)
     if not plan_spec:
         raise ApiServiceError(
             409,
             "UNRECOGNIZED_SUBSCRIPTION_PLAN",
-            "Cashfree subscription plan does not match any active CleanData Studio plan.",
+            "Dodo subscription product does not match any active CleanData Studio plan.",
         )
 
     if verification.currency and verification.currency.upper() != "INR":
         raise ApiServiceError(
             409,
             "PAYMENT_CURRENCY_MISMATCH",
-            "Cashfree subscription currency did not match INR.",
+            "Dodo subscription currency did not match INR.",
         )
 
     if (
@@ -156,10 +170,11 @@ async def _reconcile_subscription_record(
         raise ApiServiceError(
             409,
             "PAYMENT_AMOUNT_MISMATCH",
-            "Cashfree subscription amount did not match our catalog plan price.",
+            "Dodo subscription amount did not match our catalog plan price.",
         )
 
-    provider_plan_id = verification.plan_id or _plan_id_for_name(plan_spec.name)
+    provider_plan_id = verification.plan_id or settings.resolve_dodo_product_id("subscription", plan_spec.name) or _plan_id_for_name(plan_spec.name)
+    payment_ref = checkout_ref or sub_id
 
     if db is not None:
         await db.ensure_user_billing_profile(user_id, user_email)
@@ -171,47 +186,70 @@ async def _reconcile_subscription_record(
                 f"Plan '{plan_spec.name}' is not seeded in the database.",
             )
         plan_id = str(row["id"])
-        await db.create_pending_payment(
-            user_id=user_id,
-            amount_paise=plan_spec.monthly_price_paise,
-            currency="INR",
-            provider=adapter.provider_name,
-            provider_payment_id=sub_id,
-            provider_order_id=sub_id,
-            kind="subscription",
-            package_id=None,
-            plan_id=plan_id,
-        )
+        existing_pay = await db.get_payment_for_user(user_id, payment_ref)
+        if not existing_pay and verification.checkout_session_id:
+            existing_pay = await db.get_payment_for_user(user_id, verification.checkout_session_id)
+        if not existing_pay:
+            await db.create_pending_payment(
+                user_id=user_id,
+                amount_paise=plan_spec.monthly_price_paise,
+                currency="INR",
+                provider=adapter.provider_name,
+                provider_payment_id=payment_ref,
+                provider_order_id=payment_ref,
+                checkout_session_id=verification.checkout_session_id,
+                kind="subscription",
+                package_id=None,
+                plan_id=plan_id,
+            )
         await db.create_pending_subscription(
             user_id=user_id,
             plan_id=plan_id,
             provider=adapter.provider_name,
             provider_subscription_id=sub_id,
-            cf_subscription_id=verification.cf_subscription_id,
             provider_plan_id=provider_plan_id,
+            checkout_session_id=verification.checkout_session_id,
+            dodo_customer_id=verification.dodo_customer_id,
         )
     else:
-        request.app.state.credits.create_pending_payment(
-            user_id=user_id,
-            amount_paise=plan_spec.monthly_price_paise,
-            currency="INR",
-            provider=adapter.provider_name,
-            provider_payment_id=sub_id,
-            kind="subscription",
-            item_name=plan_spec.name,
-        )
+        existing_pay = request.app.state.credits.get_payment_for_user(user_id, payment_ref)
+        if not existing_pay and verification.checkout_session_id:
+            existing_pay = request.app.state.credits.get_payment_for_user(
+                user_id, verification.checkout_session_id
+            )
+        if not existing_pay:
+            request.app.state.credits.create_pending_payment(
+                user_id=user_id,
+                amount_paise=plan_spec.monthly_price_paise,
+                currency="INR",
+                provider=adapter.provider_name,
+                provider_payment_id=payment_ref,
+                checkout_session_id=verification.checkout_session_id,
+                kind="subscription",
+                item_name=plan_spec.name,
+            )
         request.app.state.credits.create_pending_subscription(
             user_id=user_id,
             plan_name=plan_spec.name,
             provider=adapter.provider_name,
             provider_subscription_id=sub_id,
             provider_plan_id=provider_plan_id,
+            checkout_session_id=verification.checkout_session_id,
+            dodo_customer_id=verification.dodo_customer_id,
         )
 
     return plan_spec.name
 
 
-def _resolve_pack_from_cashfree(verification: OrderVerificationResult) -> CreditPackSpec | None:
+def _resolve_pack_from_dodo(
+    verification: OrderVerificationResult,
+    settings: Settings,
+) -> CreditPackSpec | None:
+    if verification.product_id:
+        mapped = settings.resolve_catalog_from_dodo_product_id(verification.product_id)
+        if mapped and mapped[0] == "credit_pack" and mapped[1] in PACK_CATALOG:
+            return PACK_CATALOG[mapped[1]]
+
     tags = verification.order_tags or {}
     tag_item = str(tags.get("item_name") or "").strip()
     if tag_item and tag_item in PACK_CATALOG:
@@ -239,9 +277,9 @@ def _order_belongs_to_user(
     if tag_user_id:
         return tag_user_id == user_id
 
-    cf_email = (verification.customer_email or "").strip().lower()
+    dodo_email = (verification.customer_email or "").strip().lower()
     auth_email = (user_email or "").strip().lower()
-    return bool(cf_email and auth_email and cf_email == auth_email)
+    return bool(dodo_email and auth_email and dodo_email == auth_email)
 
 
 async def _reconcile_order_record(
@@ -254,26 +292,27 @@ async def _reconcile_order_record(
     order_id: str,
     verification: OrderVerificationResult,
 ) -> tuple[str, int, str]:
-    pack_spec = _resolve_pack_from_cashfree(verification)
+    settings: Settings = request.app.state.settings
+    pack_spec = _resolve_pack_from_dodo(verification, settings)
     if not pack_spec:
         raise ApiServiceError(
             409,
             "UNRECOGNIZED_CREDIT_PACK",
-            "Cashfree order amount or tags do not match any active CleanData Studio credit package.",
+            "Dodo payment product or metadata does not match any active CleanData Studio credit package.",
         )
 
     if verification.currency and verification.currency.upper() != "INR":
         raise ApiServiceError(
             409,
             "PAYMENT_CURRENCY_MISMATCH",
-            "Cashfree order currency did not match INR.",
+            "Dodo payment currency did not match INR.",
         )
 
     if verification.amount_paise > 0 and verification.amount_paise != pack_spec.price_paise:
         raise ApiServiceError(
             409,
             "PAYMENT_AMOUNT_MISMATCH",
-            "Cashfree order amount did not match our catalog credit package price.",
+            "Dodo payment amount did not match our catalog credit package price.",
         )
 
     if db is not None:
@@ -293,6 +332,7 @@ async def _reconcile_order_record(
             provider=adapter.provider_name,
             provider_payment_id=order_id,
             provider_order_id=order_id,
+            checkout_session_id=verification.checkout_session_id,
             kind="credit_pack",
             package_id=package_id,
             plan_id=None,
@@ -304,6 +344,7 @@ async def _reconcile_order_record(
             currency="INR",
             provider=adapter.provider_name,
             provider_payment_id=order_id,
+            checkout_session_id=verification.checkout_session_id,
             kind="credit_pack",
             item_name=pack_spec.name,
         )
@@ -311,7 +352,7 @@ async def _reconcile_order_record(
     return pack_spec.name, pack_spec.price_paise, pack_spec.currency
 
 
-async def _cancel_superseded_cashfree_subscriptions(
+async def _cancel_superseded_paid_subscriptions(
     *,
     db: SupabaseServiceClient | None,
     request: Request,
@@ -321,7 +362,7 @@ async def _cancel_superseded_cashfree_subscriptions(
     request_id: str,
 ) -> None:
     if db is not None:
-        others = await db.list_other_active_cashfree_subscriptions(user_id, keep_subscription_id)
+        others = await db.list_other_active_paid_subscriptions(user_id, keep_subscription_id)
     else:
         others = request.app.state.credits.list_other_active_subscriptions(
             user_id, keep_subscription_id
@@ -329,13 +370,16 @@ async def _cancel_superseded_cashfree_subscriptions(
 
     for old in others:
         old_id = old.get("provider_subscription_id")
-        if not old_id or old.get("provider") not in {"cashfree", "test_hmac"}:
+        old_provider = str(old.get("provider") or "")
+        if not old_id or old_provider not in {adapter.provider_name, "test_hmac"}:
+            continue
+        if adapter.provider_name == "dodo" and str(old_id).startswith("cd_sub_"):
             continue
         try:
             await adapter.cancel_subscription(str(old_id), request_id=request_id)
         except Exception:
             log_event(
-                "cashfree_old_subscription_cancel_warning",
+                "dodo_old_subscription_cancel_warning",
                 request_id,
                 user_id=user_id,
                 old_subscription_id=str(old_id),
@@ -427,6 +471,7 @@ async def create_checkout(
                     provider=session.provider,
                     provider_payment_id=session.order_id,
                     provider_order_id=session.order_id,
+                    checkout_session_id=session.checkout_session_id,
                     kind="credit_pack",
                     package_id=package_id,
                     plan_id=None,
@@ -446,6 +491,7 @@ async def create_checkout(
                 currency=session.currency,
                 provider=session.provider,
                 provider_payment_id=session.order_id,
+                checkout_session_id=session.checkout_session_id,
                 kind="credit_pack",
                 item_name=payload.item_name,
             )
@@ -458,6 +504,7 @@ async def create_checkout(
             item_name=payload.item_name,
             amount_paise=session.amount_paise,
             provider=session.provider,
+            checkout_session_id=session.checkout_session_id,
         )
 
         return CheckoutCreateResponse(
@@ -465,14 +512,14 @@ async def create_checkout(
             provider=session.provider,
             order_id=session.order_id,
             subscription_id=None,
-            payment_session_id=session.payment_session_id,
-            subscription_session_id=None,
-            cashfree_mode="production" if session.cashfree_mode == "production" else "sandbox",
+            checkout_url=session.checkout_url,
+            checkout_session_id=session.checkout_session_id,
+            dodo_environment="live_mode" if session.dodo_environment == "live_mode" else "test_mode",
             amount_paise=session.amount_paise,
             currency=session.currency,
             kind="credit_pack",
             item_name=payload.item_name,
-            message="Cashfree Payment Gateway order created. Complete payment via hosted checkout; credits activate only after verified server confirmation.",
+            message="Dodo Payments checkout session created. Complete payment via hosted checkout; credits activate only after verified server confirmation.",
         )
 
     # Recurring monthly subscription checkout (Free remains free without payment)
@@ -515,7 +562,7 @@ async def create_checkout(
         receipt_id=receipt_id,
         request_id=request_id,
     )
-    sub_id = session.subscription_id or session.order_id
+    checkout_ref = session.order_id
 
     if db is not None:
         try:
@@ -524,20 +571,22 @@ async def create_checkout(
                 amount_paise=session.amount_paise,
                 currency=session.currency,
                 provider=session.provider,
-                provider_payment_id=sub_id,
-                provider_order_id=sub_id,
+                provider_payment_id=checkout_ref,
+                provider_order_id=checkout_ref,
+                checkout_session_id=session.checkout_session_id,
                 kind="subscription",
                 package_id=None,
                 plan_id=plan_id,
             )
-            await db.create_pending_subscription(
-                user_id=user.user_id,
-                plan_id=plan_id or "",
-                provider=session.provider,
-                provider_subscription_id=sub_id,
-                cf_subscription_id=session.cf_subscription_id,
-                provider_plan_id=session.provider_plan_id,
-            )
+            if session.subscription_id:
+                await db.create_pending_subscription(
+                    user_id=user.user_id,
+                    plan_id=plan_id or "",
+                    provider=session.provider,
+                    provider_subscription_id=session.subscription_id,
+                    provider_plan_id=session.provider_plan_id,
+                    checkout_session_id=session.checkout_session_id,
+                )
         except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
             raise map_billing_db_error(
                 exc,
@@ -552,17 +601,20 @@ async def create_checkout(
             amount_paise=session.amount_paise,
             currency=session.currency,
             provider=session.provider,
-            provider_payment_id=sub_id,
+            provider_payment_id=checkout_ref,
+            checkout_session_id=session.checkout_session_id,
             kind="subscription",
             item_name=payload.item_name,
         )
-        request.app.state.credits.create_pending_subscription(
-            user_id=user.user_id,
-            plan_name=payload.item_name,
-            provider=session.provider,
-            provider_subscription_id=sub_id,
-            provider_plan_id=session.provider_plan_id,
-        )
+        if session.subscription_id:
+            request.app.state.credits.create_pending_subscription(
+                user_id=user.user_id,
+                plan_name=payload.item_name,
+                provider=session.provider,
+                provider_subscription_id=session.subscription_id,
+                provider_plan_id=session.provider_plan_id,
+                checkout_session_id=session.checkout_session_id,
+            )
 
     log_event(
         "checkout_subscription_created",
@@ -572,21 +624,22 @@ async def create_checkout(
         item_name=payload.item_name,
         amount_paise=session.amount_paise,
         provider=session.provider,
+        checkout_session_id=session.checkout_session_id,
     )
 
     return CheckoutCreateResponse(
         payment_id=payment_id,
         provider=session.provider,
-        order_id=sub_id,
-        subscription_id=sub_id,
-        payment_session_id=None,
-        subscription_session_id=session.subscription_session_id,
-        cashfree_mode="production" if session.cashfree_mode == "production" else "sandbox",
+        order_id=checkout_ref,
+        subscription_id=session.subscription_id,
+        checkout_url=session.checkout_url,
+        checkout_session_id=session.checkout_session_id,
+        dodo_environment="live_mode" if session.dodo_environment == "live_mode" else "test_mode",
         amount_paise=session.amount_paise,
         currency=session.currency,
         kind="subscription",
         item_name=payload.item_name,
-        message="Cashfree Subscription mandate session initialized. Authorize recurring payment via Cashfree hosted checkout.",
+        message="Dodo Payments subscription checkout session initialized. Complete payment via hosted checkout.",
     )
 
 
@@ -595,27 +648,44 @@ async def verify_checkout(
     request: Request, payload: CheckoutVerifyRequest
 ) -> CheckoutVerifyResponse:
     """
-    Authoritative server-side verification invoked when returning from Cashfree checkout
-    or when reconciling an existing Cashfree subscription.
-    Never trusts URL parameters alone — queries Cashfree directly and enforces user ownership,
-    plan, amount, and currency integrity before persisting state or granting credits.
+    Authoritative server-side verification invoked when returning from Dodo Payments checkout
+    or when reconciling an existing Dodo subscription.
+    Never trusts URL parameters alone — queries Dodo Payments directly and enforces user ownership,
+    catalog product_id, amount, and currency integrity before persisting state or granting credits.
     """
     user = require_jwt_user(request)
     request_id = request.state.request_id
     adapter = _resolve_adapter(request)
     db = _require_billing_db(request)
+    settings: Settings = request.app.state.settings
 
     if payload.kind == "credit_pack":
-        order_id = (payload.order_id or "").strip()
-        if not order_id:
+        order_ref = (payload.order_id or "").strip()
+        sess_ref = (payload.session_id or "").strip()
+        pay_ref = (payload.payment_id or "").strip()
+        lookup_candidates = [c for c in (order_ref, sess_ref, pay_ref) if c]
+        if not lookup_candidates:
             raise ApiServiceError(
-                422, "MISSING_ORDER_ID", "order_id is required to verify a credit pack payment."
+                422,
+                "MISSING_ORDER_ID",
+                "order_id, session_id, or payment_id is required to verify a credit pack payment.",
             )
+        primary_ref = order_ref or sess_ref or pay_ref
 
+        owned: dict[str, Any] | None = None
+        owner_any: str | None = None
         if db is not None:
             try:
-                owned = await db.get_payment_for_user(user.user_id, order_id)
-                owner_any = user.user_id if owned else await db.get_order_owner_any_user(order_id)
+                for cand in lookup_candidates:
+                    owned = await db.get_payment_for_user(user.user_id, cand)
+                    if owned:
+                        owner_any = user.user_id
+                        break
+                if not owner_any:
+                    for cand in lookup_candidates:
+                        owner_any = await db.get_order_owner_any_user(cand)
+                        if owner_any:
+                            break
             except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
                 raise map_billing_db_error(
                     exc,
@@ -625,17 +695,29 @@ async def verify_checkout(
                     default_operation="verify_get_payment",
                 ) from exc
         else:
-            owned = request.app.state.credits.get_payment_for_user(user.user_id, order_id)
-            owner_any = (
-                user.user_id
-                if owned
-                else request.app.state.credits.get_order_owner_any_user(order_id)
-            )
+            for cand in lookup_candidates:
+                owned = request.app.state.credits.get_payment_for_user(user.user_id, cand)
+                if owned:
+                    owner_any = user.user_id
+                    break
+            if not owner_any:
+                for cand in lookup_candidates:
+                    owner_any = request.app.state.credits.get_order_owner_any_user(cand)
+                    if owner_any:
+                        break
 
         if owner_any and owner_any != user.user_id:
             raise ApiServiceError(404, "ORDER_NOT_FOUND", "Payment order not found for your account.")
 
-        verification = await adapter.fetch_order_status(order_id, request_id=request_id)
+        resolved_sess_id = sess_ref or ((owned or {}).get("checkout_session_id") or "")
+        resolved_dodo_pay_id = pay_ref or ((owned or {}).get("provider_reference_id") or "")
+
+        verification = await adapter.fetch_order_status(
+            primary_ref,
+            session_id=resolved_sess_id or None,
+            dodo_payment_id=resolved_dodo_pay_id or None,
+            request_id=request_id,
+        )
 
         if not owned:
             if not _order_belongs_to_user(
@@ -646,6 +728,7 @@ async def verify_checkout(
                 raise ApiServiceError(
                     404, "ORDER_NOT_FOUND", "Payment order not found for your account."
                 )
+            reconcile_key = verification.order_id or primary_ref
             try:
                 item_name, expected_paise, expected_currency = await _reconcile_order_record(
                     db=db,
@@ -653,7 +736,7 @@ async def verify_checkout(
                     adapter=adapter,
                     user_id=user.user_id,
                     user_email=user.email,
-                    order_id=order_id,
+                    order_id=reconcile_key,
                     verification=verification,
                 )
             except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
@@ -665,11 +748,12 @@ async def verify_checkout(
                     default_operation="reconcile_order_record",
                 ) from exc
             owned_status = "pending"
+            db_lookup_ref = reconcile_key
             log_event(
                 "order_record_reconciled",
                 request_id,
                 user_id=user.user_id,
-                order_id=order_id,
+                order_id=reconcile_key,
                 item_name=item_name,
             )
         else:
@@ -685,19 +769,32 @@ async def verify_checkout(
             expected_paise = int(owned["amount"] if db is not None else owned["amount_paise"])
             expected_currency = str(owned["currency"]).upper()
             owned_status = str(owned.get("status") or "pending")
+            db_lookup_ref = str(owned.get("provider_payment_id") or primary_ref)
 
         if verification.order_status == "PAID":
             if verification.amount_paise != expected_paise or verification.currency != expected_currency:
                 raise ApiServiceError(
                     409,
                     "PAYMENT_AMOUNT_MISMATCH",
-                    "Cashfree order amount or currency did not match our catalog record.",
+                    "Dodo payment amount or currency did not match our catalog record.",
                 )
-            event_id = f"verify:order:{order_id}:{verification.cf_payment_id or 'paid'}"
+            if verification.product_id:
+                mapped_product = settings.resolve_catalog_from_dodo_product_id(verification.product_id)
+                if mapped_product and (mapped_product[0] != "credit_pack" or (item_name and mapped_product[1] != item_name)):
+                    raise ApiServiceError(
+                        409,
+                        "PAYMENT_PRODUCT_MISMATCH",
+                        "Dodo product ID did not match the purchased credit package.",
+                    )
+
+            event_id = f"verify:order:{db_lookup_ref}:{verification.dodo_payment_id or 'paid'}"
             meta = {
                 "event": "ORDER_VERIFY_PAID",
-                "order_id": order_id,
-                "cf_payment_id": verification.cf_payment_id,
+                "order_id": db_lookup_ref,
+                "checkout_ref": db_lookup_ref,
+                "checkout_session_id": verification.checkout_session_id or resolved_sess_id or None,
+                "dodo_payment_id": verification.dodo_payment_id,
+                "dodo_product_id": verification.product_id,
                 "amount_paise": verification.amount_paise,
                 "currency": verification.currency,
             }
@@ -708,7 +805,7 @@ async def verify_checkout(
                         {
                             "p_provider": adapter.provider_name,
                             "p_event_id": event_id,
-                            "p_provider_payment_id": order_id,
+                            "p_provider_payment_id": db_lookup_ref,
                             "p_status": "paid",
                             "p_payload_meta": meta,
                         },
@@ -725,7 +822,7 @@ async def verify_checkout(
                 rpc_result = request.app.state.credits.process_payment_event(
                     provider=adapter.provider_name,
                     event_id=event_id,
-                    provider_payment_id=order_id,
+                    provider_payment_id=db_lookup_ref,
                     status="paid",
                     payload_meta=meta,
                 )
@@ -735,13 +832,13 @@ async def verify_checkout(
                 raise ApiServiceError(
                     409,
                     "PAYMENT_AMOUNT_MISMATCH",
-                    "Cashfree order amount or currency did not match our catalog record.",
+                    "Dodo payment amount or currency did not match our catalog record.",
                 )
             if rpc_status == "payment_not_found":
                 raise ApiServiceError(
                     503,
                     "BILLING_RECONCILIATION_FAILED",
-                    "Unable to reconcile verified Cashfree payment with database.",
+                    "Unable to reconcile verified Dodo payment with database.",
                 )
 
             if db is not None:
@@ -761,7 +858,7 @@ async def verify_checkout(
                 "billing_order_verified",
                 request_id,
                 user_id=user.user_id,
-                order_id=order_id,
+                order_id=db_lookup_ref,
                 rpc_status=rpc_status,
             )
 
@@ -771,11 +868,16 @@ async def verify_checkout(
                 item_name=item_name,
                 wallet=summary.wallet,
                 subscription=summary.subscription,
-                message="Payment verified with Cashfree and purchased credits added to your wallet.",
+                message="Payment verified with Dodo Payments and purchased credits added to your wallet.",
             )
 
         if verification.order_status == "EXPIRED":
-            event_id = f"verify:order:{order_id}:expired"
+            event_id = f"verify:order:{db_lookup_ref}:expired"
+            meta = {
+                "event": "ORDER_VERIFY_EXPIRED",
+                "checkout_ref": db_lookup_ref,
+                "checkout_session_id": verification.checkout_session_id or resolved_sess_id or None,
+            }
             if db is not None:
                 try:
                     await db.rpc(
@@ -783,9 +885,9 @@ async def verify_checkout(
                         {
                             "p_provider": adapter.provider_name,
                             "p_event_id": event_id,
-                            "p_provider_payment_id": order_id,
+                            "p_provider_payment_id": db_lookup_ref,
                             "p_status": "failed",
-                            "p_payload_meta": {"event": "ORDER_VERIFY_EXPIRED"},
+                            "p_payload_meta": meta,
                         },
                     )
                     summary = await db.get_billing_summary(user.user_id)
@@ -801,8 +903,9 @@ async def verify_checkout(
                 request.app.state.credits.process_payment_event(
                     provider=adapter.provider_name,
                     event_id=event_id,
-                    provider_payment_id=order_id,
+                    provider_payment_id=db_lookup_ref,
                     status="failed",
+                    payload_meta=meta,
                 )
                 summary = request.app.state.credits.get_summary(user.user_id)
 
@@ -812,7 +915,7 @@ async def verify_checkout(
                 item_name=item_name,
                 wallet=summary.wallet,
                 subscription=summary.subscription,
-                message="Payment order expired or failed before completion.",
+                message="Payment expired or failed before completion.",
             )
 
         if db is not None:
@@ -837,27 +940,45 @@ async def verify_checkout(
             message=(
                 "Payment confirmed."
                 if owned_status == "paid"
-                else "Payment is still pending confirmation from Cashfree. Credits will activate once settled."
+                else "Payment is still pending confirmation from Dodo Payments. Credits will activate once settled."
             ),
         )
 
     # Subscription verification & secure missing-record reconciliation
-    sub_id = (payload.subscription_id or payload.order_id or "").strip()
-    if not sub_id:
+    sub_ref = (payload.subscription_id or "").strip()
+    order_ref = (payload.order_id or "").strip()
+    sess_ref = (payload.session_id or "").strip()
+    pay_ref = (payload.payment_id or "").strip()
+    sub_candidates = [c for c in (sub_ref, order_ref, sess_ref, pay_ref) if c]
+
+    if not sub_candidates:
         raise ApiServiceError(
             422,
             "MISSING_SUBSCRIPTION_ID",
-            "subscription_id is required to verify a subscription checkout.",
+            "subscription_id, order_id, session_id, or payment_id is required to verify a subscription checkout.",
         )
+
+    owned_sub: dict[str, Any] | None = None
+    owned_pay: dict[str, Any] | None = None
+    owner_any: str | None = None
 
     if db is not None:
         try:
-            owned_sub = await db.get_subscription_for_user(user.user_id, sub_id)
-            owner_any = (
-                user.user_id
-                if owned_sub
-                else await db.get_subscription_owner_any_user(sub_id)
-            )
+            for cand in sub_candidates:
+                owned_sub = await db.get_subscription_for_user(user.user_id, cand)
+                if owned_sub:
+                    owner_any = user.user_id
+                    break
+            for cand in sub_candidates:
+                owned_pay = await db.get_payment_for_user(user.user_id, cand)
+                if owned_pay:
+                    owner_any = user.user_id
+                    break
+            if not owner_any:
+                for cand in sub_candidates:
+                    owner_any = await db.get_subscription_owner_any_user(cand)
+                    if owner_any:
+                        break
         except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
             raise map_billing_db_error(
                 exc,
@@ -866,15 +987,27 @@ async def verify_checkout(
                 user_id=user.user_id,
                 default_operation="verify_get_subscription",
             ) from exc
-        item_name = _extract_relation_name((owned_sub or {}).get("plans"))
-    else:
-        owned_sub = request.app.state.credits.get_subscription_for_user(user.user_id, sub_id)
-        owner_any = (
-            user.user_id
-            if owned_sub
-            else request.app.state.credits.get_subscription_owner_any_user(sub_id)
+        item_name = (
+            _extract_relation_name((owned_sub or {}).get("plans"))
+            or _extract_relation_name((owned_pay or {}).get("plans"))
         )
-        item_name = (owned_sub or {}).get("plan_name")
+    else:
+        for cand in sub_candidates:
+            owned_sub = request.app.state.credits.get_subscription_for_user(user.user_id, cand)
+            if owned_sub:
+                owner_any = user.user_id
+                break
+        for cand in sub_candidates:
+            owned_pay = request.app.state.credits.get_payment_for_user(user.user_id, cand)
+            if owned_pay:
+                owner_any = user.user_id
+                break
+        if not owner_any:
+            for cand in sub_candidates:
+                owner_any = request.app.state.credits.get_subscription_owner_any_user(cand)
+                if owner_any:
+                    break
+        item_name = (owned_sub or {}).get("plan_name") or (owned_pay or {}).get("item_name")
 
     if owner_any and owner_any != user.user_id:
         raise ApiServiceError(
@@ -883,51 +1016,80 @@ async def verify_checkout(
             "This subscription belongs to a different CleanData Studio account.",
         )
 
-    verification = await adapter.fetch_subscription_status(sub_id, request_id=request_id)
+    resolved_sess_id = (
+        sess_ref
+        or (owned_sub or {}).get("checkout_session_id")
+        or (owned_pay or {}).get("checkout_session_id")
+        or ""
+    )
+    resolved_dodo_pay_id = pay_ref or (owned_pay or {}).get("provider_reference_id") or ""
+    primary_sub_lookup = (
+        sub_ref
+        or (owned_sub or {}).get("provider_subscription_id")
+        or resolved_sess_id
+        or order_ref
+        or pay_ref
+    )
 
-    # Reconcile missing local subscription/payment rows ONLY if Cashfree ownership is proven
+    verification = await adapter.fetch_subscription_status(
+        primary_sub_lookup,
+        session_id=resolved_sess_id or None,
+        dodo_payment_id=resolved_dodo_pay_id or None,
+        request_id=request_id,
+    )
+    resolved_sub_id = verification.subscription_id
+    checkout_ref = (
+        order_ref
+        or str((verification.subscription_tags or {}).get("checkout_ref") or "").strip()
+        or ((owned_pay or {}).get("provider_payment_id"))
+        or None
+    )
+
     if not owned_sub:
-        _assert_cashfree_subscription_ownership(
+        _assert_dodo_subscription_ownership(
             verification=verification,
             user_id=user.user_id,
             user_email=user.email,
+            has_local_owned_payment=bool(owned_pay),
         )
-        try:
-            item_name = await _reconcile_subscription_record(
-                db=db,
-                request=request,
-                adapter=adapter,
+        if resolved_sub_id.startswith("sub_") or verification.subscription_status == "ACTIVE":
+            try:
+                item_name = await _reconcile_subscription_record(
+                    db=db,
+                    request=request,
+                    adapter=adapter,
+                    user_id=user.user_id,
+                    user_email=user.email,
+                    sub_id=resolved_sub_id,
+                    verification=verification,
+                    checkout_ref=checkout_ref,
+                )
+            except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
+                raise map_billing_db_error(
+                    exc,
+                    endpoint="/api/v1/billing/verify",
+                    request_id=request_id,
+                    user_id=user.user_id,
+                    default_operation="reconcile_subscription_record",
+                ) from exc
+            log_event(
+                "subscription_record_reconciled",
+                request_id,
                 user_id=user.user_id,
-                user_email=user.email,
-                sub_id=sub_id,
-                verification=verification,
+                subscription_id=resolved_sub_id,
+                plan_name=item_name,
             )
-        except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
-            raise map_billing_db_error(
-                exc,
-                endpoint="/api/v1/billing/verify",
-                request_id=request_id,
-                user_id=user.user_id,
-                default_operation="reconcile_subscription_record",
-            ) from exc
-        log_event(
-            "subscription_record_reconciled",
-            request_id,
-            user_id=user.user_id,
-            subscription_id=sub_id,
-            plan_name=item_name,
-        )
 
-    cf_status = verification.subscription_status.upper()
+    dodo_status = verification.subscription_status.upper()
 
-    if cf_status == "ACTIVE":
-        expected_plan = PLAN_CATALOG.get(item_name or "") or _resolve_plan_from_cashfree(verification)
+    if dodo_status == "ACTIVE":
+        expected_plan = PLAN_CATALOG.get(item_name or "") or _resolve_plan_from_dodo(verification, settings)
         if expected_plan:
             if verification.currency and verification.currency.upper() != "INR":
                 raise ApiServiceError(
                     409,
                     "PAYMENT_CURRENCY_MISMATCH",
-                    "Cashfree subscription currency did not match INR.",
+                    "Dodo subscription currency did not match INR.",
                 )
             if (
                 verification.amount_paise is not None
@@ -937,8 +1099,16 @@ async def verify_checkout(
                 raise ApiServiceError(
                     409,
                     "PAYMENT_AMOUNT_MISMATCH",
-                    "Cashfree subscription amount did not match our catalog plan price.",
+                    "Dodo subscription amount did not match our catalog plan price.",
                 )
+            if verification.plan_id:
+                mapped_plan = settings.resolve_catalog_from_dodo_product_id(verification.plan_id)
+                if mapped_plan and (mapped_plan[0] != "subscription" or mapped_plan[1] != expected_plan.name):
+                    raise ApiServiceError(
+                        409,
+                        "PAYMENT_PRODUCT_MISMATCH",
+                        "Dodo product ID did not match the selected subscription plan.",
+                    )
 
         if owned_sub and str(owned_sub.get("status") or "").lower() == "active":
             if db is not None:
@@ -958,25 +1128,25 @@ async def verify_checkout(
                 "billing_subscription_already_active",
                 request_id,
                 user_id=user.user_id,
-                subscription_id=sub_id,
+                subscription_id=resolved_sub_id,
             )
             return CheckoutVerifyResponse(
                 kind="subscription",
                 status="active",
-                item_name=item_name,
+                item_name=item_name or (expected_plan.name if expected_plan else None),
                 wallet=summary.wallet,
                 subscription=summary.subscription,
-                message=f"{item_name or 'Monthly'} subscription mandate is active and monthly credits are ready.",
+                message=f"{item_name or 'Monthly'} subscription is active and monthly credits are ready.",
             )
 
-        # Cancel any prior active paid subscription on Cashfree before finalizing activation
+        # Cancel any prior active paid subscription before finalizing activation
         try:
-            await _cancel_superseded_cashfree_subscriptions(
+            await _cancel_superseded_paid_subscriptions(
                 db=db,
                 request=request,
                 adapter=adapter,
                 user_id=user.user_id,
-                keep_subscription_id=sub_id,
+                keep_subscription_id=resolved_sub_id,
                 request_id=request_id,
             )
         except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
@@ -987,7 +1157,16 @@ async def verify_checkout(
                 user_id=user.user_id,
                 default_operation="list_other_subscriptions",
             ) from exc
-        event_id = f"verify:sub:{sub_id}:active"
+
+        event_id = f"verify:sub:{resolved_sub_id}:active"
+        sub_meta = {
+            "event": "SUBSCRIPTION_VERIFY_ACTIVE",
+            "provider_plan_id": verification.plan_id,
+            "dodo_product_id": verification.plan_id,
+            "dodo_customer_id": verification.dodo_customer_id,
+            "checkout_session_id": verification.checkout_session_id or resolved_sess_id or None,
+            "checkout_ref": checkout_ref,
+        }
         if db is not None:
             try:
                 rpc_result = await db.rpc(
@@ -995,17 +1174,13 @@ async def verify_checkout(
                     {
                         "p_provider": adapter.provider_name,
                         "p_event_id": event_id,
-                        "p_subscription_id": sub_id,
+                        "p_subscription_id": resolved_sub_id,
                         "p_event_kind": "activated",
-                        "p_provider_payment_id": verification.cf_payment_id,
+                        "p_provider_payment_id": verification.dodo_payment_id,
                         "p_amount_paise": verification.amount_paise,
                         "p_currency": verification.currency,
                         "p_period_end": verification.next_schedule_date,
-                        "p_payload_meta": {
-                            "event": "SUBSCRIPTION_VERIFY_ACTIVE",
-                            "cf_subscription_id": verification.cf_subscription_id,
-                            "provider_plan_id": verification.plan_id,
-                        },
+                        "p_payload_meta": sub_meta,
                     },
                 )
             except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
@@ -1020,11 +1195,12 @@ async def verify_checkout(
             rpc_result = request.app.state.credits.process_subscription_event(
                 provider=adapter.provider_name,
                 event_id=event_id,
-                subscription_id=sub_id,
+                subscription_id=resolved_sub_id,
                 event_kind="activated",
-                provider_payment_id=verification.cf_payment_id,
+                provider_payment_id=verification.dodo_payment_id,
                 amount_paise=verification.amount_paise,
                 currency=verification.currency,
+                payload_meta=sub_meta,
             )
 
         rpc_status = rpc_result.get("status") if isinstance(rpc_result, dict) else None
@@ -1032,13 +1208,13 @@ async def verify_checkout(
             raise ApiServiceError(
                 409,
                 "PAYMENT_AMOUNT_MISMATCH",
-                "Cashfree subscription amount or currency did not match our catalog record.",
+                "Dodo subscription amount or currency did not match our catalog record.",
             )
         if rpc_status in {"subscription_not_found", "plan_not_found"}:
             raise ApiServiceError(
                 503,
                 "BILLING_RECONCILIATION_FAILED",
-                "Unable to reconcile verified Cashfree subscription with database.",
+                "Unable to reconcile verified Dodo subscription with database.",
             )
 
         if db is not None:
@@ -1058,39 +1234,45 @@ async def verify_checkout(
             "billing_subscription_verified",
             request_id,
             user_id=user.user_id,
-            subscription_id=sub_id,
+            subscription_id=resolved_sub_id,
             rpc_status=rpc_status,
             credited=rpc_result.get("credited") if isinstance(rpc_result, dict) else None,
         )
 
+        resolved_plan_display = item_name or (expected_plan.name if expected_plan else "Monthly")
         return CheckoutVerifyResponse(
             kind="subscription",
             status="active",
-            item_name=item_name,
+            item_name=resolved_plan_display,
             wallet=summary.wallet,
             subscription=summary.subscription,
-            message=f"{item_name or 'Monthly'} subscription mandate is active and monthly credits are ready.",
+            message=f"{resolved_plan_display} subscription is active and monthly credits are ready.",
         )
 
-    if cf_status in {"CANCELLED", "CUSTOMER_CANCELLED", "PAUSED"}:
+    if dodo_status in {"CANCELLED", "CUSTOMER_CANCELLED", "PAUSED"}:
         mapped_status = "canceled"
         event_kind = "canceled"
-        msg = "Subscription mandate was cancelled."
-    elif cf_status in {"EXPIRED", "COMPLETED"}:
+        msg = "Subscription checkout was cancelled."
+    elif dodo_status in {"EXPIRED", "COMPLETED"}:
         mapped_status = "expired"
         event_kind = "expired"
         msg = "Subscription has expired."
-    elif cf_status in {"BANK_APPROVAL_FAILED", "ON_HOLD"}:
+    elif dodo_status in {"BANK_APPROVAL_FAILED", "ON_HOLD"}:
         mapped_status = "failed"
         event_kind = "payment_failed"
-        msg = "Subscription mandate authorization or payment failed."
+        msg = "Subscription payment or mandate authorization failed."
     else:
         mapped_status = "pending"
         event_kind = None
-        msg = "Subscription mandate authorization is pending bank confirmation."
+        msg = "Subscription payment is still pending confirmation from Dodo Payments."
 
-    if event_kind:
-        event_id = f"verify:sub:{sub_id}:{event_kind}"
+    if event_kind and (owned_sub or owned_pay):
+        event_id = f"verify:sub:{resolved_sub_id}:{event_kind}"
+        fail_meta = {
+            "event": f"SUBSCRIPTION_VERIFY_{dodo_status}",
+            "checkout_ref": checkout_ref,
+            "checkout_session_id": verification.checkout_session_id or resolved_sess_id or None,
+        }
         if db is not None:
             try:
                 await db.rpc(
@@ -1098,9 +1280,9 @@ async def verify_checkout(
                     {
                         "p_provider": adapter.provider_name,
                         "p_event_id": event_id,
-                        "p_subscription_id": sub_id,
+                        "p_subscription_id": resolved_sub_id,
                         "p_event_kind": event_kind,
-                        "p_payload_meta": {"event": f"SUBSCRIPTION_VERIFY_{cf_status}"},
+                        "p_payload_meta": fail_meta,
                     },
                 )
             except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
@@ -1115,8 +1297,9 @@ async def verify_checkout(
             request.app.state.credits.process_subscription_event(
                 provider=adapter.provider_name,
                 event_id=event_id,
-                subscription_id=sub_id,
+                subscription_id=resolved_sub_id,
                 event_kind=event_kind,
+                payload_meta=fail_meta,
             )
 
     if db is not None:
@@ -1149,9 +1332,10 @@ async def cancel_active_subscription(request: Request) -> SubscriptionCancelResp
     adapter = _resolve_adapter(request)
     db = _require_billing_db(request)
 
+    sub_provider = adapter.provider_name
     if db is not None:
         try:
-            active_sub = await db.get_latest_active_cashfree_subscription(user.user_id)
+            active_sub = await db.get_latest_active_paid_subscription(user.user_id)
         except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
             raise map_billing_db_error(
                 exc,
@@ -1164,13 +1348,15 @@ async def cancel_active_subscription(request: Request) -> SubscriptionCancelResp
             raise ApiServiceError(
                 404,
                 "NO_ACTIVE_SUBSCRIPTION",
-                "No active Cashfree subscription found on your account.",
+                "No active paid subscription found on your account.",
             )
         sub_id = str(active_sub["provider_subscription_id"])
+        sub_provider = str(active_sub.get("provider") or adapter.provider_name)
         plan_name = _extract_relation_name(active_sub.get("plans")) or "Free"
     else:
         summary = request.app.state.credits.get_summary(user.user_id)
         sub_id = summary.subscription.provider_subscription_id or ""
+        sub_provider = summary.subscription.provider
         plan_name = summary.subscription.plan_name
         if not sub_id or summary.subscription.status not in {"active", "past_due"}:
             raise ApiServiceError(
@@ -1179,7 +1365,11 @@ async def cancel_active_subscription(request: Request) -> SubscriptionCancelResp
                 "No active paid subscription found on your account.",
             )
 
-    await adapter.cancel_subscription(sub_id, request_id=request_id)
+    if sub_provider in {adapter.provider_name, "test_hmac"} and not (
+        adapter.provider_name == "dodo" and sub_id.startswith("cd_sub_")
+    ):
+        await adapter.cancel_subscription(sub_id, request_id=request_id)
+
     event_id = f"user_cancel:{sub_id}:{uuid.uuid4().hex[:8]}"
 
     if db is not None:
@@ -1187,7 +1377,7 @@ async def cancel_active_subscription(request: Request) -> SubscriptionCancelResp
             await db.rpc(
                 "process_subscription_event",
                 {
-                    "p_provider": adapter.provider_name,
+                    "p_provider": sub_provider,
                     "p_event_id": event_id,
                     "p_subscription_id": sub_id,
                     "p_event_kind": "canceled",
@@ -1204,7 +1394,7 @@ async def cancel_active_subscription(request: Request) -> SubscriptionCancelResp
             ) from exc
     else:
         request.app.state.credits.process_subscription_event(
-            provider=adapter.provider_name,
+            provider=sub_provider,
             event_id=event_id,
             subscription_id=sub_id,
             event_kind="canceled",
@@ -1222,11 +1412,11 @@ async def cancel_active_subscription(request: Request) -> SubscriptionCancelResp
         subscription_id=sub_id,
         status="canceled",
         plan_name=plan_name,
-        message=f"Your {plan_name} subscription mandate has been cancelled on Cashfree and will not renew.",
+        message=f"Your {plan_name} subscription has been cancelled on Dodo Payments and will not renew.",
     )
 
 
-def _clean_cashfree_param(value: Any) -> str | None:
+def _clean_redirect_param(value: Any) -> str | None:
     if value is None:
         return None
     text = str(value).strip()
@@ -1236,11 +1426,10 @@ def _clean_cashfree_param(value: Any) -> str | None:
 
 
 @router.api_route("/billing/return", methods=["GET", "POST"])
-async def handle_cashfree_return(request: Request) -> RedirectResponse:
+async def handle_payment_return(request: Request) -> RedirectResponse:
     """
-    Receives Cashfree PG & Subscriptions return_url redirects (which Cashfree may
-    deliver as either GET query params or HTML Form POST body) and 303-redirects
-    to the Vite SPA /dashboard/billing page where authenticated verify runs.
+    Compatibility redirect endpoint that forwards Dodo Payments return query/form
+    parameters cleanly to the Vite SPA /dashboard/billing page where authenticated verify runs.
     """
     settings = request.app.state.settings
     qp = request.query_params
@@ -1263,32 +1452,45 @@ async def handle_cashfree_return(request: Request) -> RedirectResponse:
             except Exception:
                 body_params = {}
 
-    order_id = _clean_cashfree_param(
-        qp.get("order_id")
-        or qp.get("orderId")
+    checkout_ref = _clean_redirect_param(
+        qp.get("checkout_ref")
+        or qp.get("order_id")
+        or body_params.get("checkout_ref")
         or body_params.get("order_id")
-        or body_params.get("orderId")
     )
-    subscription_id = _clean_cashfree_param(
+    session_id = _clean_redirect_param(
+        qp.get("session_id")
+        or body_params.get("session_id")
+    )
+    payment_id = _clean_redirect_param(
+        qp.get("payment_id")
+        or body_params.get("payment_id")
+    )
+    subscription_id = _clean_redirect_param(
         qp.get("subscription_id")
-        or qp.get("sub_id")
-        or qp.get("cf_subscriptionId")
         or body_params.get("subscription_id")
-        or body_params.get("sub_id")
-        or body_params.get("cf_subscriptionId")
-        or body_params.get("cf_subscription_id")
     )
-    kind = _clean_cashfree_param(qp.get("kind") or body_params.get("kind"))
+    status = _clean_redirect_param(
+        qp.get("status")
+        or body_params.get("status")
+    )
+    kind = _clean_redirect_param(qp.get("kind") or body_params.get("kind"))
     if not kind:
-        kind = "subscription" if subscription_id else ("credit_pack" if order_id else None)
+        kind = "subscription" if subscription_id else ("credit_pack" if (checkout_ref or payment_id) else None)
 
     out_params: dict[str, str] = {}
     if kind:
         out_params["kind"] = kind
-    if order_id:
-        out_params["order_id"] = order_id
+    if checkout_ref:
+        out_params["checkout_ref"] = checkout_ref
+    if session_id:
+        out_params["session_id"] = session_id
+    if payment_id:
+        out_params["payment_id"] = payment_id
     if subscription_id:
         out_params["subscription_id"] = subscription_id
+    if status:
+        out_params["status"] = status
 
     frontend_base = settings.resolved_frontend_origin.rstrip("/")
     query_str = f"?{urlencode(out_params)}" if out_params else ""
@@ -1302,32 +1504,26 @@ async def handle_payment_webhook(request: Request) -> dict:
     db = _require_billing_db(request)
 
     raw_body = await request.body()
-    signature = (
-        request.headers.get("x-webhook-signature")
-        or request.headers.get("X-Webhook-Signature")
-        or ""
-    )
-    timestamp = (
-        request.headers.get("x-webhook-timestamp")
-        or request.headers.get("X-Webhook-Timestamp")
-        or ""
-    )
+    webhook_id = request.headers.get("webhook-id") or ""
+    signature = request.headers.get("webhook-signature") or ""
+    timestamp = request.headers.get("webhook-timestamp") or ""
 
-    if not adapter.verify_webhook_signature(raw_body, signature, timestamp):
+    if not adapter.verify_webhook_signature(raw_body, signature, timestamp, webhook_id):
         settings = request.app.state.settings
         log_event(
             "webhook_signature_rejected",
             request_id,
             provider=adapter.provider_name,
+            has_webhook_id=bool(webhook_id),
             has_signature=bool(signature),
             has_timestamp=bool(timestamp),
-            cashfree_env=settings.resolved_cashfree_env,
+            dodo_environment=settings.resolved_dodo_environment,
             webhook_secret_source=settings.webhook_secret_source,
         )
         raise ApiServiceError(
             401,
             "INVALID_WEBHOOK_SIGNATURE",
-            "Cashfree webhook signature verification failed.",
+            "Dodo webhook signature verification failed.",
         )
 
     try:
@@ -1337,7 +1533,7 @@ async def handle_payment_webhook(request: Request) -> dict:
             400, "INVALID_WEBHOOK_PAYLOAD", "Malformed JSON webhook body."
         ) from exc
 
-    parsed = adapter.parse_webhook_event(payload)
+    parsed = adapter.parse_webhook_event(payload, event_id_fallback=webhook_id or None)
 
     if parsed.domain == "subscription":
         if not parsed.subscription_id:
@@ -1352,7 +1548,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                             "p_event_id": parsed.event_id,
                             "p_subscription_id": parsed.subscription_id,
                             "p_event_kind": parsed.status,
-                            "p_provider_payment_id": parsed.cf_payment_id,
+                            "p_provider_payment_id": parsed.dodo_payment_id,
                             "p_amount_paise": parsed.amount_paise,
                             "p_currency": parsed.currency,
                             "p_period_end": parsed.next_schedule_date,
@@ -1372,22 +1568,29 @@ async def handle_payment_webhook(request: Request) -> dict:
                     event_id=parsed.event_id,
                     subscription_id=parsed.subscription_id,
                     event_kind=parsed.status,
-                    provider_payment_id=parsed.cf_payment_id,
+                    provider_payment_id=parsed.dodo_payment_id,
                     amount_paise=parsed.amount_paise,
                     currency=parsed.currency,
                     payload_meta=parsed.payload_meta,
                 )
 
-            # Secure webhook reconciliation if pending DB records were lost before Cashfree delivered the event
+            # Secure webhook reconciliation if pending DB records were missing
             if isinstance(result, dict) and result.get("status") == "subscription_not_found":
                 try:
-                    cf_sub = await adapter.fetch_subscription_status(
-                        parsed.subscription_id, request_id=request_id
+                    dodo_sub = await adapter.fetch_subscription_status(
+                        parsed.subscription_id,
+                        session_id=parsed.checkout_session_id,
+                        dodo_payment_id=parsed.dodo_payment_id,
+                        request_id=request_id,
                     )
-                    tags = cf_sub.subscription_tags or {}
-                    resolved_uid = str(tags.get("user_id") or "").strip() or None
-                    if not resolved_uid and db is not None and cf_sub.customer_email:
-                        resolved_uid = await db.find_user_id_by_email(cf_sub.customer_email)
+                    tags = dodo_sub.subscription_tags or {}
+                    resolved_uid = (
+                        str(tags.get("user_id") or parsed.payload_meta.get("tag_user_id") or "").strip()
+                        or None
+                    )
+                    resolved_email = dodo_sub.customer_email or parsed.customer_email
+                    if not resolved_uid and db is not None and resolved_email:
+                        resolved_uid = await db.find_user_id_by_email(resolved_email)
 
                     if resolved_uid:
                         await _reconcile_subscription_record(
@@ -1395,9 +1598,10 @@ async def handle_payment_webhook(request: Request) -> dict:
                             request=request,
                             adapter=adapter,
                             user_id=resolved_uid,
-                            user_email=cf_sub.customer_email,
+                            user_email=resolved_email,
                             sub_id=parsed.subscription_id,
-                            verification=cf_sub,
+                            verification=dodo_sub,
+                            checkout_ref=parsed.checkout_ref,
                         )
                         if db is not None:
                             result = await db.rpc(
@@ -1407,10 +1611,10 @@ async def handle_payment_webhook(request: Request) -> dict:
                                     "p_event_id": parsed.event_id,
                                     "p_subscription_id": parsed.subscription_id,
                                     "p_event_kind": parsed.status,
-                                    "p_provider_payment_id": parsed.cf_payment_id or cf_sub.cf_payment_id,
-                                    "p_amount_paise": parsed.amount_paise or cf_sub.amount_paise,
+                                    "p_provider_payment_id": parsed.dodo_payment_id or dodo_sub.dodo_payment_id,
+                                    "p_amount_paise": parsed.amount_paise or dodo_sub.amount_paise,
                                     "p_currency": parsed.currency,
-                                    "p_period_end": parsed.next_schedule_date or cf_sub.next_schedule_date,
+                                    "p_period_end": parsed.next_schedule_date or dodo_sub.next_schedule_date,
                                     "p_payload_meta": parsed.payload_meta,
                                 },
                             )
@@ -1420,8 +1624,8 @@ async def handle_payment_webhook(request: Request) -> dict:
                                 event_id=parsed.event_id,
                                 subscription_id=parsed.subscription_id,
                                 event_kind=parsed.status,
-                                provider_payment_id=parsed.cf_payment_id or cf_sub.cf_payment_id,
-                                amount_paise=parsed.amount_paise or cf_sub.amount_paise,
+                                provider_payment_id=parsed.dodo_payment_id or dodo_sub.dodo_payment_id,
+                                amount_paise=parsed.amount_paise or dodo_sub.amount_paise,
                                 currency=parsed.currency,
                                 payload_meta=parsed.payload_meta,
                             )
@@ -1440,17 +1644,19 @@ async def handle_payment_webhook(request: Request) -> dict:
 
             if isinstance(result, dict):
                 for old_sub_id in result.get("superseded_subscription_ids") or []:
+                    if adapter.provider_name == "dodo" and str(old_sub_id).startswith("cd_sub_"):
+                        continue
                     try:
                         await adapter.cancel_subscription(str(old_sub_id), request_id=request_id)
                     except Exception:
                         log_event(
-                            "cashfree_old_subscription_cancel_warning",
+                            "dodo_old_subscription_cancel_warning",
                             request_id,
                             old_subscription_id=str(old_sub_id),
                         )
     elif parsed.domain == "order":
         if not parsed.provider_payment_id:
-            result = {"status": "ignored", "reason": "missing_order_id"}
+            result = {"status": "ignored", "reason": "missing_payment_id"}
         else:
             if db is not None:
                 try:
@@ -1481,25 +1687,33 @@ async def handle_payment_webhook(request: Request) -> dict:
                 )
 
             # Secure order webhook reconciliation if pending DB payment record was missing
-            if isinstance(result, dict) and result.get("status") == "payment_not_found":
+            if isinstance(result, dict) and result.get("status") == "payment_not_found" and parsed.status != "refunded":
                 try:
-                    cf_order = await adapter.fetch_order_status(
-                        parsed.provider_payment_id, request_id=request_id
+                    dodo_order = await adapter.fetch_order_status(
+                        parsed.provider_payment_id,
+                        session_id=parsed.checkout_session_id,
+                        dodo_payment_id=parsed.dodo_payment_id,
+                        request_id=request_id,
                     )
-                    tags = cf_order.order_tags or {}
-                    resolved_uid = str(tags.get("user_id") or "").strip() or None
-                    if not resolved_uid and db is not None and cf_order.customer_email:
-                        resolved_uid = await db.find_user_id_by_email(cf_order.customer_email)
+                    tags = dodo_order.order_tags or {}
+                    resolved_uid = (
+                        str(tags.get("user_id") or parsed.payload_meta.get("tag_user_id") or "").strip()
+                        or None
+                    )
+                    resolved_email = dodo_order.customer_email or parsed.customer_email
+                    if not resolved_uid and db is not None and resolved_email:
+                        resolved_uid = await db.find_user_id_by_email(resolved_email)
 
                     if resolved_uid:
+                        reconcile_key = parsed.checkout_ref or dodo_order.order_id or parsed.provider_payment_id
                         await _reconcile_order_record(
                             db=db,
                             request=request,
                             adapter=adapter,
                             user_id=resolved_uid,
-                            user_email=cf_order.customer_email,
-                            order_id=parsed.provider_payment_id,
-                            verification=cf_order,
+                            user_email=resolved_email,
+                            order_id=reconcile_key,
+                            verification=dodo_order,
                         )
                         if db is not None:
                             result = await db.rpc(
@@ -1507,7 +1721,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                                 {
                                     "p_provider": adapter.provider_name,
                                     "p_event_id": parsed.event_id,
-                                    "p_provider_payment_id": parsed.provider_payment_id,
+                                    "p_provider_payment_id": reconcile_key,
                                     "p_status": parsed.status,
                                     "p_payload_meta": parsed.payload_meta,
                                 },
@@ -1516,7 +1730,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                             result = request.app.state.credits.process_payment_event(
                                 provider=adapter.provider_name,
                                 event_id=parsed.event_id,
-                                provider_payment_id=parsed.provider_payment_id,
+                                provider_payment_id=reconcile_key,
                                 status=parsed.status,
                                 payload_meta=parsed.payload_meta,
                             )

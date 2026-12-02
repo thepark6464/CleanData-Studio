@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CREDIT_PACKS, SUBSCRIPTION_PLANS } from '../config/pricing';
-import { CleanDataApiClient, CleanDataApiError } from '../lib/api/client';
+import { CleanDataApiClient } from '../lib/api/client';
 import { resolveBillingDisplayState } from '../lib/billing/displayState';
 
-describe('Pricing catalog & Cashfree billing API client', () => {
+describe('Pricing catalog & Dodo Payments billing API client', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -26,7 +26,7 @@ describe('Pricing catalog & Cashfree billing API client', () => {
     ]);
   });
 
-  it('creates Cashfree PG order session, verifies payment server-side, fetches summary, and cancels subscription', async () => {
+  it('creates Dodo hosted checkout session, verifies payment server-side, fetches summary, and cancels subscription', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -34,12 +34,12 @@ describe('Pricing catalog & Cashfree billing API client', () => {
         json: async () => ({
           success: true,
           payment_id: 'pay-1',
-          provider: 'cashfree',
+          provider: 'dodo',
           order_id: 'cd_ord_abc',
           subscription_id: null,
-          payment_session_id: 'session_pg_abc',
-          subscription_session_id: null,
-          cashfree_mode: 'sandbox',
+          checkout_url: 'https://test.checkout.dodopayments.com/session/cks_abc',
+          checkout_session_id: 'cks_abc',
+          dodo_environment: 'test_mode',
           amount_paise: 14900,
           currency: 'INR',
           kind: 'credit_pack',
@@ -64,8 +64,8 @@ describe('Pricing catalog & Cashfree billing API client', () => {
           subscription: {
             plan_name: 'Pro',
             status: 'active',
-            provider: 'cashfree',
-            provider_subscription_id: 'cd_sub_7ca9fa3d69e7452c',
+            provider: 'dodo',
+            provider_subscription_id: 'sub_dodo_7ca9fa3d69e7452c',
             cancel_at_period_end: false,
             monthly_price_paise: 79900,
             monthly_credits: 500,
@@ -92,8 +92,8 @@ describe('Pricing catalog & Cashfree billing API client', () => {
           subscription: {
             plan_name: 'Pro',
             status: 'active',
-            provider: 'cashfree',
-            provider_subscription_id: 'cd_sub_7ca9fa3d69e7452c',
+            provider: 'dodo',
+            provider_subscription_id: 'sub_dodo_7ca9fa3d69e7452c',
             cancel_at_period_end: false,
             monthly_price_paise: 79900,
             monthly_credits: 500,
@@ -109,8 +109,8 @@ describe('Pricing catalog & Cashfree billing API client', () => {
               id: 'pay-sub-1',
               amount_paise: 79900,
               currency: 'INR',
-              provider: 'cashfree',
-              provider_payment_id: 'cd_sub_7ca9fa3d69e7452c',
+              provider: 'dodo',
+              provider_payment_id: 'sub_dodo_7ca9fa3d69e7452c',
               kind: 'subscription',
               item_name: 'Pro',
               status: 'paid',
@@ -123,7 +123,7 @@ describe('Pricing catalog & Cashfree billing API client', () => {
         ok: true,
         json: async () => ({
           success: true,
-          subscription_id: 'cd_sub_7ca9fa3d69e7452c',
+          subscription_id: 'sub_dodo_7ca9fa3d69e7452c',
           status: 'canceled',
           plan_name: 'Pro',
           message: 'Cancelled',
@@ -136,12 +136,12 @@ describe('Pricing catalog & Cashfree billing API client', () => {
     const checkout = await client.createCheckout({
       kind: 'credit_pack',
       item_name: '50 Credits',
-      customer_phone: '9876543210',
     });
 
-    expect(checkout.provider).toBe('cashfree');
-    expect(checkout.payment_session_id).toBe('session_pg_abc');
-    expect(checkout.cashfree_mode).toBe('sandbox');
+    expect(checkout.provider).toBe('dodo');
+    expect(checkout.checkout_url).toBe('https://test.checkout.dodopayments.com/session/cks_abc');
+    expect(checkout.checkout_session_id).toBe('cks_abc');
+    expect(checkout.dodo_environment).toBe('test_mode');
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
       '/api/v1/billing/checkout',
@@ -156,7 +156,8 @@ describe('Pricing catalog & Cashfree billing API client', () => {
 
     const verified = await client.verifyCheckout({
       kind: 'subscription',
-      subscription_id: 'cd_sub_7ca9fa3d69e7452c',
+      subscription_id: 'sub_dodo_7ca9fa3d69e7452c',
+      session_id: 'cks_sub_1',
     });
     expect(verified.status).toBe('active');
     expect(verified.subscription.plan_name).toBe('Pro');
@@ -167,7 +168,8 @@ describe('Pricing catalog & Cashfree billing API client', () => {
         method: 'POST',
         body: JSON.stringify({
           kind: 'subscription',
-          subscription_id: 'cd_sub_7ca9fa3d69e7452c',
+          subscription_id: 'sub_dodo_7ca9fa3d69e7452c',
+          session_id: 'cks_sub_1',
         }),
       }),
     );
@@ -202,7 +204,7 @@ describe('Pricing catalog & Cashfree billing API client', () => {
         success: false,
         error: {
           code: 'SUBSCRIPTION_OWNERSHIP_MISMATCH',
-          message: 'This Cashfree subscription is linked to a different user account.',
+          message: 'This Dodo Payments subscription is linked to a different user account.',
           request_id: 'req_123',
         },
       }),
@@ -213,7 +215,7 @@ describe('Pricing catalog & Cashfree billing API client', () => {
     await expect(
       client.verifyCheckout({
         kind: 'subscription',
-        subscription_id: 'cd_sub_7ca9fa3d69e7452c',
+        subscription_id: 'sub_dodo_7ca9fa3d69e7452c',
       }),
     ).rejects.toMatchObject({
       name: 'CleanDataApiError',
@@ -329,7 +331,7 @@ describe('Pricing catalog & Cashfree billing API client', () => {
     expect(freeTierState.planDisplayName).toBe('Free');
     expect(freeTierState.subscriptionCreditsText).toBe('0');
     expect(freeTierState.purchasedCreditsText).toBe('0');
-    expect(freeTierState.paymentsEmptyMessage).toBe('No Cashfree payment sessions created yet.');
+    expect(freeTierState.paymentsEmptyMessage).toBe('No Dodo Payments transactions recorded yet.');
 
     const recoveredProState = resolveBillingDisplayState({
       billingStatus: 'loaded',
@@ -345,8 +347,8 @@ describe('Pricing catalog & Cashfree billing API client', () => {
         api_access: true,
         api_rate_limit_per_min: 60,
         status: 'active',
-        provider: 'cashfree',
-        provider_subscription_id: 'cd_sub_1',
+        provider: 'dodo',
+        provider_subscription_id: 'sub_dodo_1',
         current_period_end: '2026-07-01T00:00:00Z',
       },
       wallet: {
@@ -369,7 +371,7 @@ describe('Pricing catalog & Cashfree billing API client', () => {
     expect(recoveredProState.totalCreditsText).toBe('550');
   });
 
-  it('routes extension-less SPA paths to /index.html (plain string destination, verified on Vercel; the {service,path} form 404s) while preserving /api and static assets in vercel.json', () => {
+  it('routes extension-less SPA paths to /index.html while preserving /api and static assets in vercel.json', () => {
     const vercelConfigPath = path.resolve(__dirname, '../../vercel.json');
     const config = JSON.parse(fs.readFileSync(vercelConfigPath, 'utf-8')) as {
       services: Record<string, unknown>;
@@ -406,5 +408,3 @@ describe('Pricing catalog & Cashfree billing API client', () => {
     expect(matchRewrite('/sitemap.xml')).toEqual({ service: 'app' });
   });
 });
-
-

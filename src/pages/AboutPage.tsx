@@ -136,7 +136,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           <li className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
             <span>
-              <strong>Transparent pricing in INR:</strong> Clear free browser tier, monthly recurring plans (Starter, Pro, Business), and 12-month one-time credit packs processed via Cashfree Payments.
+              <strong>Transparent pricing in INR:</strong> Clear free browser tier, monthly recurring plans (Starter, Pro, Business), and 12-month one-time credit packs processed via Dodo Payments.
             </span>
           </li>
           <li className="flex items-start gap-2.5">

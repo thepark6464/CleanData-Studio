@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MERCHANT_INFO } from '../config/merchant';
 import { normalizeRoute } from '../lib/router';
 
-describe('Cashfree merchant verification pages & routes', () => {
+describe('Dodo Payments merchant verification pages & routes', () => {
   it('resolves all public compliance and merchant info routes cleanly', () => {
     expect(normalizeRoute('/about')).toBe('/about');
     expect(normalizeRoute('/about-us')).toBe('/about');

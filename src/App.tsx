@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Footer } from './components/Footer';
 import { TopBar } from './components/TopBar';
 import { AuroraBackdrop } from './components/motion/AuroraBackdrop';
 import { AuthProvider, useAuth } from './lib/auth/AuthContext';
 import { useAppRouter } from './lib/router';
+import { clearManagedSeoMetadata, syncRouteSeoMetadata } from './lib/seo/routeMeta';
 import { AboutPage } from './pages/AboutPage';
 import { ApiKeysPage } from './pages/ApiKeysPage';
 import { AuthPage } from './pages/AuthPage';
@@ -22,6 +23,13 @@ function AppShell() {
   const { route, navigate } = useAppRouter();
   const { user, signOut } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    syncRouteSeoMetadata(route);
+    return () => {
+      clearManagedSeoMetadata();
+    };
+  }, [route]);
 
   const handlePrimaryTopBarAction = () => {
     if (route === '/cleaner') {

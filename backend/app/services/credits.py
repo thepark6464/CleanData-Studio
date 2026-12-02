@@ -96,7 +96,9 @@ class InMemoryCreditStore:
         self.reservations: dict[str, _JobReservation] = {}
         self.payments: dict[str, dict[str, Any]] = {}
         self.payment_by_provider_id: dict[str, str] = {}
+        self.payment_by_session_id: dict[str, str] = {}
         self.subscriptions: dict[str, dict[str, Any]] = {}
+        self.subscription_by_session_id: dict[str, str] = {}
         self.webhook_events: set[tuple[str, str]] = set()
 
     def ensure_wallet(self, user_id: str) -> _WalletState:
@@ -111,7 +113,7 @@ class InMemoryCreditStore:
         amount: int,
         period_end: dt.datetime,
         *,
-        provider: str = "cashfree",
+        provider: str = "dodo",
         provider_subscription_id: str | None = None,
     ) -> None:
         w = self.ensure_wallet(user_id)
@@ -379,6 +381,7 @@ class InMemoryCreditStore:
         provider_payment_id: str,
         kind: str,
         item_name: str,
+        checkout_session_id: str | None = None,
     ) -> str:
         payment_id = str(uuid.uuid4())
         self.payments[payment_id] = {
@@ -388,12 +391,16 @@ class InMemoryCreditStore:
             "currency": currency,
             "provider": provider,
             "provider_payment_id": provider_payment_id,
+            "checkout_session_id": checkout_session_id,
+            "provider_reference_id": None,
             "kind": kind,
             "item_name": item_name,
             "status": "pending",
             "created_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         }
         self.payment_by_provider_id[provider_payment_id] = payment_id
+        if checkout_session_id:
+            self.payment_by_session_id[checkout_session_id] = payment_id
         return payment_id
 
     def create_pending_subscription(
@@ -404,6 +411,8 @@ class InMemoryCreditStore:
         provider: str,
         provider_subscription_id: str,
         provider_plan_id: str | None = None,
+        checkout_session_id: str | None = None,
+        dodo_customer_id: str | None = None,
     ) -> None:
         self.subscriptions[provider_subscription_id] = {
             "user_id": user_id,
@@ -411,6 +420,8 @@ class InMemoryCreditStore:
             "provider": provider,
             "provider_subscription_id": provider_subscription_id,
             "provider_plan_id": provider_plan_id,
+            "checkout_session_id": checkout_session_id,
+            "dodo_customer_id": dodo_customer_id,
             "status": "pending",
             "cancel_at_period_end": False,
             "current_period_start": None,
@@ -418,11 +429,29 @@ class InMemoryCreditStore:
             "last_credited_at": None,
             "last_credited_payment_id": None,
         }
+        if checkout_session_id:
+            self.subscription_by_session_id[checkout_session_id] = provider_subscription_id
+
+    def _resolve_payment_id(
+        self,
+        identifier: str | None,
+        *,
+        checkout_ref: str | None = None,
+        checkout_session_id: str | None = None,
+    ) -> str | None:
+        for candidate in (identifier, checkout_ref, checkout_session_id):
+            if not candidate:
+                continue
+            if candidate in self.payment_by_provider_id:
+                return self.payment_by_provider_id[candidate]
+            if candidate in self.payment_by_session_id:
+                return self.payment_by_session_id[candidate]
+        return None
 
     def get_payment_for_user(
         self, user_id: str, provider_payment_id: str
     ) -> dict[str, Any] | None:
-        pid = self.payment_by_provider_id.get(provider_payment_id)
+        pid = self._resolve_payment_id(provider_payment_id)
         if not pid:
             return None
         row = self.payments.get(pid)
@@ -431,7 +460,7 @@ class InMemoryCreditStore:
         return None
 
     def get_order_owner_any_user(self, order_id: str) -> str | None:
-        pid = self.payment_by_provider_id.get(order_id)
+        pid = self._resolve_payment_id(order_id)
         if not pid:
             return None
         row = self.payments.get(pid)
@@ -441,15 +470,19 @@ class InMemoryCreditStore:
         self, user_id: str, subscription_id: str
     ) -> dict[str, Any] | None:
         row = self.subscriptions.get(subscription_id)
+        if not row and subscription_id in self.subscription_by_session_id:
+            row = self.subscriptions.get(self.subscription_by_session_id[subscription_id])
         if row and row["user_id"] == user_id:
             return row
         return None
 
     def get_subscription_owner_any_user(self, subscription_id: str) -> str | None:
         row = self.subscriptions.get(subscription_id)
+        if not row and subscription_id in self.subscription_by_session_id:
+            row = self.subscriptions.get(self.subscription_by_session_id[subscription_id])
         if row:
             return str(row["user_id"])
-        pid = self.payment_by_provider_id.get(subscription_id)
+        pid = self._resolve_payment_id(subscription_id)
         if pid and pid in self.payments:
             return str(self.payments[pid]["user_id"])
         return None
@@ -478,12 +511,28 @@ class InMemoryCreditStore:
         if dedup_key in self.webhook_events:
             return {"status": "already_processed"}
 
-        payment_id = self.payment_by_provider_id.get(provider_payment_id)
+        meta = payload_meta or {}
+        checkout_ref = str(meta.get("checkout_ref") or meta.get("order_id") or "").strip() or None
+        checkout_session_id = str(meta.get("checkout_session_id") or "").strip() or None
+        ext_payment_id = (
+            str(
+                meta.get("dodo_payment_id")
+                or meta.get("cf_payment_id")
+                or meta.get("provider_reference_id")
+                or ""
+            ).strip()
+            or None
+        )
+
+        payment_id = self._resolve_payment_id(
+            provider_payment_id,
+            checkout_ref=checkout_ref,
+            checkout_session_id=checkout_session_id,
+        )
         if not payment_id:
             return {"status": "payment_not_found"}
         self.webhook_events.add(dedup_key)
         payment = self.payments[payment_id]
-        meta = payload_meta or {}
 
         if status == "paid":
             meta_currency = str(meta.get("currency") or "").upper()
@@ -498,6 +547,12 @@ class InMemoryCreditStore:
             return {"status": "ignored_stale_failure", "payment_id": payment_id}
 
         payment["status"] = status
+        if ext_payment_id:
+            payment["provider_reference_id"] = ext_payment_id
+            self.payment_by_provider_id[ext_payment_id] = payment_id
+        if checkout_session_id:
+            payment["checkout_session_id"] = checkout_session_id
+            self.payment_by_session_id[checkout_session_id] = payment_id
 
         if status == "paid" and prev_status != "paid":
             if payment["kind"] == "credit_pack":
@@ -558,9 +613,24 @@ class InMemoryCreditStore:
         if dedup_key in self.webhook_events:
             return {"status": "already_processed"}
 
+        meta = payload_meta or {}
+        checkout_ref = str(meta.get("checkout_ref") or "").strip() or None
+        checkout_session_id = str(meta.get("checkout_session_id") or "").strip() or None
+        dodo_customer_id = str(meta.get("dodo_customer_id") or "").strip() or None
+
         sub = self.subscriptions.get(subscription_id)
+        if not sub and checkout_session_id and checkout_session_id in self.subscription_by_session_id:
+            sub = self.subscriptions.get(self.subscription_by_session_id[checkout_session_id])
+            if sub:
+                sub["provider_subscription_id"] = subscription_id
+                self.subscriptions[subscription_id] = sub
+
         if not sub:
-            pay_id = self.payment_by_provider_id.get(subscription_id)
+            pay_id = self._resolve_payment_id(
+                subscription_id,
+                checkout_ref=checkout_ref,
+                checkout_session_id=checkout_session_id,
+            )
             if not pay_id:
                 return {"status": "subscription_not_found"}
             pay = self.payments[pay_id]
@@ -569,7 +639,9 @@ class InMemoryCreditStore:
                 "plan_name": pay["item_name"],
                 "provider": provider,
                 "provider_subscription_id": subscription_id,
-                "provider_plan_id": (payload_meta or {}).get("provider_plan_id"),
+                "provider_plan_id": meta.get("provider_plan_id") or meta.get("dodo_product_id"),
+                "checkout_session_id": checkout_session_id or pay.get("checkout_session_id"),
+                "dodo_customer_id": dodo_customer_id,
                 "status": "pending",
                 "cancel_at_period_end": False,
                 "current_period_start": None,
@@ -578,6 +650,8 @@ class InMemoryCreditStore:
                 "last_credited_payment_id": None,
             }
             self.subscriptions[subscription_id] = sub
+            if sub.get("checkout_session_id"):
+                self.subscription_by_session_id[str(sub["checkout_session_id"])] = subscription_id
 
         self.webhook_events.add(dedup_key)
 
@@ -597,28 +671,40 @@ class InMemoryCreditStore:
                 return {"status": "amount_mismatch"}
 
             should_credit = False
+            is_renewal_cycle = False
             last_at: dt.datetime | None = sub.get("last_credited_at")
             if last_at is None:
                 should_credit = True
-            elif (
-                provider_payment_id
-                and sub.get("last_credited_payment_id") != provider_payment_id
-                and (now - last_at) > dt.timedelta(hours=12)
+            elif (now - last_at) > dt.timedelta(hours=12) and (
+                not provider_payment_id or sub.get("last_credited_payment_id") != provider_payment_id
             ):
                 should_credit = True
+                is_renewal_cycle = True
 
             # Settle initial checkout row for Cycle 1 (attach provider_reference_id without duplicating payment row)
-            init_pay_id = self.payment_by_provider_id.get(subscription_id)
+            init_pay_id = self._resolve_payment_id(
+                subscription_id,
+                checkout_ref=checkout_ref,
+                checkout_session_id=checkout_session_id,
+            )
             if init_pay_id:
                 if self.payments[init_pay_id]["status"] == "pending":
                     self.payments[init_pay_id]["status"] = "paid"
-                if provider_payment_id and not self.payments[init_pay_id].get("provider_reference_id"):
+                if provider_payment_id and not is_renewal_cycle and not self.payments[init_pay_id].get("provider_reference_id"):
                     self.payments[init_pay_id]["provider_reference_id"] = provider_payment_id
+                    self.payment_by_provider_id[provider_payment_id] = init_pay_id
 
-            # Add recurring charge ledger entry ONLY for Month 2+ renewals (when last_at was already set)
+            # Add recurring charge ledger entry ONLY for Month 2+ renewals
             if (
-                should_credit
-                and last_at is not None
+                (
+                    is_renewal_cycle
+                    or (
+                        last_at is not None
+                        and (now - last_at) <= dt.timedelta(hours=12)
+                        and sub.get("current_period_start") is not None
+                        and sub.get("last_credited_payment_id") is None
+                    )
+                )
                 and provider_payment_id
                 and provider_payment_id != subscription_id
                 and provider_payment_id not in self.payment_by_provider_id
@@ -631,6 +717,7 @@ class InMemoryCreditStore:
                     "currency": "INR",
                     "provider": provider,
                     "provider_payment_id": provider_payment_id,
+                    "provider_reference_id": provider_payment_id,
                     "kind": "subscription",
                     "item_name": plan.name,
                     "status": "paid",
@@ -644,11 +731,16 @@ class InMemoryCreditStore:
                 if other["user_id"] == user_id and other_id != subscription_id and other["status"] in {"active", "past_due"}:
                     other["status"] = "canceled"
                     other["cancel_at_period_end"] = True
-                    if other.get("provider") in {"cashfree", "test_hmac"}:
+                    if other.get("provider") in {"dodo", "cashfree", "test_hmac"}:
                         superseded_ids.append(other_id)
 
             sub["status"] = "active"
+            sub["provider"] = provider
             sub["cancel_at_period_end"] = False
+            if checkout_session_id:
+                sub["checkout_session_id"] = checkout_session_id
+            if dodo_customer_id:
+                sub["dodo_customer_id"] = dodo_customer_id
             if should_credit or sub.get("current_period_start") is None:
                 sub["current_period_start"] = now
                 sub["current_period_end"] = resolved_end
@@ -682,7 +774,11 @@ class InMemoryCreditStore:
             }
 
         if event_kind == "payment_failed":
-            init_pay_id = self.payment_by_provider_id.get(subscription_id)
+            init_pay_id = self._resolve_payment_id(
+                subscription_id,
+                checkout_ref=checkout_ref,
+                checkout_session_id=checkout_session_id,
+            )
             if init_pay_id and self.payments[init_pay_id]["status"] == "pending":
                 self.payments[init_pay_id]["status"] = "failed"
             elif provider_payment_id and provider_payment_id not in self.payment_by_provider_id:
@@ -708,7 +804,11 @@ class InMemoryCreditStore:
             return {"status": "processed", "subscription_id": subscription_id, "subscription_status": next_status}
 
         if event_kind == "canceled":
-            init_pay_id = self.payment_by_provider_id.get(subscription_id)
+            init_pay_id = self._resolve_payment_id(
+                subscription_id,
+                checkout_ref=checkout_ref,
+                checkout_session_id=checkout_session_id,
+            )
             if init_pay_id and self.payments[init_pay_id]["status"] == "pending":
                 self.payments[init_pay_id]["status"] = "failed"
             sub["status"] = "canceled"

@@ -267,9 +267,9 @@ class CheckoutCreateResponse(BaseModel):
     provider: str
     order_id: str
     subscription_id: str | None = None
-    payment_session_id: str | None = None
-    subscription_session_id: str | None = None
-    cashfree_mode: Literal["sandbox", "production"] = "sandbox"
+    checkout_url: str
+    checkout_session_id: str
+    dodo_environment: Literal["test_mode", "live_mode"] = "test_mode"
     amount_paise: int
     currency: str
     kind: Literal["subscription", "credit_pack"]
@@ -281,6 +281,8 @@ class CheckoutVerifyRequest(BaseModel):
     kind: Literal["subscription", "credit_pack"]
     order_id: str | None = Field(default=None, max_length=128)
     subscription_id: str | None = Field(default=None, max_length=128)
+    session_id: str | None = Field(default=None, max_length=128)
+    payment_id: str | None = Field(default=None, max_length=128)
 
 
 class CheckoutVerifyResponse(BaseModel):

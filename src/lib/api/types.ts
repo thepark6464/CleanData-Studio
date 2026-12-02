@@ -209,9 +209,9 @@ export interface CheckoutCreateResponse {
   provider: string;
   order_id: string;
   subscription_id: string | null;
-  payment_session_id: string | null;
-  subscription_session_id: string | null;
-  cashfree_mode: 'sandbox' | 'production';
+  checkout_url: string;
+  checkout_session_id: string;
+  dodo_environment: 'test_mode' | 'live_mode';
   amount_paise: number;
   currency: string;
   kind: 'subscription' | 'credit_pack';
@@ -223,6 +223,8 @@ export interface CheckoutVerifyRequest {
   kind: 'subscription' | 'credit_pack';
   order_id?: string;
   subscription_id?: string;
+  session_id?: string;
+  payment_id?: string;
 }
 
 export interface CheckoutVerifyResponse {

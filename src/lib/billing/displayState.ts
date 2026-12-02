@@ -132,7 +132,7 @@ export function resolveBillingDisplayState(params: {
     ledgerEmptyMessage:
       transactions.length === 0 ? 'No credit ledger transactions recorded yet.' : null,
     paymentsEmptyMessage:
-      payments.length === 0 ? 'No Cashfree payment sessions created yet.' : null,
+      payments.length === 0 ? 'No Dodo Payments transactions recorded yet.' : null,
     errorTitle: null,
     errorMessage: null,
     errorCode: null,

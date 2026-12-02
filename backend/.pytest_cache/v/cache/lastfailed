@@ -1,0 +1,3 @@
+{
+  "tests/test_golden_fixtures.py::test_production_rules_and_300_row_golden_parity": true
+}

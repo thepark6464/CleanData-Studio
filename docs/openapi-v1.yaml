@@ -205,7 +205,7 @@ paths:
           description: Billing summary
   /v1/billing/checkout:
     post:
-      summary: Create a Cashfree Payment Gateway order or Cashfree Subscription checkout session
+      summary: Create a Dodo Payments hosted checkout session for a credit pack or recurring subscription
       security:
         - BearerAuth: []
       requestBody:
@@ -225,10 +225,10 @@ paths:
                   type: string
       responses:
         "200":
-          description: Cashfree checkout session initialized
+          description: Dodo Payments hosted checkout session initialized (`checkout_url`, `checkout_session_id`, `dodo_environment`)
   /v1/billing/verify:
     post:
-      summary: Verify a returning Cashfree order or subscription directly with Cashfree APIs
+      summary: Verify a returning Dodo checkout session, payment, or subscription directly with Dodo Payments APIs
       security:
         - BearerAuth: []
       requestBody:
@@ -246,20 +246,24 @@ paths:
                   type: string
                 subscription_id:
                   type: string
+                session_id:
+                  type: string
+                payment_id:
+                  type: string
       responses:
         "200":
           description: Verified billing state returned
   /v1/billing/subscription/cancel:
     post:
-      summary: Cancel the caller's active Cashfree recurring subscription mandate
+      summary: Cancel the caller's active Dodo Payments recurring subscription
       security:
         - BearerAuth: []
       responses:
         "200":
-          description: Subscription cancelled on Cashfree and marked canceled
+          description: Subscription cancelled on Dodo Payments and marked canceled
   /v1/webhooks/payments:
     post:
-      summary: Verify and process signed Cashfree PG and Subscription webhook events idempotently
+      summary: Verify and process Standard-Webhooks signed Dodo Payments events idempotently
       responses:
         "200":
           description: Webhook verified and applied

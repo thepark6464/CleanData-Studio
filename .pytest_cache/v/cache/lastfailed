@@ -1,0 +1,7 @@
+{
+  "backend/tests/test_api.py": true,
+  "backend/tests/test_api_keys_security.py": true,
+  "backend/tests/test_auth_jwt.py": true,
+  "backend/tests/test_credits_billing.py": true,
+  "backend/tests/test_golden_fixtures.py": true
+}

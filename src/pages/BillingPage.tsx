@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { load as loadCashfree } from '@cashfreepayments/cashfree-js';
 import {
   AlertCircle,
   CheckCircle2,
@@ -20,7 +19,7 @@ import {
 } from '../config/pricing';
 import { DashboardShell } from '../components/DashboardShell';
 import { CleanDataApiClient, CleanDataApiError, getApiBaseUrl } from '../lib/api/client';
-import type { CheckoutVerifyResponse } from '../lib/api/types';
+import type { CheckoutVerifyRequest, CheckoutVerifyResponse } from '../lib/api/types';
 import { useAuth } from '../lib/auth/AuthContext';
 import { resolveBillingDisplayState } from '../lib/billing/displayState';
 import { MERCHANT_INFO } from '../config/merchant';
@@ -30,23 +29,25 @@ interface BillingPageProps {
   onNavigate: (to: AppRoute) => void;
 }
 
-interface PendingCashfreeCheckout {
+interface PendingDodoCheckout {
   kind: 'credit_pack' | 'subscription';
   order_id?: string | null;
   subscription_id?: string | null;
+  session_id?: string | null;
+  payment_id?: string | null;
   item_name: string;
   created_at: number;
 }
 
-const PENDING_CHECKOUT_STORAGE_KEY = 'cleandata_pending_cashfree_checkout';
+const PENDING_CHECKOUT_STORAGE_KEY = 'cleandata_pending_dodo_checkout';
 const PENDING_CHECKOUT_TTL_MS = 2 * 60 * 60 * 1000;
 
-function readPendingCheckout(): PendingCashfreeCheckout | null {
+function readPendingCheckout(): PendingDodoCheckout | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.sessionStorage.getItem(PENDING_CHECKOUT_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PendingCashfreeCheckout>;
+    const parsed = JSON.parse(raw) as Partial<PendingDodoCheckout>;
     if (
       !parsed ||
       (parsed.kind !== 'credit_pack' && parsed.kind !== 'subscription') ||
@@ -56,13 +57,13 @@ function readPendingCheckout(): PendingCashfreeCheckout | null {
       window.sessionStorage.removeItem(PENDING_CHECKOUT_STORAGE_KEY);
       return null;
     }
-    return parsed as PendingCashfreeCheckout;
+    return parsed as PendingDodoCheckout;
   } catch {
     return null;
   }
 }
 
-function savePendingCheckout(pending: PendingCashfreeCheckout): void {
+function savePendingCheckout(pending: PendingDodoCheckout): void {
   if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.setItem(PENDING_CHECKOUT_STORAGE_KEY, JSON.stringify(pending));
@@ -94,11 +95,7 @@ function maskRefId(ref: string | null | undefined): string {
 }
 
 function parseReturnTargetFromSearch(search: string): {
-  target: {
-    kind: 'credit_pack' | 'subscription';
-    order_id?: string;
-    subscription_id?: string;
-  } | null;
+  target: CheckoutVerifyRequest | null;
   hasReturnParams: boolean;
 } {
   const params = new URLSearchParams(search);
@@ -109,30 +106,41 @@ function parseReturnTargetFromSearch(search: string): {
     return trimmed;
   };
 
-  const orderId = cleanUrlParam(params.get('order_id') || params.get('orderId'));
-  const subscriptionId = cleanUrlParam(
-    params.get('subscription_id') || params.get('sub_id') || params.get('cf_subscriptionId'),
+  const checkoutRef = cleanUrlParam(
+    params.get('checkout_ref') || params.get('order_id') || params.get('orderId'),
   );
+  const sessionId = cleanUrlParam(params.get('session_id'));
+  const paymentId = cleanUrlParam(params.get('payment_id'));
+  const subscriptionId = cleanUrlParam(params.get('subscription_id'));
   const kindParam = cleanUrlParam(params.get('kind'));
   const hasReturnParams =
+    params.has('checkout_ref') ||
     params.has('order_id') ||
     params.has('orderId') ||
+    params.has('session_id') ||
+    params.has('payment_id') ||
     params.has('subscription_id') ||
-    params.has('sub_id') ||
-    params.has('cf_subscriptionId') ||
+    params.has('status') ||
     params.has('kind');
 
-  if (!orderId && !subscriptionId) {
+  if (!checkoutRef && !sessionId && !paymentId && !subscriptionId) {
     return { target: null, hasReturnParams };
   }
 
   const kind: 'credit_pack' | 'subscription' =
-    kindParam === 'subscription' || Boolean(subscriptionId) ? 'subscription' : 'credit_pack';
+    kindParam === 'subscription' ||
+    Boolean(subscriptionId) ||
+    Boolean(checkoutRef?.startsWith('cd_sub_'))
+      ? 'subscription'
+      : 'credit_pack';
+
   return {
     target: {
       kind,
-      order_id: orderId,
+      order_id: checkoutRef,
       subscription_id: subscriptionId,
+      session_id: sessionId,
+      payment_id: paymentId,
     },
     hasReturnParams,
   };
@@ -155,21 +163,17 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
     refreshAccountData,
   } = useAuth();
 
-  const [customerPhone, setCustomerPhone] = useState<string>('');
   const [checkoutBusyItem, setCheckoutBusyItem] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [verifyingCheckout, setVerifyingCheckout] = useState<boolean>(false);
   const [verificationResult, setVerificationResult] = useState<CheckoutVerifyResponse | null>(null);
-  const [lastVerifiedTarget, setLastVerifiedTarget] = useState<{
-    kind: 'credit_pack' | 'subscription';
-    order_id?: string;
-    subscription_id?: string;
-  } | null>(null);
+  const [lastVerifiedTarget, setLastVerifiedTarget] = useState<CheckoutVerifyRequest | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState<boolean>(false);
   const [cancelingSub, setCancelingSub] = useState<boolean>(false);
   const [cancelNotice, setCancelNotice] = useState<string | null>(null);
   const [showManualVerify, setShowManualVerify] = useState<boolean>(false);
-  const [manualSubId, setManualSubId] = useState<string>('');
+  const [manualKind, setManualKind] = useState<'credit_pack' | 'subscription'>('subscription');
+  const [manualRefId, setManualRefId] = useState<string>('');
 
   const verifiedKeysRef = useRef<Set<string>>(new Set());
   const pendingRetryCountRef = useRef<number>(0);
@@ -183,6 +187,8 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
             kind: target.kind,
             order_id: target.order_id ?? null,
             subscription_id: target.subscription_id ?? null,
+            session_id: target.session_id ?? null,
+            payment_id: target.payment_id ?? null,
             item_name: target.kind === 'subscription' ? 'Monthly Plan' : 'Credit Pack',
             created_at: Date.now(),
           });
@@ -196,14 +202,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
   const apiBase = getApiBaseUrl();
 
   const runServerVerification = useCallback(
-    async (
-      target: {
-        kind: 'credit_pack' | 'subscription';
-        order_id?: string;
-        subscription_id?: string;
-      },
-      isAutoRetry = false,
-    ) => {
+    async (target: CheckoutVerifyRequest, isAutoRetry = false) => {
       if (!session?.access_token) return;
       if (!isAutoRetry) {
         pendingRetryCountRef.current = 0;
@@ -230,7 +229,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           }
           setCheckoutError(`${err.code}: ${err.message}`);
         } else {
-          setCheckoutError('Unable to verify Cashfree payment status with server.');
+          setCheckoutError('Unable to verify Dodo Payments status with server.');
         }
       } finally {
         setVerifyingCheckout(false);
@@ -239,7 +238,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
     [apiBase, session?.access_token, refreshAccountData],
   );
 
-  // Verify returning Cashfree redirect checkouts or recovered pending sessions server-side
+  // Verify returning Dodo Payments redirect checkouts or recovered pending sessions server-side
   // (never grant from URL query parameters alone).
   useEffect(() => {
     if (typeof window === 'undefined' || !session?.access_token || !user) return;
@@ -247,24 +246,38 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       window.location.search,
     );
 
-    let target = urlTarget;
+    const pending = readPendingCheckout();
+    let target: CheckoutVerifyRequest | null = null;
+
     if (urlTarget) {
-      savePendingCheckout({
+      const merged: CheckoutVerifyRequest = {
         kind: urlTarget.kind,
-        order_id: urlTarget.order_id ?? null,
-        subscription_id: urlTarget.subscription_id ?? null,
-        item_name: urlTarget.kind === 'subscription' ? 'Monthly Plan' : 'Credit Pack',
+        order_id: urlTarget.order_id || pending?.order_id || undefined,
+        subscription_id: urlTarget.subscription_id || pending?.subscription_id || undefined,
+        session_id: urlTarget.session_id || pending?.session_id || undefined,
+        payment_id: urlTarget.payment_id || pending?.payment_id || undefined,
+      };
+      target = merged;
+      savePendingCheckout({
+        kind: merged.kind,
+        order_id: merged.order_id ?? null,
+        subscription_id: merged.subscription_id ?? null,
+        session_id: merged.session_id ?? null,
+        payment_id: merged.payment_id ?? null,
+        item_name: merged.kind === 'subscription' ? 'Monthly Plan' : 'Credit Pack',
         created_at: Date.now(),
       });
-    } else {
-      const pending = readPendingCheckout();
-      if (pending && (pending.order_id || pending.subscription_id)) {
-        target = {
-          kind: pending.kind,
-          order_id: pending.order_id || undefined,
-          subscription_id: pending.subscription_id || undefined,
-        };
-      }
+    } else if (
+      pending &&
+      (pending.order_id || pending.subscription_id || pending.session_id || pending.payment_id)
+    ) {
+      target = {
+        kind: pending.kind,
+        order_id: pending.order_id || undefined,
+        subscription_id: pending.subscription_id || undefined,
+        session_id: pending.session_id || undefined,
+        payment_id: pending.payment_id || undefined,
+      };
     }
 
     if (hasReturnParams) {
@@ -272,14 +285,14 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
     }
 
     if (!target) return;
-    const key = `${target.kind}:${target.subscription_id || target.order_id || ''}`;
+    const key = `${target.kind}:${target.subscription_id || target.session_id || target.payment_id || target.order_id || ''}`;
     if (verifiedKeysRef.current.has(key)) return;
     verifiedKeysRef.current.add(key);
 
     void runServerVerification(target);
   }, [session?.access_token, user, runServerVerification]);
 
-  // Bounded automatic re-check (up to 2 times) while Cashfree finishes asynchronous confirmation
+  // Bounded automatic re-check (up to 2 times) while Dodo Payments settles asynchronous events
   useEffect(() => {
     if (
       verificationResult?.status !== 'pending' ||
@@ -311,18 +324,12 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
 
     if (!apiBase) {
       setCheckoutError(
-        'FastAPI backend URL (VITE_API_BASE_URL) is not configured to initialize Cashfree sessions.',
+        'FastAPI backend URL (VITE_API_BASE_URL) is not configured to initialize Dodo Payments checkout sessions.',
       );
       return;
     }
     if (!session?.access_token) {
       setCheckoutError('Sign in again to authorize checkout.');
-      return;
-    }
-
-    const normalizedDigits = customerPhone.replace(/\D/g, '');
-    if (normalizedDigits.length > 0 && normalizedDigits.length < 10) {
-      setCheckoutError('Please enter a valid 10-digit mobile number or leave it blank.');
       return;
     }
 
@@ -332,81 +339,63 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       const checkout = await client.createCheckout({
         kind,
         item_name: itemName,
-        customer_phone: normalizedDigits.length >= 10 ? normalizedDigits.slice(-10) : undefined,
       });
+
+      if (!checkout.checkout_url || !/^https?:\/\//i.test(checkout.checkout_url)) {
+        setCheckoutError('Backend did not return a valid Dodo Payments checkout URL.');
+        return;
+      }
 
       savePendingCheckout({
         kind,
         order_id: checkout.order_id,
         subscription_id: checkout.subscription_id,
+        session_id: checkout.checkout_session_id,
         item_name: itemName,
         created_at: Date.now(),
       });
 
-      const cashfree = await loadCashfree({ mode: checkout.cashfree_mode });
-      if (!cashfree) {
-        setCheckoutError('Cashfree Checkout SDK failed to initialize in this browser.');
-        return;
-      }
-
-      if (kind === 'credit_pack') {
-        if (!checkout.payment_session_id) {
-          setCheckoutError('Backend did not return a Cashfree payment_session_id.');
-          return;
-        }
-        const result = await cashfree.checkout({
-          paymentSessionId: checkout.payment_session_id,
-          redirectTarget: '_self',
-        });
-        if (result?.error) {
-          setCheckoutError(result.error.message || 'Cashfree checkout could not be completed.');
-          return;
-        }
-        if (result?.paymentDetails && checkout.order_id) {
-          await runServerVerification({
-            kind: 'credit_pack',
-            order_id: checkout.order_id,
-          });
-        }
-      } else {
-        if (!checkout.subscription_session_id) {
-          setCheckoutError('Backend did not return a Cashfree subscription_session_id.');
-          return;
-        }
-        const result = await cashfree.subscriptionsCheckout({
-          subsSessionId: checkout.subscription_session_id,
-          redirectTarget: '_self',
-        });
-        if (result?.error) {
-          setCheckoutError(result.error.message || 'Cashfree subscription checkout could not be completed.');
-          return;
-        }
-        const targetSubId = checkout.subscription_id || checkout.order_id;
-        if (targetSubId) {
-          await runServerVerification({
-            kind: 'subscription',
-            subscription_id: targetSubId,
-          });
-        }
-      }
+      window.location.assign(checkout.checkout_url);
     } catch (err) {
       if (err instanceof CleanDataApiError) {
         setCheckoutError(`${err.code}: ${err.message}`);
       } else {
-        setCheckoutError('Could not connect to FastAPI Cashfree billing endpoint.');
+        setCheckoutError('Could not connect to FastAPI Dodo Payments billing endpoint.');
       }
     } finally {
       setCheckoutBusyItem(null);
     }
   };
 
+  const handleManualInputChange = (val: string) => {
+    setManualRefId(val);
+    const trimmed = val.trim();
+    if (trimmed.startsWith('sub_') || trimmed.startsWith('cd_sub_')) {
+      setManualKind('subscription');
+    } else if (trimmed.startsWith('cd_ord_')) {
+      setManualKind('credit_pack');
+    }
+  };
+
   const handleManualVerifySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = manualSubId.trim();
+    const cleaned = manualRefId.trim();
     if (!cleaned) {
-      setCheckoutError('Enter your Cashfree Order ID (cd_ord_...) or Subscription ID (cd_sub_...) to verify.');
+      setCheckoutError(
+        'Enter a Dodo Payment ID (pay_...), Subscription ID (sub_...), Session ID (cks_...), or Checkout Ref (cd_ord_... / cd_sub_...).',
+      );
       return;
     }
+
+    if (cleaned.startsWith('sub_') || cleaned.startsWith('cd_sub_')) {
+      await runServerVerification({
+        kind: 'subscription',
+        subscription_id: cleaned.startsWith('sub_') ? cleaned : undefined,
+        order_id: cleaned.startsWith('cd_sub_') ? cleaned : undefined,
+      });
+      return;
+    }
+
     if (cleaned.startsWith('cd_ord_')) {
       await runServerVerification({
         kind: 'credit_pack',
@@ -414,9 +403,27 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       });
       return;
     }
+
+    if (cleaned.startsWith('cks_')) {
+      await runServerVerification({
+        kind: manualKind,
+        session_id: cleaned,
+      });
+      return;
+    }
+
+    if (cleaned.startsWith('pay_')) {
+      await runServerVerification({
+        kind: manualKind,
+        payment_id: cleaned,
+      });
+      return;
+    }
+
     await runServerVerification({
-      kind: 'subscription',
-      subscription_id: cleaned,
+      kind: manualKind,
+      order_id: cleaned,
+      subscription_id: manualKind === 'subscription' ? cleaned : undefined,
     });
   };
 
@@ -453,7 +460,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           <p className="text-sm text-slate-600">
             Configure <code className="font-mono text-xs">VITE_SUPABASE_URL</code> and{' '}
             <code className="font-mono text-xs">VITE_SUPABASE_ANON_KEY</code> to manage plans,
-            credits, and Cashfree checkout sessions.
+            credits, and Dodo Payments checkout sessions.
           </p>
         </div>
       </div>
@@ -498,7 +505,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       currentRoute="/dashboard/billing"
       onNavigate={onNavigate}
       title="Credits & Billing"
-      subtitle={`1 credit = up to ${ROWS_PER_CREDIT.toLocaleString()} server rows. Subscription credits are spent before purchased credits. Powered by Cashfree Payments.`}
+      subtitle={`1 credit = up to ${ROWS_PER_CREDIT.toLocaleString()} server rows. Subscription credits are spent before purchased credits. Powered by Dodo Payments.`}
       actions={
         <button
           type="button"
@@ -586,8 +593,8 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           {showCancelConfirm && (
             <div className="mt-2 rounded-2xl border border-red-200 bg-red-50/90 p-3 space-y-2">
               <p className="text-[11px] text-red-900">
-                Cancel your Cashfree mandate for <strong>{currentPlanName}</strong>? Future
-                recurring charges will stop immediately.
+                Cancel your Dodo Payments subscription for <strong>{currentPlanName}</strong>?
+                Future recurring charges will stop immediately.
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -643,7 +650,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       {verifyingCheckout && (
         <div className="flex items-center gap-2.5 rounded-2xl border border-blue-200 bg-blue-50/95 p-4 text-xs text-blue-950">
           <Loader2 className="h-4 w-4 animate-spin text-blue-700" aria-hidden="true" />
-          <span>Verifying payment &amp; mandate status directly with Cashfree...</span>
+          <span>Verifying payment &amp; subscription status directly with Dodo Payments...</span>
         </div>
       )}
 
@@ -714,33 +721,11 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Optional Mobile Number + Cashfree Subscription Reconcile */}
+      {/* Manual Dodo Payments Reconciliation */}
       <section className="glass-surface rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-display text-sm font-semibold text-slate-950">
-              Checkout Contact Number (Optional)
-            </h2>
-            <p className="text-xs text-slate-600">
-              Provide a 10-digit mobile number for Cashfree payment receipts and UPI AutoPay mandate
-              alerts.
-            </p>
-          </div>
-          <input
-            type="tel"
-            inputMode="numeric"
-            maxLength={14}
-            value={customerPhone}
-            onChange={(e) => setCustomerPhone(e.target.value)}
-            placeholder="10-digit mobile (e.g. 9876543210)"
-            aria-label="Mobile number for Cashfree checkout"
-            className="glass-input w-full sm:w-64 rounded-xl px-3.5 py-2 font-mono text-xs placeholder:text-slate-400"
-          />
-        </div>
-
-        <div className="border-t border-slate-200/70 pt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-600">
-            Completed a Cashfree payment or subscription checkout and don&apos;t see credits yet?
+            Completed a Dodo Payments checkout or subscription and don&apos;t see credits yet?
           </p>
           <button
             type="button"
@@ -748,18 +733,36 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-800 cursor-pointer self-start sm:self-auto"
           >
             <SearchCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{showManualVerify ? 'Hide Cashfree Lookup' : 'Verify Cashfree Order / Subscription ID'}</span>
+            <span>
+              {showManualVerify
+                ? 'Hide Payment Lookup'
+                : 'Verify Dodo Payment / Subscription ID'}
+            </span>
           </button>
         </div>
 
         {showManualVerify && (
-          <form onSubmit={(e) => void handleManualVerifySubmit(e)} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <form
+            onSubmit={(e) => void handleManualVerifySubmit(e)}
+            className="flex flex-col gap-2 sm:flex-row sm:items-center"
+          >
+            <select
+              aria-label="Purchase type"
+              value={manualKind}
+              onChange={(e) =>
+                setManualKind(e.target.value === 'credit_pack' ? 'credit_pack' : 'subscription')
+              }
+              className="glass-input rounded-xl px-3 py-2 text-xs font-medium text-slate-800"
+            >
+              <option value="subscription">Subscription</option>
+              <option value="credit_pack">Credit Pack</option>
+            </select>
             <input
               type="text"
-              value={manualSubId}
-              onChange={(e) => setManualSubId(e.target.value)}
-              placeholder="Enter Cashfree Order ID (cd_ord_...) or Subscription ID (cd_sub_...)"
-              aria-label="Cashfree Order or Subscription ID to verify"
+              value={manualRefId}
+              onChange={(e) => handleManualInputChange(e.target.value)}
+              placeholder="Enter Payment ID (pay_...), Subscription ID (sub_...), Session (cks_...), or Ref (cd_...)"
+              aria-label="Dodo Payment, Subscription, or Session ID to verify"
               className="glass-input w-full sm:flex-1 rounded-xl px-3.5 py-2 font-mono text-xs placeholder:text-slate-400"
             />
             <button
@@ -778,15 +781,15 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
         )}
       </section>
 
-      {/* Paid Subscriptions (Cashfree Subscriptions) */}
+      {/* Paid Subscriptions (Dodo Payments) */}
       <section aria-labelledby="billing-plans-heading" className="space-y-4">
         <div>
           <h2 id="billing-plans-heading" className="font-display text-lg font-semibold text-slate-950">
             Monthly Recurring Subscriptions
           </h2>
           <p className="text-xs text-slate-600">
-            Handled via Cashfree Subscriptions (UPI AutoPay, Cards, or eNACH). Switching plans
-            cancels your previous recurring mandate once the new mandate activates.
+            Handled via Dodo Payments hosted checkout. Switching plans cancels your previous
+            recurring subscription once the new subscription activates.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -834,7 +837,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                     {isCurrent
                       ? 'Current Active Plan'
                       : busy
-                      ? 'Launching Cashfree...'
+                      ? 'Redirecting to Dodo Payments...'
                       : isUpgrade
                       ? `Upgrade (${formatInrFromPaise(plan.monthlyPricePaise)}/mo)`
                       : isDowngrade
@@ -848,14 +851,14 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* One-Time Credit Packs (Cashfree Payment Gateway) */}
+      {/* One-Time Credit Packs (Dodo Payments) */}
       <section aria-labelledby="billing-packs-heading" className="space-y-4">
         <div className="flex flex-col gap-1">
           <h2 id="billing-packs-heading" className="font-display text-lg font-semibold text-slate-950">
             Buy One-Time Credit Packs
           </h2>
           <p className="text-xs text-slate-600">
-            Processed via Cashfree Payment Gateway. Credits remain valid for{' '}
+            Processed via Dodo Payments hosted checkout. Credits remain valid for{' '}
             {PURCHASED_CREDIT_EXPIRY_MONTHS} months and failed server jobs are refunded automatically.
           </p>
         </div>
@@ -887,7 +890,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                   className="glass-btn-secondary mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{busy ? 'Launching Cashfree...' : `Buy ${pack.credits} Credits`}</span>
+                  <span>{busy ? 'Redirecting to Dodo Payments...' : `Buy ${pack.credits} Credits`}</span>
                 </button>
               </div>
             );
@@ -961,8 +964,8 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           <div>
             <h2 className="font-display text-base font-semibold text-slate-950">Payment History</h2>
             <p className="text-xs text-slate-600">
-              All amounts are stored in INR paise and verified strictly via Cashfree server APIs
-              and HMAC-SHA256 signed webhooks.
+              All amounts are stored in INR paise and verified strictly via Dodo Payments server APIs
+              and Standard Webhooks signatures.
             </p>
           </div>
           <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
@@ -970,7 +973,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
 
         {payments.length === 0 ? (
           <p className="px-5 py-8 text-center text-xs text-slate-500">
-            {displayState.paymentsEmptyMessage ?? 'No Cashfree payment sessions created yet.'}
+            {displayState.paymentsEmptyMessage ?? 'No Dodo Payments transactions recorded yet.'}
           </p>
         ) : (
           <div className="p-2">
@@ -1003,7 +1006,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                       >
                         {maskRefId(p.provider_payment_id)}
                       </td>
-                      <td className="px-4 py-3 capitalize text-slate-700">{p.provider || 'cashfree'}</td>
+                      <td className="px-4 py-3 capitalize text-slate-700">{p.provider || 'dodo'}</td>
                       <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
                         {formatInrFromPaise(p.amount)}
                       </td>

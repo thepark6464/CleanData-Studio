@@ -19,16 +19,16 @@
   * `DOWNLOAD_SIGNING_SECRET`
   * `SUPABASE_SERVICE_ROLE_KEY`
   * `SUPABASE_JWT_SECRET` (optional legacy HS256 fallback)
-  * `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_WEBHOOK_SECRET`
-  * `CASHFREE_ENV` (`sandbox` for testing, `production` only after full end-to-end verification)
-  * `CASHFREE_API_VERSION` (e.g., `2025-01-01`)
+  * `PAYMENT_PROVIDER="dodo"`
+  * `DODO_ENVIRONMENT` (`test_mode` for testing, `live_mode` only after full end-to-end verification)
+  * `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`
+  * Manual INR Product IDs: `DODO_PRODUCT_STARTER`, `DODO_PRODUCT_PRO`, `DODO_PRODUCT_BUSINESS`, `DODO_PRODUCT_PACK_10`, `DODO_PRODUCT_PACK_50`, `DODO_PRODUCT_PACK_150`, `DODO_PRODUCT_PACK_500`
 * Provision private storage (`STORAGE_BUCKET=cleandata-private`) with public access disabled.
 
-### Cashfree Dashboard & Webhook Configuration
-* Full step-by-step setup instructions (API keys, Subscriptions activation, webhook tabs, Sandbox/Production promotion): see [`docs/cashfree-setup.md`](./cashfree-setup.md).
-* **Payment Gateway Webhooks**: Register `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` under **Payment Gateway → Developers → Webhooks** for payment success, failure, and refund events.
-* **Cashfree Subscriptions Activation & Webhooks**: Confirm **Cashfree Subscriptions** (recurring UPI AutoPay / Cards / eNACH mandates) is enabled on your Cashfree merchant account and register the same `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` endpoint under the **Subscriptions** webhook tab (`SUBSCRIPTION_STATUS_CHANGED`, `SUBSCRIPTION_PAYMENT_SUCCESS`, `SUBSCRIPTION_PAYMENT_FAILED`).
-* Signatures are verified via Base64 HMAC-SHA256 over `x-webhook-timestamp` + raw request body using `CASHFREE_WEBHOOK_SECRET` (or `CASHFREE_SECRET_KEY`). Never place Cashfree credentials in `VITE_*` variables.
+### Dodo Payments Dashboard & Webhook Configuration
+* Full step-by-step setup instructions (API keys, manual INR product creation, Standard Webhooks setup, Test-to-Live promotion): see [`docs/dodo-setup.md`](./dodo-setup.md).
+* **Unified Webhook Endpoint**: Register `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` in **Dodo Dashboard → Developer → Webhooks** and subscribe to `payment.succeeded`, `payment.failed`, `refund.succeeded`, `subscription.active`, `subscription.renewed`, `subscription.on_hold`, `subscription.failed`, `subscription.cancelled`, and `subscription.expired`.
+* Signatures are verified via the `standardwebhooks` library (`webhook-id`, `webhook-timestamp`, `webhook-signature`) over the raw request body using `DODO_WEBHOOK_SECRET` (`whsec_...`). Never place Dodo credentials in `VITE_*` variables.
 
 ### Supabase Auth Dashboard Configuration
 * Under **Authentication → URL Configuration**:
@@ -69,7 +69,7 @@ Schedule an hourly or daily cron job / Supabase pg_cron task to invoke `cleanup_
 - [ ] Browser-local cleaning tested on CSV and XLSX up to 5 MB with zero network file upload.
 - [ ] `npm run lint`, `npm test`, and `npm run build` exit `0`.
 - [ ] `pytest -v` passes all cleaning parity, JWT auth, billing/credit, and API key/security suites.
-- [ ] Supabase migrations `0001`–`0006` applied and `supabase/tests/rls_two_user_test.sql` passes.
-- [ ] Cashfree Sandbox/Production webhook URLs registered for `/api/v1/webhooks/payments` (both PG and Subscriptions tabs: `SUBSCRIPTION_STATUS_CHANGED`, `SUBSCRIPTION_AUTH_STATUS`, `SUBSCRIPTION_PAYMENT_SUCCESS`, `SUBSCRIPTION_PAYMENT_FAILED`, `SUBSCRIPTION_PAYMENT_CANCELLED`, `SUBSCRIPTION_PAYMENT_NOTIFICATION_INITIATED`) with `CASHFREE_WEBHOOK_SECRET` and Subscriptions enabled on merchant account.
+- [ ] Supabase migrations `0001`–`0008` applied and `supabase/tests/rls_two_user_test.sql` passes.
+- [ ] Dodo Payments Test/Live INR products mapped (`DODO_PRODUCT_*`) and webhook URL `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` registered for `payment.succeeded`, `payment.failed`, `refund.succeeded`, `subscription.active`, `subscription.renewed`, `subscription.on_hold`, `subscription.failed`, `subscription.cancelled`, `subscription.expired` with `DODO_WEBHOOK_SECRET`.
 - [ ] `ENVIRONMENT=production` verified so HSTS, CSP, `Permissions-Policy`, and `nosniff` headers are active.
 - [ ] Retention cleanup cron job active for 24h inputs / 7d outputs.
