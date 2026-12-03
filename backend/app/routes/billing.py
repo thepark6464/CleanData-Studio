@@ -159,7 +159,7 @@ async def _reconcile_subscription_record(
         raise ApiServiceError(
             409,
             "PAYMENT_CURRENCY_MISMATCH",
-            "Dodo subscription currency did not match INR.",
+            "Dodo returned a non-INR subscription price. Set the Dodo product base currency to INR or configure a fixed India (IN) localized price; billing_currency is ignored when Adaptive Currency is disabled.",
         )
 
     if (
