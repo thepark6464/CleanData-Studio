@@ -5,8 +5,10 @@ import {
   Gauge,
   GearSix,
   Key,
+  List,
   SignOut,
   UserCircle,
+  X,
 } from '@phosphor-icons/react';
 import { AppLink, type AppRoute } from '../lib/router';
 
@@ -31,7 +33,7 @@ const NAV_LINKS: Array<{ to: AppRoute; label: string }> = [
 const MOBILE_POLICY_LINKS: Array<{ to: AppRoute; label: string }> = [
   { to: '/about', label: 'About Us' },
   { to: '/privacy', label: 'Privacy Policy' },
-  { to: '/terms', label: 'Terms & Conditions' },
+  { to: '/terms', label: 'Terms of Service' },
   { to: '/refund-policy', label: 'Refund Policy' },
 ];
 
@@ -75,7 +77,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         : 'Upload file'
       : isSignedIn || currentRoute === '/auth'
       ? 'Open cleaner'
-      : 'Sign in';
+      : 'Start cleaning for free';
 
   const handleMenuNavigate = (to: AppRoute) => {
     setMenuOpen(false);
@@ -93,8 +95,11 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4">
-        <div className="glass-nav mx-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-2xl p-2">
+      <header className="sticky top-0 z-40 px-space-200 pt-space-200">
+        <nav
+          aria-label="Primary navigation"
+          className="glass-nav mx-auto flex w-full max-w-[1160px] items-center justify-between gap-space-200 rounded-md px-space-200 py-space-100"
+        >
           <AppLink
             to="/"
             onNavigate={(to) => {
@@ -102,33 +107,19 @@ export const TopBar: React.FC<TopBarProps> = ({
               setMenuOpen(false);
               onNavigate(to);
             }}
-            className="title-4 inline-flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-slate-950 whitespace-nowrap shrink-0 transition-colors duration-200 hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-space-100 rounded-sm whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <svg
-              className="h-6 w-6 shrink-0"
-              viewBox="0 0 32 32"
-              fill="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="cdLogoGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#1D4ED8" />
-                  <stop offset="55%" stopColor="#2563EB" />
-                  <stop offset="100%" stopColor="#7C3AED" />
-                </linearGradient>
-              </defs>
-              <rect width="32" height="32" rx="9" fill="url(#cdLogoGrad)" />
-              <rect x="7" y="8.5" width="18" height="3.5" rx="1.5" fill="#FFFFFF" />
-              <rect x="7" y="14.25" width="12" height="3.5" rx="1.5" fill="#67E8F9" />
-              <rect x="7" y="20" width="18" height="3.5" rx="1.5" fill="#FFFFFF" />
-            </svg>
-            <span className="font-semibold tracking-tight">CleanData Studio</span>
+            <img
+              src="/logo-mark.png"
+              alt="CleanData Studio logo"
+              className="h-8 w-8 rounded object-cover"
+            />
+            <span className="font-title text-title-md text-text-primary whitespace-nowrap">
+              CleanData Studio
+            </span>
           </AppLink>
 
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1"
-          >
+          <div className="hidden lg:flex items-center gap-space-300">
             {NAV_LINKS.map((link) => {
               const active =
                 currentRoute === link.to ||
@@ -139,20 +130,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                   to={link.to}
                   onNavigate={onNavigate}
                   aria-current={active ? 'page' : undefined}
-                  className={`title-4 rounded-xl px-3 py-2 whitespace-nowrap shrink-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
+                  className={`font-label text-label-md whitespace-nowrap shrink-0 rounded-sm px-space-75 py-space-50 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active
-                      ? 'bg-blue-600/10 text-blue-900 font-semibold shadow-[inset_0_0_0_1px_rgba(37,99,235,0.18)]'
-                      : 'text-slate-600 hover:bg-white/75 hover:text-slate-950'
+                      ? 'text-olive-light bg-olive-dark/25'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {link.label}
                 </AppLink>
               );
             })}
-          </nav>
+          </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {isSignedIn && userEmail && (
+          <div className="flex items-center gap-space-100 shrink-0">
+            {isSignedIn && userEmail ? (
               <div ref={menuRef} className="relative hidden sm:block">
                 <button
                   type="button"
@@ -160,14 +151,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                   aria-expanded={menuOpen}
                   aria-label="Account menu"
                   onClick={() => setMenuOpen((prev) => !prev)}
-                  className="caption-4 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-slate-900 transition-colors duration-200 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-space-75 rounded border border-outline bg-surface-elevated px-space-100 py-space-50 text-text-primary transition-colors hover:bg-surface-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                 >
-                  <UserCircle size={17} weight="fill" className="text-blue-600 shrink-0" aria-hidden="true" />
-                  <span className="max-w-[136px] truncate font-mono text-xs">{userEmail}</span>
+                  <UserCircle size={17} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
+                  <span className="max-w-[136px] truncate font-mono text-mono-sm">{userEmail}</span>
                   <CaretDown
                     size={12}
                     weight="bold"
-                    className={`text-slate-500 transition-transform duration-200 ${
+                    className={`text-text-muted transition-transform duration-200 ${
                       menuOpen ? 'rotate-180' : ''
                     }`}
                     aria-hidden="true"
@@ -178,11 +169,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <div
                     role="menu"
                     aria-label="Account options"
-                    className="glass-surface-elevated absolute right-0 mt-2 w-64 rounded-2xl p-2 z-50"
+                    className="glass-surface-elevated absolute right-0 mt-2 w-64 rounded-md p-space-75 z-50"
                   >
-                    <div className="border-b border-slate-200/70 px-3 py-2 mb-1">
-                      <p className="caption-5 text-emerald-700 font-medium">Signed in</p>
-                      <p className="truncate font-mono text-xs font-semibold text-slate-950">
+                    <div className="border-b border-outline px-space-100 py-space-75 mb-space-50">
+                      <p className="text-caption text-on-success-tint font-medium">Signed in</p>
+                      <p className="truncate font-mono text-mono-sm text-text-primary">
                         {userEmail}
                       </p>
                     </div>
@@ -191,7 +182,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => handleMenuNavigate('/dashboard')}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-blue-50/70 hover:text-slate-950 cursor-pointer"
+                      className="flex w-full items-center gap-space-100 rounded px-space-100 py-space-75 text-left font-label text-label-sm text-text-secondary hover:bg-surface-elevated hover:text-text-primary cursor-pointer"
                     >
                       <Gauge size={15} aria-hidden="true" />
                       <span>Dashboard</span>
@@ -200,7 +191,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => handleMenuNavigate('/dashboard/settings')}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-blue-50/70 hover:text-slate-950 cursor-pointer"
+                      className="flex w-full items-center gap-space-100 rounded px-space-100 py-space-75 text-left font-label text-label-sm text-text-secondary hover:bg-surface-elevated hover:text-text-primary cursor-pointer"
                     >
                       <GearSix size={15} aria-hidden="true" />
                       <span>Account Settings</span>
@@ -209,7 +200,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => handleMenuNavigate('/dashboard/billing')}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-blue-50/70 hover:text-slate-950 cursor-pointer"
+                      className="flex w-full items-center gap-space-100 rounded px-space-100 py-space-75 text-left font-label text-label-sm text-text-secondary hover:bg-surface-elevated hover:text-text-primary cursor-pointer"
                     >
                       <CreditCard size={15} aria-hidden="true" />
                       <span>Billing &amp; Credits</span>
@@ -218,19 +209,19 @@ export const TopBar: React.FC<TopBarProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => handleMenuNavigate('/dashboard/api-keys')}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-blue-50/70 hover:text-slate-950 cursor-pointer"
+                      className="flex w-full items-center gap-space-100 rounded px-space-100 py-space-75 text-left font-label text-label-sm text-text-secondary hover:bg-surface-elevated hover:text-text-primary cursor-pointer"
                     >
                       <Key size={15} aria-hidden="true" />
                       <span>API Keys</span>
                     </button>
 
-                    <div className="my-1 border-t border-slate-200/70" />
+                    <div className="my-space-50 border-t border-outline" />
 
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => void handleSignOutClick()}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-rose-700 hover:bg-rose-50/80 cursor-pointer"
+                      className="flex w-full items-center gap-space-100 rounded px-space-100 py-space-75 text-left font-label text-label-sm text-on-error-tint hover:bg-error-tint cursor-pointer"
                     >
                       <SignOut size={15} aria-hidden="true" />
                       <span>Sign Out</span>
@@ -238,6 +229,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                   </div>
                 )}
               </div>
+            ) : (
+              <AppLink
+                to="/auth"
+                onNavigate={onNavigate}
+                className="hidden lg:inline-flex px-space-100 py-space-75 rounded font-label text-label-md text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors duration-300"
+              >
+                Login
+              </AppLink>
             )}
 
             <button
@@ -247,7 +246,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 setMenuOpen(false);
                 onPrimaryAction();
               }}
-              className="glass-btn-primary button-sm inline-flex min-h-[38px] items-center justify-center rounded-xl px-3.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+              className="glass-btn-primary inline-flex min-h-[36px] items-center justify-center rounded px-space-100 py-space-75 font-label text-label-lg whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {ctaLabel}
             </button>
@@ -258,50 +257,64 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200/90 bg-white/85 text-slate-900 transition-colors duration-200 hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 md:hidden cursor-pointer"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded bg-surface-elevated border border-outline text-text-primary hover:bg-surface-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
             >
-              <span className="sr-only">Toggle navigation</span>
-              <span
-                aria-hidden="true"
-                className={`absolute h-0.5 w-4 rounded bg-slate-900 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  mobileOpen ? 'translate-y-0 rotate-45' : '-translate-y-1.5 rotate-0'
-                }`}
-              />
-              <span
-                aria-hidden="true"
-                className={`absolute h-0.5 w-4 rounded bg-slate-900 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  mobileOpen ? 'translate-y-0 -rotate-45' : 'translate-y-1.5 rotate-0'
-                }`}
-              />
+              {mobileOpen ? (
+                <X size={20} weight="bold" aria-hidden="true" />
+              ) : (
+                <List size={20} weight="bold" aria-hidden="true" />
+              )}
             </button>
           </div>
-        </div>
+        </nav>
       </header>
 
-      {/* Full height frosted mobile drawer */}
+      {/* Full Height Dark Glass Mobile Navigation Drawer */}
       <div
         id="mobile-navigation-drawer"
         aria-hidden={!mobileOpen}
-        className={`fixed inset-0 z-30 bg-[#f6f8ff]/90 backdrop-blur-2xl transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+        className={`fixed inset-0 z-50 bg-background/95 backdrop-blur-lg transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden flex flex-col justify-between p-space-300 ${
           mobileOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
+        <div className="flex items-center justify-between pb-space-200 border-b border-outline">
+          <div className="flex items-center gap-space-100">
+            <img
+              src="/logo-mark.png"
+              alt="CleanData Studio logo"
+              className="w-8 h-8 rounded object-cover"
+            />
+            <span className="font-title text-title-md text-text-primary">CleanData Studio</span>
+          </div>
+          <button
+            type="button"
+            tabIndex={mobileOpen ? 0 : -1}
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+            className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-elevated border border-outline text-text-primary cursor-pointer"
+          >
+            <X size={20} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
+
         <nav
-          aria-label="Mobile navigation"
-          className="mx-auto flex h-full max-w-4xl flex-col justify-center gap-2.5 px-5 pt-24 pb-10 overflow-y-auto"
+          aria-label="Mobile navigation links"
+          className="flex flex-col gap-space-100 py-space-300 overflow-y-auto"
         >
           {isSignedIn && userEmail && (
-            <div className="glass-surface rounded-2xl px-4 py-3 mb-1">
-              <p className="caption-5 text-emerald-700 font-medium">Signed in</p>
-              <p className="truncate font-mono text-xs font-semibold text-slate-950">{userEmail}</p>
+            <div className="rounded-md bg-surface border border-outline px-space-200 py-space-100 mb-space-100">
+              <p className="text-caption text-on-success-tint font-medium">Signed in</p>
+              <p className="truncate font-mono text-mono-sm text-text-primary">{userEmail}</p>
             </div>
           )}
 
-          {NAV_LINKS.map((link, idx) => {
+          {NAV_LINKS.map((link) => {
             const active =
               currentRoute === link.to ||
               (link.to === '/dashboard' && currentRoute.startsWith('/dashboard'));
-            const delayMs = Math.min(idx * 45, 250);
             return (
               <AppLink
                 key={link.to}
@@ -312,13 +325,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                   setMobileOpen(false);
                   onNavigate(to);
                 }}
-                style={{ transitionDelay: mobileOpen ? `${delayMs}ms` : '0ms' }}
-                className={`heading-6 flex min-h-[48px] items-center rounded-2xl border px-4 py-3 transition-[transform,opacity,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
-                } ${
+                className={`flex min-h-[48px] items-center rounded-md border px-space-200 py-space-100 font-title text-title-md transition-colors ${
                   active
-                    ? 'border-blue-400/60 bg-blue-600/10 text-blue-950'
-                    : 'glass-surface text-slate-900 hover:bg-white'
+                    ? 'border-primary/50 bg-olive-dark/25 text-olive-light'
+                    : 'border-outline bg-surface text-text-primary hover:bg-surface-elevated'
                 }`}
               >
                 {link.label}
@@ -326,7 +336,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             );
           })}
 
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-space-200 grid grid-cols-2 gap-space-75">
             {MOBILE_POLICY_LINKS.map((link) => (
               <AppLink
                 key={link.to}
@@ -336,20 +346,22 @@ export const TopBar: React.FC<TopBarProps> = ({
                   setMobileOpen(false);
                   onNavigate(to);
                 }}
-                className="caption-4 flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200/80 bg-white/70 px-3 py-2 text-center text-slate-700 hover:bg-white"
+                className="flex min-h-[42px] items-center justify-center rounded border border-outline bg-surface-elevated px-space-100 py-space-75 text-center font-label text-label-sm text-text-secondary hover:text-text-primary"
               >
                 {link.label}
               </AppLink>
             ))}
           </div>
+        </nav>
 
+        <div className="pt-space-200 border-t border-outline">
           {isSignedIn ? (
-            <div className="mt-2 grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-space-100">
               <button
                 type="button"
                 tabIndex={mobileOpen ? 0 : -1}
                 onClick={() => handleMenuNavigate('/dashboard/settings')}
-                className="glass-btn-secondary button-sm min-h-[44px] rounded-xl px-4 py-3 cursor-pointer"
+                className="glass-btn-secondary min-h-[44px] rounded px-space-200 py-space-100 font-label text-label-md cursor-pointer"
               >
                 Account Settings
               </button>
@@ -357,7 +369,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 tabIndex={mobileOpen ? 0 : -1}
                 onClick={() => void handleSignOutClick()}
-                className="button-sm min-h-[44px] rounded-xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-rose-800 cursor-pointer"
+                className="min-h-[44px] rounded border border-error/40 bg-error-tint px-space-200 py-space-100 font-label text-label-md text-on-error-tint cursor-pointer"
               >
                 Sign Out
               </button>
@@ -367,12 +379,12 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               tabIndex={mobileOpen ? 0 : -1}
               onClick={() => handleMenuNavigate('/auth')}
-              className="glass-btn-primary button-md mt-2 min-h-[48px] rounded-xl px-4 py-3 cursor-pointer"
+              className="glass-btn-primary w-full min-h-[46px] rounded px-space-200 py-space-100 font-label text-label-lg cursor-pointer"
             >
               Sign in or Create account
             </button>
           )}
-        </nav>
+        </div>
       </div>
     </>
   );

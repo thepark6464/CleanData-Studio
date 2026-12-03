@@ -160,26 +160,26 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
 
   if (!isConfigured) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <div className="glass-surface-elevated rounded-3xl p-6 sm:p-8 space-y-3">
-          <h1 className="font-display text-xl font-bold text-slate-950">
-            API Keys Unavailable Without Supabase Auth
-          </h1>
-          <p className="text-sm text-slate-600">
-            Configure <code className="font-mono text-xs">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-xs">VITE_SUPABASE_ANON_KEY</code> to manage API keys
+      <DashboardShell currentRoute="/dashboard/api-keys" onNavigate={onNavigate} title="API Keys & Usage">
+        <div className="bg-surface border border-outline rounded-md p-space-400 space-y-space-200 max-w-2xl">
+          <h2 className="font-title text-title-lg text-text-primary">
+            API Keys unavailable without Supabase Auth
+          </h2>
+          <p className="font-body text-body-sm text-text-secondary">
+            Configure <code className="font-mono text-olive-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-olive-light">VITE_SUPABASE_ANON_KEY</code> to manage API keys
             and view request usage.
           </p>
         </div>
-      </div>
+      </DashboardShell>
     );
   }
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="h-44 animate-pulse rounded-3xl bg-white/70" />
-      </div>
+      <DashboardShell currentRoute="/dashboard/api-keys" onNavigate={onNavigate} title="API Keys & Usage">
+        <div className="h-44 animate-pulse rounded-md bg-surface" />
+      </DashboardShell>
     );
   }
 
@@ -196,7 +196,7 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
           type="button"
           onClick={() => void loadKeysAndUsage()}
           disabled={loadingKeys}
-          className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
+          className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loadingKeys ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>Refresh</span>
@@ -204,9 +204,9 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
       }
     >
       {!hasApiPlan && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/95 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3 text-xs text-amber-950">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+        <div className="flex flex-col gap-space-200 rounded-md border border-warning/40 bg-warning-tint p-space-300 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-space-100 text-xs text-on-warning-tint">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-semibold">
                 REST API Access Requires Pro (60 req/min) or Business (240 req/min)
@@ -220,7 +220,7 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('/dashboard/billing')}
-            className="glass-btn-primary inline-flex min-h-[38px] items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            className="glass-btn-primary inline-flex min-h-[38px] items-center justify-center rounded px-space-200 py-space-75 font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
           >
             Upgrade Plan
           </button>
@@ -230,27 +230,27 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/95 p-4 text-xs text-red-900"
+          className="flex items-start gap-space-100 rounded-md border border-error/40 bg-error-tint p-space-200 text-xs text-on-error-tint"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {revealedPlaintext && (
-        <div className="rounded-2xl border border-emerald-300 bg-emerald-50/95 p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-950">
-            <KeyRound className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+        <div className="rounded-md border border-success/40 bg-success-tint p-space-300 space-y-space-200">
+          <div className="flex items-center gap-2 text-xs font-semibold text-on-success-tint">
+            <KeyRound className="h-4 w-4" aria-hidden="true" />
             <span>Copy Your New API Key Now — It Will Never Be Shown Again</span>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <code className="flex-1 overflow-x-auto rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-950 select-all">
+          <div className="flex flex-col gap-space-100 sm:flex-row sm:items-center">
+            <code className="flex-1 overflow-x-auto rounded border border-outline bg-surface px-space-200 py-space-100 font-mono text-xs text-text-primary select-all">
               {revealedPlaintext}
             </code>
             <button
               type="button"
               onClick={() => void handleCopyPlaintext()}
-              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 cursor-pointer shrink-0"
+              className="glass-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded px-space-200 py-1.5 font-label text-label-md cursor-pointer shrink-0"
             >
               {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
               <span>{copied ? 'Copied' : 'Copy Key'}</span>
@@ -262,22 +262,22 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
       {/* Create Key Form */}
       <form
         onSubmit={(e) => void handleCreateKey(e)}
-        className="glass-surface rounded-3xl p-5 sm:p-6 space-y-3"
+        className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200"
       >
-        <h2 className="font-display text-base font-semibold text-slate-950">Create New API Key</h2>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <h2 className="font-title text-title-md text-text-primary">Create New API Key</h2>
+        <div className="flex flex-col gap-space-100 sm:flex-row">
           <input
             type="text"
             value={keyName}
             onChange={(e) => setKeyName(e.target.value)}
             placeholder="Key label (e.g. Nightly ETL Sync)"
             maxLength={80}
-            className="glass-input flex-1 rounded-xl px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+            className="glass-input flex-1 rounded px-space-200 py-space-100 text-sm"
           />
           <button
             type="submit"
             disabled={creating || !hasApiPlan}
-            className="glass-btn-primary inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+            className="glass-btn-primary inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50 shrink-0"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{creating ? 'Generating...' : 'Generate API Key'}</span>
@@ -286,117 +286,113 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
       </form>
 
       {/* API Keys Table */}
-      <section className="glass-surface rounded-3xl overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 px-5 py-4">
-          <h2 className="font-display text-base font-semibold text-slate-950">Issued API Keys</h2>
-          <span className="font-mono text-xs text-slate-600 tabular-nums">
+      <section className="bg-surface border border-outline rounded-md overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline px-space-300 py-space-200">
+          <h2 className="font-title text-title-md text-text-primary">Issued API Keys</h2>
+          <span className="font-mono text-xs text-olive-light tabular-nums">
             Rate Limit: {activePlan?.api_rate_limit_per_min ?? 0} req/min
           </span>
         </div>
 
         {keys.length === 0 ? (
-          <p className="px-5 py-8 text-center text-xs text-slate-500">
+          <p className="px-space-300 py-space-400 text-center text-xs text-text-muted">
             No API keys issued yet.
           </p>
         ) : (
-          <div className="p-2">
-            <div className="glass-table-wrap overflow-x-auto rounded-2xl">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50/90 text-slate-600">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Label</th>
-                    <th className="px-4 py-3 font-medium">Prefix</th>
-                    <th className="px-4 py-3 font-medium">Created</th>
-                    <th className="px-4 py-3 font-medium">Last Used</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {keys.map((k) => {
-                    const revoked = Boolean(k.revoked_at);
-                    return (
-                      <tr key={k.id} className="hover:bg-blue-50/35 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-900">
-                          {k.name || 'API Key'}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-slate-700">{k.prefix}...</td>
-                        <td className="px-4 py-3 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                          {formatDate(k.created_at)}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                          {formatDate(k.last_used_at)}
-                        </td>
-                        <td
-                          className={`px-4 py-3 font-medium ${
-                            revoked ? 'text-slate-500' : 'text-emerald-700'
-                          }`}
-                        >
-                          {revoked ? 'Revoked' : 'Active'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          {!revoked && (
-                            <button
-                              type="button"
-                              disabled={revokingId === k.id}
-                              onClick={() => void handleRevokeKey(k.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-100 cursor-pointer disabled:opacity-50"
-                            >
-                              <Trash2 className="h-3 w-3" aria-hidden="true" />
-                              <span>{revokingId === k.id ? 'Revoking...' : 'Revoke'}</span>
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-outline bg-surface-elevated text-text-secondary">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Label</th>
+                  <th className="px-4 py-3 font-medium">Prefix</th>
+                  <th className="px-4 py-3 font-medium">Created</th>
+                  <th className="px-4 py-3 font-medium">Last Used</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {keys.map((k) => {
+                  const revoked = Boolean(k.revoked_at);
+                  return (
+                    <tr key={k.id} className="hover:bg-surface-elevated/40 transition-colors">
+                      <td className="px-4 py-3 font-medium text-text-primary">
+                        {k.name || 'API Key'}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-olive-light">{k.prefix}...</td>
+                      <td className="px-4 py-3 font-mono text-text-secondary tabular-nums whitespace-nowrap">
+                        {formatDate(k.created_at)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-text-secondary tabular-nums whitespace-nowrap">
+                        {formatDate(k.last_used_at)}
+                      </td>
+                      <td
+                        className={`px-4 py-3 font-medium ${
+                          revoked ? 'text-text-muted' : 'text-on-success-tint'
+                        }`}
+                      >
+                        {revoked ? 'Revoked' : 'Active'}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {!revoked && (
+                          <button
+                            type="button"
+                            disabled={revokingId === k.id}
+                            onClick={() => void handleRevokeKey(k.id)}
+                            className="inline-flex items-center gap-1 rounded border border-error/40 bg-error-tint px-2.5 py-1 text-xs font-medium text-on-error-tint hover:opacity-90 cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            <span>{revokingId === k.id ? 'Revoking...' : 'Revoke'}</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
 
       {/* API Usage Log */}
-      <section className="glass-surface rounded-3xl overflow-hidden">
-        <div className="border-b border-slate-200/70 px-5 py-4">
-          <h2 className="font-display text-base font-semibold text-slate-950">Recent API Usage</h2>
+      <section className="bg-surface border border-outline rounded-md overflow-hidden">
+        <div className="border-b border-outline px-space-300 py-space-200">
+          <h2 className="font-title text-title-md text-text-primary">Recent API Usage</h2>
         </div>
 
         {usage.length === 0 ? (
-          <p className="px-5 py-8 text-center text-xs text-slate-500">
+          <p className="px-space-300 py-space-400 text-center text-xs text-text-muted">
             No API requests recorded yet.
           </p>
         ) : (
-          <div className="p-2">
-            <div className="glass-table-wrap overflow-x-auto rounded-2xl">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50/90 text-slate-600">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Endpoint</th>
-                    <th className="px-4 py-3 font-medium text-right">Credits Used</th>
-                    <th className="px-4 py-3 font-medium text-right">HTTP Status</th>
-                    <th className="px-4 py-3 font-medium">Timestamp</th>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-outline bg-surface-elevated text-text-secondary">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Endpoint</th>
+                  <th className="px-4 py-3 font-medium text-right">Credits Used</th>
+                  <th className="px-4 py-3 font-medium text-right">HTTP Status</th>
+                  <th className="px-4 py-3 font-medium">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {usage.map((u) => (
+                  <tr key={u.id} className="hover:bg-surface-elevated/40 transition-colors">
+                    <td className="px-4 py-3 font-mono text-text-primary">{u.endpoint}</td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-olive-light">
+                      {u.credits_used}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-text-secondary">
+                      {u.status_code}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-text-muted tabular-nums whitespace-nowrap">
+                      {formatDate(u.created_at)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {usage.map((u) => (
-                    <tr key={u.id} className="hover:bg-blue-50/35 transition-colors">
-                      <td className="px-4 py-3 font-mono text-slate-900">{u.endpoint}</td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
-                        {u.credits_used}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
-                        {u.status_code}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                        {formatDate(u.created_at)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

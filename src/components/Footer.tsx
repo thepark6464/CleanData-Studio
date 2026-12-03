@@ -7,81 +7,91 @@ interface FooterProps {
 }
 
 const LINK_CLASS =
-  'rounded py-1 text-slate-600 transition-colors duration-200 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600';
+  'rounded-sm py-space-25 text-text-muted transition-colors duration-200 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="border-t border-white/80 bg-white/60 backdrop-blur-xl py-10 sm:py-12">
-      <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-          <div className="space-y-3 md:col-span-5">
+    <footer className="border-t border-outline bg-background py-space-500 px-space-200 lg:px-space-400">
+      <div className="mx-auto max-w-[1200px] space-y-space-400">
+        <div className="grid grid-cols-1 gap-space-400 md:grid-cols-12">
+          <div className="space-y-space-100 md:col-span-5">
             <AppLink
               to="/"
               onNavigate={onNavigate}
-              className="title-4 inline-flex items-center gap-2 rounded text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-flex items-center gap-space-100 rounded-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              <span className="font-semibold tracking-tight">{MERCHANT_INFO.brandName}</span>
+              <img
+                src="/logo-mark.png"
+                alt="CleanData Studio logo"
+                className="w-space-300 h-space-300 rounded-sm object-cover"
+              />
+              <span className="font-label text-label-md text-text-secondary">
+                {MERCHANT_INFO.brandName}
+              </span>
             </AppLink>
-            <p className="caption-5 max-w-sm leading-relaxed text-slate-600">
+            <p className="max-w-sm font-body text-body-sm text-text-muted leading-relaxed">
               Deterministic CSV and Excel data cleaning workbench and REST API. Browser cleaning runs locally without server uploads.
             </p>
-            <div className="space-y-1 pt-1 text-xs text-slate-600">
-              <p>
-                Operated by{' '}
-                <strong className="font-semibold text-slate-900">{MERCHANT_INFO.legalName}</strong>
-              </p>
-            </div>
+            <p className="font-caption text-caption text-text-muted">
+              Operated by{' '}
+              <strong className="font-semibold text-text-secondary">
+                {MERCHANT_INFO.legalName}
+              </strong>
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:col-span-7">
-            <nav aria-label="Product navigation" className="flex flex-col gap-1.5 caption-4">
-              <p className="caption-3 text-slate-950 pb-1">Product</p>
+          <div className="grid grid-cols-2 gap-space-300 sm:grid-cols-3 md:col-span-7">
+            <nav aria-label="Product navigation" className="flex flex-col gap-space-50 font-body text-body-sm">
+              <p className="font-label text-label-sm text-text-primary pb-space-50">Product</p>
               <AppLink to="/cleaner" onNavigate={onNavigate} className={LINK_CLASS}>
-                Cleaner
+                Data cleaner
               </AppLink>
               <AppLink to="/pricing" onNavigate={onNavigate} className={LINK_CLASS}>
                 Pricing
               </AppLink>
               <AppLink to="/developers" onNavigate={onNavigate} className={LINK_CLASS}>
-                Developers
+                API documentation
               </AppLink>
               <AppLink to="/dashboard" onNavigate={onNavigate} className={LINK_CLASS}>
                 Dashboard
               </AppLink>
             </nav>
 
-            <nav aria-label="Company navigation" className="flex flex-col gap-1.5 caption-4">
-              <p className="caption-3 text-slate-950 pb-1">Company</p>
+            <nav aria-label="Company navigation" className="flex flex-col gap-space-50 font-body text-body-sm">
+              <p className="font-label text-label-sm text-text-primary pb-space-50">Company</p>
               <AppLink to="/about" onNavigate={onNavigate} className={LINK_CLASS}>
-                About Us
+                About us
               </AppLink>
               <AppLink to="/contact" onNavigate={onNavigate} className={LINK_CLASS}>
-                Contact Us
+                Contact us
               </AppLink>
             </nav>
 
-            <nav aria-label="Legal navigation" className="flex flex-col gap-1.5 caption-4 col-span-2 sm:col-span-1">
-              <p className="caption-3 text-slate-950 pb-1">Legal &amp; Policies</p>
+            <nav
+              aria-label="Legal navigation"
+              className="flex flex-col gap-space-50 font-body text-body-sm col-span-2 sm:col-span-1"
+            >
+              <p className="font-label text-label-sm text-text-primary pb-space-50">
+                Legal &amp; Policies
+              </p>
               <AppLink to="/privacy" onNavigate={onNavigate} className={LINK_CLASS}>
-                Privacy Policy
+                Privacy policy
               </AppLink>
               <AppLink to="/terms" onNavigate={onNavigate} className={LINK_CLASS}>
-                Terms &amp; Conditions
+                Terms of service
               </AppLink>
               <AppLink to="/refund-policy" onNavigate={onNavigate} className={LINK_CLASS}>
-                Refund &amp; Cancellation Policy
+                Refund &amp; cancellation
               </AppLink>
             </nav>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-slate-200/70 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-space-100 border-t border-outline pt-space-200 font-caption text-caption text-text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
             &copy; {new Date().getFullYear()} {MERCHANT_INFO.legalName}. All rights reserved.
           </p>
-          <p className="font-mono text-[11px] text-slate-500">
-            {MERCHANT_INFO.websiteHost}
-          </p>
+          <p className="font-mono text-mono-sm text-text-muted">{MERCHANT_INFO.websiteHost}</p>
         </div>
       </div>
     </footer>

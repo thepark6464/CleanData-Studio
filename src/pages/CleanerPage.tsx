@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  ArrowLeft,
-  ArrowRight,
   CheckCircle2,
   Download,
+  FileSpreadsheet,
   ListChecks,
   Loader2,
   Server,
   ShieldCheck,
+  Upload,
 } from 'lucide-react';
 import {
   buildDefaultOperations,
@@ -31,7 +31,9 @@ import {
 import { estimateCreditsForRows } from '../config/pricing';
 import { useAuth } from '../lib/auth/AuthContext';
 import type { JobStatusResponse, ServerCleaningReport } from '../lib/api/types';
+import type { AppRoute } from '../lib/router';
 import messyCustomersFixture from '../../fixtures/messy_customers.csv?raw';
+import { DashboardShell } from '../components/DashboardShell';
 import { DropzonePanel } from '../components/DropzonePanel';
 import { InspectionPanel } from '../components/InspectionPanel';
 import { OperationsPanel } from '../components/OperationsPanel';
@@ -41,6 +43,9 @@ import { Stepper } from '../components/ui/Stepper';
 
 interface CleanerPageProps {
   fileInputRef: React.RefObject<HTMLInputElement | null>;
+  onNavigate?: (to: AppRoute) => void;
+  initialFile?: File | null;
+  onConsumeInitialFile?: () => void;
 }
 
 const CLEANER_STEPS = [
@@ -50,10 +55,22 @@ const CLEANER_STEPS = [
   { id: 4, label: 'Compare & Export' },
 ];
 
-export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export const CleanerPage: React.FC<CleanerPageProps> = ({
+  fileInputRef,
+  onNavigate = () => {},
+  initialFile,
+  onConsumeInitialFile,
+}) => {
   const { session, wallet, activePlan, preferences, refreshAccountData } = useAuth();
   const [processingMode, setProcessingMode] = useState<'browser' | 'server'>('browser');
   const [step, setStep] = useState<number>(1);
+  const [workspaceTab, setWorkspaceTab] = useState<'inspect' | 'results'>('inspect');
   const [rawFile, setRawFile] = useState<{
     fileObj?: File;
     buffer: ArrayBuffer;
@@ -69,9 +86,10 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
   );
   const [includeCleaningFlags, setIncludeCleaningFlags] = useState<boolean>(false);
   const [cleaningResult, setCleaningResult] = useState<CleaningResult | null>(null);
+  const [destructiveApproved, setDestructiveApproved] = useState<boolean>(false);
   const [isBrowserCleaning, setIsBrowserCleaning] = useState<boolean>(false);
 
-  // Server processing state (Phase 3)
+  // Server processing state
   const [serverOutputFormat, setServerOutputFormat] = useState<'csv' | 'xlsx'>('csv');
   const [serverJob, setServerJob] = useState<JobStatusResponse | null>(null);
   const [serverReport, setServerReport] = useState<ServerCleaningReport | null>(null);
@@ -79,6 +97,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
 
   const [error, setError] = useState<{ title: string; details?: string } | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const consumedFileRef = useRef<File | null>(null);
 
   const apiBaseUrl = getApiBaseUrl();
 
@@ -113,8 +132,10 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
     setOperations(defaultOps);
     setFormulaProtection(preferences.formulaProtection);
     setCleaningResult(null);
+    setDestructiveApproved(false);
     setServerJob(null);
     setServerReport(null);
+    setWorkspaceTab('inspect');
     setStep(2);
   };
 
@@ -135,6 +156,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
     });
     setInspection(rebuilt);
     setCleaningResult(null);
+    setWorkspaceTab('inspect');
   };
 
   const commitRowMutation = (nextRows: string[][]) => {
@@ -224,7 +246,6 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
     setIsLoading(true);
     setError(null);
     try {
-      // In server mode, large files (> 5 MB) skip browser preview parsing and submit directly to FastAPI
       if (processingMode === 'server' && file.size > 5 * 1024 * 1024) {
         if (!apiBaseUrl) {
           setError({
@@ -298,11 +319,21 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
           ],
         };
         const defaultOps = buildDefaultOperations(placeholderInspection, preferences);
-        setRawFile({ fileObj: file, buffer: new ArrayBuffer(0), name: file.name, format: uploaded.input_format });
+        setRawFile({
+          fileObj: file,
+          buffer: new ArrayBuffer(0),
+          name: file.name,
+          format: uploaded.input_format,
+        });
         setInspection(placeholderInspection);
         setHistoryPast([]);
         setHistoryFuture([]);
         setOperations(defaultOps);
+        setCleaningResult(null);
+        setDestructiveApproved(false);
+        setServerJob(null);
+        setServerReport(null);
+        setWorkspaceTab('inspect');
         setStep(3);
         return;
       }
@@ -319,6 +350,16 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialFile && consumedFileRef.current !== initialFile) {
+      consumedFileRef.current = initialFile;
+      void handleFileSelected(initialFile).finally(() => {
+        onConsumeInitialFile?.();
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const handleLoadSampleFixture = async () => {
     setIsLoading(true);
@@ -376,6 +417,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
         setServerJob(statusRes);
         setServerReport(reportRes.report);
         setCleaningResult(null);
+        setWorkspaceTab('results');
         setStep(4);
         if (session?.access_token) {
           void refreshAccountData();
@@ -407,6 +449,8 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
       setServerJob(null);
       setServerReport(null);
       setCleaningResult(result);
+      setDestructiveApproved(false);
+      setWorkspaceTab('results');
       setIsBrowserCleaning(false);
       setStep(4);
     });
@@ -440,122 +484,92 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
     ? 4
     : 3;
 
+  const summaryStats = useMemo(() => {
+    if (!inspection) return null;
+    if (cleaningResult) {
+      const modifiedRows = cleaningResult.diffRows.filter((d) => d.status === 'modified').length;
+      const issuesCount = cleaningResult.report.issues?.length ?? 0;
+      return {
+        rowsProcessed: cleaningResult.report.rowsAfter.toLocaleString(),
+        rowsSub: `of ${cleaningResult.report.rowsBefore.toLocaleString()}`,
+        secondLabel: 'Rows modified',
+        secondValue: modifiedRows.toLocaleString(),
+        duplicatesValue: cleaningResult.report.duplicatesRemoved.toLocaleString(),
+        duplicatesSub: 'removed / merged',
+        missingValue: cleaningResult.report.missingValuesHandled.toLocaleString(),
+        missingSub: 'cells handled',
+        issuesValue: issuesCount.toLocaleString(),
+        issuesSub: 'audit events',
+        scoreValue: `${cleaningResult.report.qualityAfter.score}/100`,
+        scoreSub: `was ${cleaningResult.report.qualityBefore.score}/100`,
+      };
+    }
+    if (serverReport) {
+      return {
+        rowsProcessed: serverReport.rowsAfter.toLocaleString(),
+        rowsSub: `of ${serverReport.rowsBefore.toLocaleString()}`,
+        secondLabel: 'Rows removed',
+        secondValue: serverReport.recordsRemoved.toLocaleString(),
+        duplicatesValue: (serverReport.issues?.length ?? 0).toLocaleString(),
+        duplicatesSub: 'audit events',
+        missingValue: serverReport.formulaCellsEscaped.toLocaleString(),
+        missingSub: 'formula-escaped',
+        issuesValue: `${serverJob?.credits_charged ?? 0}`,
+        issuesSub: 'credits charged',
+        scoreValue: `${serverReport.qualityAfter.score}/100`,
+        scoreSub: `was ${serverReport.qualityBefore.score}/100`,
+      };
+    }
+    const invalidTotal =
+      inspection.problems.invalidEmails +
+      inspection.problems.invalidPhones +
+      inspection.problems.unparseableDates +
+      inspection.problems.formulaCells;
+    return {
+      rowsProcessed: inspection.rowCount.toLocaleString(),
+      rowsSub: `${inspection.columnCount} columns`,
+      secondLabel: 'Columns detected',
+      secondValue: inspection.columnCount.toLocaleString(),
+      duplicatesValue: inspection.problems.duplicateRows.toLocaleString(),
+      duplicatesSub: 'exact duplicates',
+      missingValue: inspection.problems.missingCells.toLocaleString(),
+      missingSub: 'missing cells',
+      issuesValue: invalidTotal.toLocaleString(),
+      issuesSub: 'validation flags',
+      scoreValue: `${inspection.qualityBefore.score}/100`,
+      scoreSub: 'input score',
+    };
+  }, [inspection, cleaningResult, serverReport, serverJob]);
+
+  const handleQuickExportCsv = () => {
+    if (!cleaningResult) return;
+    if (cleaningResult.report.recordsRemoved > 0 && !destructiveApproved) {
+      setWorkspaceTab('results');
+      document.getElementById('quality-score')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    const baseName = cleaningResult.report.sourceFilename.replace(/\.[^/.]+$/, '') || 'dataset';
+    const blob = new Blob([cleaningResult.csvOutput], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cleaned_${baseName}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-      <div className="glass-surface rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-              CleanData Studio Workbench
-            </h1>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-600">
-              {processingMode === 'browser' ? (
-                <>
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-                  <span>
-                    Browser Local Path (up to 5 MB) · Data stays on your device and is never sent to a server.
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Server className="h-3.5 w-3.5 text-blue-600 shrink-0" aria-hidden="true" />
-                  <span>
-                    Server API Path (FastAPI + Pandas) · Files are transmitted to{' '}
-                    <code className="font-mono">{apiBaseUrl || 'VITE_API_BASE_URL (not set)'}</code>.
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-
-          {/* Processing Mode Segmented Toggle */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="glass-segmented inline-flex rounded-xl p-1" role="group" aria-label="Processing path">
-              <button
-                type="button"
-                onClick={() => setProcessingMode('browser')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                  processingMode === 'browser'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-950'
-                }`}
-              >
-                Browser Local (≤5 MB)
-              </button>
-              <button
-                type="button"
-                onClick={() => setProcessingMode('server')}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                  processingMode === 'server'
-                    ? 'bg-white text-slate-950 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-950'
-                }`}
-              >
-                Server API (FastAPI)
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {processingMode === 'server' && !apiBaseUrl && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-amber-950 backdrop-blur-sm">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-          <div>
-            <strong>Server API endpoint not configured:</strong> Set{' '}
-            <code className="font-mono">VITE_API_BASE_URL=http://localhost:8000</code> and run the FastAPI backend (<code className="font-mono">backend/app/main.py</code>) to execute server-side Pandas jobs. Switch back to <strong>Browser Local</strong> to process files directly in your browser.
-          </div>
-        </div>
-      )}
-
-      {error && step !== 1 && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-sm text-rose-950 backdrop-blur-sm"
-        >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
-          <div className="space-y-1">
-            <p className="font-semibold">{error.title}</p>
-            {error.details && <p className="text-rose-800">{error.details}</p>}
-          </div>
-        </div>
-      )}
-
-      <Stepper
-        steps={CLEANER_STEPS}
-        currentStep={step}
-        maxReachableStep={maxReachableStep}
-        onSelectStep={(target) => {
-          if (target === 4 && !cleaningResult && !serverJob && inspection) {
-            void handleRunCleaning();
-          } else {
-            setStep(target);
-          }
-        }}
-      />
-
-      {(isBrowserCleaning || isServerSubmitting) && (
-        <div className="glass-surface flex items-center gap-3 rounded-2xl px-5 py-4 text-xs font-medium text-blue-950">
-          <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden="true" />
-          <span>
-            {isServerSubmitting
-              ? 'Submitting dataset to FastAPI cleaning pipeline...'
-              : 'Executing deterministic cleaning rules and scoring dataset...'}
-          </span>
-        </div>
-      )}
-
-      {step === 1 && (
-        <DropzonePanel
-          fileInputRef={fileInputRef}
-          onFileSelected={handleFileSelected}
-          onLoadSampleFixture={handleLoadSampleFixture}
-          error={error}
-          isLoading={isLoading}
-        />
-      )}
-
-      {step !== 1 && (
+    <DashboardShell
+      currentRoute="/cleaner"
+      onNavigate={onNavigate}
+      title="Data cleaner"
+      fullBleed
+      hideHeader
+    >
+      {/* Hidden file input for Replace File in workspace top bar */}
+      {inspection && (
         <input
           ref={fileInputRef}
           type="file"
@@ -570,207 +584,419 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({ fileInputRef }) => {
         />
       )}
 
-      {step === 2 && inspection && (
-        <div className="space-y-4">
-          <InspectionPanel
-            inspection={inspection}
-            onDelimiterOverride={handleDelimiterOverride}
-            onSheetChange={handleSheetChange}
-            onEditCell={handleEditCell}
-            onDeleteRows={handleDeleteRows}
-            onTrimSelectedRows={handleTrimSelectedRows}
-            canUndo={historyPast.length > 0}
-            canRedo={historyFuture.length > 0}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-          />
-          <div className="flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="glass-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Change File</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="glass-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold cursor-pointer"
-            >
-              <span>Configure Cleaning Rules</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === 3 && inspection && (
-        <div className="space-y-4">
-          {processingMode === 'server' && (
-            <div className="glass-surface flex flex-col gap-3 rounded-2xl px-5 py-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-0.5">
-                <p className="font-medium text-slate-950">
-                  Server Export Format &amp; Credit Estimate
-                </p>
-                <p className="font-mono text-slate-600 tabular-nums">
-                  Estimated cost: <strong>{estimateCreditsForRows(inspection.rowCount)}</strong>{' '}
-                  credit{estimateCreditsForRows(inspection.rowCount) === 1 ? '' : 's'} (
-                  {inspection.rowCount.toLocaleString()} rows)
-                  {wallet
-                    ? ` · Available balance: ${
-                        wallet.subscription_balance + wallet.purchased_balance
-                      } (${activePlan?.name ?? 'Free'} plan)`
-                    : ''}
-                </p>
+      {/* Workspace Top Bar */}
+      <header className="bg-surface border-b border-outline px-space-200 lg:px-space-300 py-space-100 flex flex-wrap items-center justify-between gap-space-100">
+        <div className="flex flex-wrap items-center gap-space-200 min-w-0">
+          {inspection ? (
+            <div className="flex flex-wrap items-center gap-space-100">
+              <div className="inline-flex items-center gap-space-75 rounded border border-outline bg-surface-elevated px-space-100 py-1 font-mono text-mono-sm text-text-primary">
+                <FileSpreadsheet className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span className="truncate max-w-[200px]">{inspection.filename}</span>
+                <span className="text-text-muted">({formatBytes(inspection.byteSize)})</span>
               </div>
-              <div className="flex items-center gap-4 shrink-0">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="server-fmt"
-                    checked={serverOutputFormat === 'csv'}
-                    onChange={() => setServerOutputFormat('csv')}
-                  />
-                  <span className="font-mono">CSV</span>
-                </label>
-                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="server-fmt"
-                    checked={serverOutputFormat === 'xlsx'}
-                    onChange={() => setServerOutputFormat('xlsx')}
-                  />
-                  <span className="font-mono">XLSX</span>
-                </label>
-              </div>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="glass-btn-secondary inline-flex items-center gap-1.5 rounded px-space-100 py-1 font-label text-label-sm cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Replace file</span>
+              </button>
+            </div>
+          ) : (
+            <div>
+              <h1 className="font-title text-title-lg text-text-primary">
+                Data cleaner workspace
+              </h1>
+              <p className="flex items-center gap-1.5 font-caption text-caption text-text-secondary">
+                {processingMode === 'browser' ? (
+                  <>
+                    <ShieldCheck className="h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />
+                    <span>Browser Local (≤5 MB) · Data stays in device memory</span>
+                  </>
+                ) : (
+                  <>
+                    <Server className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                    <span>
+                      Server API (FastAPI) ·{' '}
+                      <code className="font-mono text-olive-light">
+                        {apiBaseUrl || 'VITE_API_BASE_URL (not set)'}
+                      </code>
+                    </span>
+                  </>
+                )}
+              </p>
             </div>
           )}
+        </div>
 
-          <OperationsPanel
-            inspection={inspection}
-            operations={operations}
-            onChangeOperations={setOperations}
-            formulaProtection={formulaProtection}
-            onChangeFormulaProtection={handleFormulaProtectionChange}
-            includeCleaningFlags={includeCleaningFlags}
-            onChangeIncludeCleaningFlags={handleIncludeCleaningFlagsChange}
-            onRunCleaning={() => void handleRunCleaning()}
+        <div className="flex flex-wrap items-center gap-space-100 shrink-0">
+          <div
+            className="glass-segmented inline-flex rounded p-1"
+            role="group"
+            aria-label="Processing path"
+          >
+            <button
+              type="button"
+              onClick={() => setProcessingMode('browser')}
+              className={`rounded px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                processingMode === 'browser'
+                  ? 'bg-primary text-on-primary'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              Browser Local (≤5 MB)
+            </button>
+            <button
+              type="button"
+              onClick={() => setProcessingMode('server')}
+              className={`rounded px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                processingMode === 'server'
+                  ? 'bg-primary text-on-primary'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              Server API (FastAPI)
+            </button>
+          </div>
+
+          {cleaningResult && (
+            <button
+              type="button"
+              onClick={handleQuickExportCsv}
+              className="glass-btn-primary inline-flex items-center gap-1.5 rounded px-space-200 py-1.5 font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Alerts */}
+      {processingMode === 'server' && !apiBaseUrl && (
+        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-start gap-space-100 rounded border border-warning/40 bg-warning-tint p-space-200 text-xs text-on-warning-tint">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <strong>Server API endpoint not configured:</strong> Set{' '}
+            <code className="font-mono">VITE_API_BASE_URL</code> and start the FastAPI backend to execute server-side Pandas jobs. Switch to <strong>Browser Local</strong> to clean files directly in browser memory.
+          </div>
+        </div>
+      )}
+
+      {error && inspection && (
+        <div
+          role="alert"
+          className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-start gap-space-100 rounded border border-error/40 bg-error-tint p-space-200 text-sm text-on-error-tint"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">{error.title}</p>
+            {error.details && <p className="text-xs opacity-90">{error.details}</p>}
+          </div>
+        </div>
+      )}
+
+      {(isBrowserCleaning || isServerSubmitting) && (
+        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-center gap-space-100 rounded border border-primary/40 bg-olive-dark/25 px-space-200 py-space-100 text-xs font-medium text-olive-light">
+          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+          <span>
+            {isServerSubmitting
+              ? 'Submitting dataset to FastAPI cleaning pipeline...'
+              : 'Executing deterministic cleaning rules and scoring dataset...'}
+          </span>
+        </div>
+      )}
+
+      {/* Results Summary Strip (Screen 1) */}
+      {inspection && summaryStats && (
+        <div className="bg-background-secondary border-b border-outline px-space-200 lg:px-space-300 py-space-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-space-200">
+          <div className="flex flex-col">
+            <span className="font-caption text-caption text-text-secondary">Rows processed</span>
+            <span className="font-mono text-title-md text-text-primary tabular-nums">
+              {summaryStats.rowsProcessed}
+              <span className="ml-1.5 font-caption text-caption text-text-muted">
+                ({summaryStats.rowsSub})
+              </span>
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-caption text-caption text-text-secondary">
+              {summaryStats.secondLabel}
+            </span>
+            <span className="font-mono text-title-md text-text-primary tabular-nums">
+              {summaryStats.secondValue}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-caption text-caption text-text-secondary">Duplicates</span>
+            <span className="font-mono text-title-md text-text-primary tabular-nums">
+              {summaryStats.duplicatesValue}
+              <span className="ml-1.5 font-caption text-caption text-text-muted">
+                {summaryStats.duplicatesSub}
+              </span>
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-caption text-caption text-text-secondary">Missing</span>
+            <span className="font-mono text-title-md text-text-primary tabular-nums">
+              {summaryStats.missingValue}
+              <span className="ml-1.5 font-caption text-caption text-text-muted">
+                {summaryStats.missingSub}
+              </span>
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-caption text-caption text-text-secondary">Validation</span>
+            <span className="font-mono text-title-md text-text-primary tabular-nums">
+              {summaryStats.issuesValue}
+              <span className="ml-1.5 font-caption text-caption text-text-muted">
+                {summaryStats.issuesSub}
+              </span>
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-caption text-caption text-text-secondary">Quality score</span>
+            <span className="font-mono text-title-md text-primary tabular-nums">
+              {summaryStats.scoreValue}
+              <span className="ml-1.5 font-caption text-caption text-text-muted">
+                ({summaryStats.scoreSub})
+              </span>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      {!inspection ? (
+        <div className="mx-auto w-full max-w-[1160px] space-y-space-300 p-space-200 lg:p-space-400">
+          <Stepper
+            steps={CLEANER_STEPS}
+            currentStep={step}
+            maxReachableStep={maxReachableStep}
+            onSelectStep={(target) => setStep(target)}
           />
-
-          <div className="flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="glass-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Back to Inspection</span>
-            </button>
-          </div>
+          <DropzonePanel
+            fileInputRef={fileInputRef}
+            onFileSelected={handleFileSelected}
+            onLoadSampleFixture={handleLoadSampleFixture}
+            error={error}
+            isLoading={isLoading}
+          />
         </div>
-      )}
-
-      {step === 4 && cleaningResult && (
-        <div className="space-y-4">
-          <ReviewExportPanel result={cleaningResult} columnTypes={columnTypesMap} />
-          <div className="flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              className="glass-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Adjust Operations</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {step === 4 && serverJob && serverReport && (
-        <div className="space-y-6">
-          <div className="glass-surface rounded-2xl p-6 space-y-5">
-            <div className="flex flex-col gap-4 border-b border-slate-200/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-slate-950">
-                  Server Job Completed ({serverJob.job_id})
-                </h2>
-                <p className="mt-1 font-mono text-xs text-slate-600 tabular-nums">
-                  Rows: {serverReport.rowsBefore} → {serverReport.rowsAfter} · Removed: {serverReport.recordsRemoved} · Formula-escaped: {serverReport.formulaCellsEscaped} · Credits charged: {serverJob.credits_charged ?? 0}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                {serverReport.issues && (
+      ) : (
+        <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 min-h-0">
+          {/* Left 8 columns: Interactive Grid or Cleaned Results */}
+          <div className="xl:col-span-8 flex flex-col min-w-0 bg-background border-b xl:border-b-0 xl:border-r border-outline p-space-200 lg:p-space-300 gap-space-200">
+            {/* View switcher bar between Input Grid and Cleaned Results */}
+            {(cleaningResult || (serverJob && serverReport)) && (
+              <div className="flex flex-wrap items-center justify-between gap-space-100">
+                <div className="glass-segmented inline-flex rounded p-1" role="tablist">
                   <button
                     type="button"
-                    onClick={() => {
-                      const csv = exportIssuesToCsv(serverReport.issues ?? []);
-                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = `issues_${serverJob.input_name.replace(/\.[^/.]+$/, '') || 'dataset'}.csv`;
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                      URL.revokeObjectURL(url);
-                    }}
-                    className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+                    role="tab"
+                    aria-selected={workspaceTab === 'results'}
+                    onClick={() => setWorkspaceTab('results')}
+                    className={`rounded px-space-200 py-1 font-label text-label-sm transition-colors cursor-pointer ${
+                      workspaceTab === 'results'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-text-secondary hover:text-text-primary'
+                    }`}
                   >
-                    <ListChecks className="h-4 w-4" aria-hidden="true" />
-                    <span>Download Issues CSV ({serverReport.issues.length})</span>
+                    Cleaned Results &amp; Diff
                   </button>
-                )}
-                {serverJob.download_url && (
-                  <a
-                    href={serverJob.download_url}
-                    download
-                    className="glass-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={workspaceTab === 'inspect'}
+                    onClick={() => setWorkspaceTab('inspect')}
+                    className={`rounded px-space-200 py-1 font-label text-label-sm transition-colors cursor-pointer ${
+                      workspaceTab === 'inspect'
+                        ? 'bg-primary text-on-primary'
+                        : 'text-text-secondary hover:text-text-primary'
+                    }`}
                   >
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    <span>Download Cleaned {serverJob.output_format.toUpperCase()} (Signed URL)</span>
-                  </a>
+                    Raw Grid &amp; Inline Edit
+                  </button>
+                </div>
+                <span className="font-caption text-caption text-text-muted">
+                  Adjust rules on the right and click Apply to recompute cleanly
+                </span>
+              </div>
+            )}
+
+            {workspaceTab === 'results' && cleaningResult && (
+              <ReviewExportPanel
+                result={cleaningResult}
+                columnTypes={columnTypesMap}
+                destructiveApproved={destructiveApproved}
+                onChangeDestructiveApproved={setDestructiveApproved}
+              />
+            )}
+
+            {workspaceTab === 'results' && serverJob && serverReport && (
+              <div className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200">
+                <div className="flex flex-col gap-space-100 border-b border-outline pb-space-200 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="font-title text-title-md text-text-primary">
+                      Server job completed ({serverJob.job_id})
+                    </h2>
+                    <p className="mt-0.5 font-mono text-mono-sm text-text-secondary tabular-nums">
+                      Rows: {serverReport.rowsBefore} → {serverReport.rowsAfter} · Removed:{' '}
+                      {serverReport.recordsRemoved} · Formula-escaped:{' '}
+                      {serverReport.formulaCellsEscaped} · Credits charged:{' '}
+                      {serverJob.credits_charged ?? 0}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-space-75 shrink-0">
+                    {serverReport.issues && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const csv = exportIssuesToCsv(serverReport.issues ?? []);
+                          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                          const url = URL.createObjectURL(blob);
+                          const link = document.createElement('a');
+                          link.href = url;
+                          link.download = `issues_${
+                            serverJob.input_name.replace(/\.[^/.]+$/, '') || 'dataset'
+                          }.csv`;
+                          document.body.appendChild(link);
+                          link.click();
+                          document.body.removeChild(link);
+                          URL.revokeObjectURL(url);
+                        }}
+                        className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-100 py-1.5 font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <ListChecks className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                        <span>Download Issues CSV ({serverReport.issues.length})</span>
+                      </button>
+                    )}
+                    {serverJob.download_url && (
+                      <a
+                        href={serverJob.download_url}
+                        download
+                        className="glass-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-1.5 font-label text-label-md whitespace-nowrap shrink-0"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          Download Cleaned {serverJob.output_format.toUpperCase()} (Signed URL)
+                        </span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-space-200 lg:grid-cols-2">
+                  <QualityScoreCard
+                    title="Input Quality Score (Server)"
+                    breakdown={serverReport.qualityBefore}
+                  />
+                  <QualityScoreCard
+                    title="Cleaned Quality Score (Server)"
+                    breakdown={serverReport.qualityAfter}
+                    comparisonScore={serverReport.qualityBefore.score}
+                  />
+                </div>
+
+                {serverReport.warnings.length > 0 && (
+                  <ul className="space-y-space-75 text-xs">
+                    {serverReport.warnings.map((w, i) => (
+                      <li
+                        key={`${w.code}-${i}`}
+                        className="flex items-start gap-2 rounded border border-outline bg-surface-elevated px-3 py-2 text-text-secondary"
+                      >
+                        <CheckCircle2
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                        <span>{w.message}</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
-            </div>
+            )}
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <QualityScoreCard
-                title="Input Quality Score (Server)"
-                breakdown={serverReport.qualityBefore}
+            {(workspaceTab === 'inspect' || (!cleaningResult && !serverJob)) && (
+              <InspectionPanel
+                inspection={inspection}
+                onDelimiterOverride={handleDelimiterOverride}
+                onSheetChange={handleSheetChange}
+                onEditCell={handleEditCell}
+                onDeleteRows={handleDeleteRows}
+                onTrimSelectedRows={handleTrimSelectedRows}
+                canUndo={historyPast.length > 0}
+                canRedo={historyFuture.length > 0}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
               />
-              <QualityScoreCard
-                title="Cleaned Quality Score (Server)"
-                breakdown={serverReport.qualityAfter}
-                comparisonScore={serverReport.qualityBefore.score}
-              />
-            </div>
-
-            {serverReport.warnings.length > 0 && (
-              <ul className="space-y-1.5 text-xs">
-                {serverReport.warnings.map((w, i) => (
-                  <li
-                    key={`${w.code}-${i}`}
-                    className="flex items-start gap-2 rounded-xl border border-slate-200/80 bg-white/80 px-3 py-2 text-slate-700"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600" aria-hidden="true" />
-                    <span>{w.message}</span>
-                  </li>
-                ))}
-              </ul>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setStep(3)}
-            className="glass-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer"
+          {/* Right 4 columns: Docked Cleaning Operations Panel */}
+          <aside
+            aria-label="Cleaning operations"
+            className="xl:col-span-4 bg-background-secondary p-space-200 lg:p-space-300 flex flex-col gap-space-200"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Back to Operations</span>
-          </button>
+            {processingMode === 'server' && (
+              <div className="rounded-md border border-outline bg-surface p-space-200 space-y-space-100 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-text-primary">Server Export &amp; Credits</p>
+                  <span className="font-mono text-olive-light tabular-nums">
+                    {estimateCreditsForRows(inspection.rowCount)} cr
+                  </span>
+                </div>
+                <p className="font-mono text-caption text-text-secondary tabular-nums">
+                  {inspection.rowCount.toLocaleString()} rows
+                  {wallet
+                    ? ` · Wallet: ${(
+                        wallet.subscription_balance + wallet.purchased_balance
+                      ).toLocaleString()} cr (${activePlan?.name ?? 'Free'})`
+                    : ''}
+                </p>
+                <div className="flex items-center gap-4 pt-1">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-text-primary">
+                    <input
+                      type="radio"
+                      name="server-fmt"
+                      checked={serverOutputFormat === 'csv'}
+                      onChange={() => setServerOutputFormat('csv')}
+                    />
+                    <span className="font-mono">CSV</span>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-text-primary">
+                    <input
+                      type="radio"
+                      name="server-fmt"
+                      checked={serverOutputFormat === 'xlsx'}
+                      onChange={() => setServerOutputFormat('xlsx')}
+                    />
+                    <span className="font-mono">XLSX</span>
+                  </label>
+                </div>
+              </div>
+            )}
+
+            <OperationsPanel
+              inspection={inspection}
+              operations={operations}
+              onChangeOperations={setOperations}
+              formulaProtection={formulaProtection}
+              onChangeFormulaProtection={handleFormulaProtectionChange}
+              includeCleaningFlags={includeCleaningFlags}
+              onChangeIncludeCleaningFlags={handleIncludeCleaningFlagsChange}
+              onRunCleaning={() => void handleRunCleaning()}
+              isBusy={isBrowserCleaning || isServerSubmitting}
+              submitLabel={
+                processingMode === 'server'
+                  ? 'Run server cleaning job'
+                  : 'Apply cleaning rules'
+              }
+            />
+          </aside>
         </div>
       )}
-    </div>
+    </DashboardShell>
   );
 };

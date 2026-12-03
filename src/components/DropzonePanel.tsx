@@ -69,22 +69,22 @@ export const DropzonePanel: React.FC<DropzonePanelProps> = ({
   };
 
   return (
-    <section aria-labelledby="upload-heading" className="space-y-4">
+    <section aria-labelledby="upload-heading" className="space-y-space-200">
       <div
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
-        className={`glass-surface-elevated relative overflow-hidden rounded-3xl p-7 sm:p-12 text-center transition-all duration-300 ${
+        className={`relative overflow-hidden rounded-md border bg-surface p-space-400 sm:p-space-700 text-center transition-all duration-300 ${
           isDragging
-            ? 'ring-2 ring-blue-500 border-blue-400 scale-[1.005] bg-blue-50/40'
-            : 'hover:border-blue-300/80'
+            ? 'border-primary bg-olive-dark/15 ring-2 ring-primary/40'
+            : 'border-outline hover:border-primary/60'
         }`}
       >
-        {/* Subtle inner dashed glass frame */}
+        {/* Subtle inner dashed frame */}
         <div
-          className={`pointer-events-none absolute inset-3 rounded-2xl border-2 border-dashed transition-colors duration-300 ${
-            isDragging ? 'border-blue-500/80' : 'border-slate-300/70'
+          className={`pointer-events-none absolute inset-3 rounded border-2 border-dashed transition-colors duration-300 ${
+            isDragging ? 'border-primary' : 'border-outline'
           }`}
         />
 
@@ -99,12 +99,12 @@ export const DropzonePanel: React.FC<DropzonePanelProps> = ({
 
         <div className="relative z-10 mx-auto flex max-w-xl flex-col items-center">
           <div
-            className={`mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/90 bg-gradient-to-br from-blue-600/12 via-cyan-500/10 to-violet-600/12 text-blue-700 shadow-sm transition-transform duration-300 ${
+            className={`mb-space-300 flex h-14 w-14 items-center justify-center rounded-md border border-outline bg-surface-elevated text-primary transition-transform duration-300 ${
               isDragging ? 'scale-110' : ''
             }`}
           >
             {isLoading ? (
-              <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+              <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
             ) : (
               <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
             )}
@@ -112,27 +112,27 @@ export const DropzonePanel: React.FC<DropzonePanelProps> = ({
 
           <h2
             id="upload-heading"
-            className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-slate-950"
+            className="font-heading text-heading-card text-text-primary"
           >
             {isDragging
               ? 'Release to inspect spreadsheet'
               : 'Drop a CSV or XLSX file to inspect and clean'}
           </h2>
 
-          <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
+          <p className="mt-space-100 font-body text-body-sm text-text-secondary leading-relaxed">
             Auto-detects UTF-8, UTF-8 BOM, or Windows-1252 encoding, CSV delimiters, and static XLSX worksheets (zero formula evaluation). Browser limit: 5 MB.
           </p>
 
-          <p className="mt-2 font-mono text-[11px] text-slate-500">
+          <p className="mt-space-75 font-mono text-mono-sm text-text-muted">
             CSV · TSV · TXT · XLSX · Up to 5 MB browser-local
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-space-300 flex flex-wrap items-center justify-center gap-space-100">
             <button
               type="button"
               disabled={isLoading}
               onClick={() => fileInputRef.current?.click()}
-              className="glass-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+              className="glass-btn-primary inline-flex min-h-[44px] items-center gap-space-75 rounded px-space-300 py-space-100 font-label text-label-lg disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
               <span>{isLoading ? 'Inspecting file...' : 'Browse CSV or XLSX'}</span>
@@ -142,15 +142,15 @@ export const DropzonePanel: React.FC<DropzonePanelProps> = ({
               type="button"
               disabled={isLoading}
               onClick={onLoadSampleFixture}
-              className="glass-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 whitespace-nowrap shrink-0 cursor-pointer"
+              className="glass-btn-secondary inline-flex min-h-[44px] items-center gap-space-75 rounded px-space-200 py-space-100 font-label text-label-md disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Sparkles className="h-4 w-4 text-violet-600" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Load Messy Sample Fixture</span>
             </button>
           </div>
 
-          <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-600">
-            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+          <div className="mt-space-300 flex items-center justify-center gap-space-75 font-caption text-caption text-text-secondary">
+            <ShieldCheck className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
             <span>
               Browser-only processing · File contents never leave your device or hit a server
             </span>
@@ -161,12 +161,12 @@ export const DropzonePanel: React.FC<DropzonePanelProps> = ({
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-sm text-rose-950 backdrop-blur-md"
+          className="flex items-start gap-space-100 rounded-md border border-error/40 bg-error-tint p-space-200 text-sm text-on-error-tint"
         >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="space-y-1">
             <p className="font-semibold">{error.title}</p>
-            {error.details && <p className="text-rose-800">{error.details}</p>}
+            {error.details && <p className="text-xs opacity-90">{error.details}</p>}
           </div>
         </div>
       )}

@@ -23,16 +23,16 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
   const billingOrAuthRoute: AppRoute = user ? '/dashboard/billing' : '/auth';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
-      <div className="max-w-2xl space-y-3">
-        <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700">
-          <Sparkles className="h-3.5 w-3.5 text-violet-600" aria-hidden="true" />
+    <div className="mx-auto max-w-[1160px] space-y-space-600 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
+      <div className="max-w-2xl space-y-space-100">
+        <p className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary">
+          <Sparkles className="h-3.5 w-3.5 text-olive-light" aria-hidden="true" />
           <span>Transparent INR Pricing</span>
         </p>
-        <h1 className="font-display text-3xl font-bold tracking-tight hero-heading-gradient sm:text-4xl [text-wrap:balance]">
+        <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
           Predictable plans and pay-as-you-go credit packs
         </h1>
-        <p className="text-sm text-slate-600 leading-relaxed sm:text-base">
+        <p className="font-body text-body-md text-text-secondary leading-relaxed">
           Browser cleaning for files up to 5 MB is free with no registration. Server-side processing and API jobs consume 1 credit per {ROWS_PER_CREDIT.toLocaleString()} rows (rounded up), reserved at job creation and fully refunded if a job fails.
         </p>
       </div>
@@ -40,24 +40,24 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
       {/* Interactive Credit Estimator */}
       <section
         aria-labelledby="credit-calc-heading"
-        className="glass-surface-elevated rounded-3xl p-5 sm:p-7"
+        className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400"
       >
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2 md:max-w-md">
+        <div className="flex flex-col gap-space-300 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-space-75 md:max-w-md">
             <h2
               id="credit-calc-heading"
-              className="font-display text-base font-semibold text-slate-950"
+              className="font-title text-title-lg text-text-primary"
             >
               Row-to-Credit Estimator
             </h2>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              1 credit = up to 1,000 rows (<code className="font-mono">ceil(rows / 1000)</code>). Estimate server credit consumption before submitting a file.
+            <p className="font-body text-body-sm text-text-secondary leading-relaxed">
+              1 credit = up to 1,000 rows (<code className="font-mono text-olive-light">ceil(rows / 1000)</code>). Estimate server credit consumption before submitting a file.
             </p>
           </div>
 
-          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <div className="flex flex-1 flex-col gap-space-200 sm:flex-row sm:items-center sm:justify-end">
             <label className="flex flex-col gap-1.5 text-xs">
-              <span className="font-medium text-slate-700">Dataset rows</span>
+              <span className="font-label text-label-sm text-text-secondary">Dataset rows</span>
               <input
                 type="number"
                 min={1}
@@ -65,13 +65,13 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                 step={500}
                 value={sampleRows}
                 onChange={(e) => setSampleRows(Math.max(0, Number(e.target.value) || 0))}
-                className="glass-input w-44 rounded-xl px-3.5 py-2.5 font-mono text-sm tabular-nums"
+                className="glass-input w-44 rounded px-space-200 py-space-100 font-mono text-sm tabular-nums"
               />
             </label>
 
-            <div className="glass-table-wrap rounded-2xl px-5 py-3 text-right">
-              <p className="text-[11px] font-medium text-slate-500">Estimated Server Cost</p>
-              <p className="font-mono text-2xl font-bold tabular-nums text-blue-700">
+            <div className="rounded-md border border-outline bg-background-secondary px-space-300 py-space-100 text-right">
+              <p className="font-caption text-caption text-text-muted">Estimated Server Cost</p>
+              <p className="font-mono text-heading-card font-bold tabular-nums text-primary">
                 {estimatedCredits.toLocaleString()} credit{estimatedCredits === 1 ? '' : 's'}
               </p>
             </div>
@@ -80,41 +80,41 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Subscription Plans */}
-      <section aria-labelledby="plans-heading" className="space-y-5">
-        <h2 id="plans-heading" className="font-display text-xl font-bold text-slate-950">
+      <section aria-labelledby="plans-heading" className="space-y-space-300">
+        <h2 id="plans-heading" className="font-heading text-heading-card text-text-primary">
           Monthly Subscription Plans
         </h2>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2 lg:grid-cols-4">
           {SUBSCRIPTION_PLANS.map((plan) => (
             <div
               key={plan.id}
-              className={`flex flex-col justify-between rounded-3xl p-6 glass-card-hover ${
+              className={`flex flex-col justify-between rounded-md p-space-300 glass-card-hover ${
                 plan.highlighted ? 'glass-card-pro' : 'glass-surface'
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-display text-lg font-semibold text-slate-950">
+                  <h3 className="font-title text-title-lg text-text-primary">
                     {plan.name}
                   </h3>
                   {plan.highlighted && (
-                    <span className="inline-flex items-center rounded-md bg-gradient-to-r from-blue-600 to-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center rounded-sm bg-olive-dark/40 border border-primary/50 px-2 py-0.5 font-label text-[10px] text-olive-light whitespace-nowrap shrink-0">
                       Most Popular
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-slate-600">{plan.audience}</p>
-                <p className="mt-5 font-mono text-3xl font-bold tabular-nums text-slate-950">
+                <p className="mt-1 font-caption text-caption text-text-secondary">{plan.audience}</p>
+                <p className="mt-space-200 font-mono text-3xl font-bold tabular-nums text-text-primary">
                   {formatInrFromPaise(plan.monthlyPricePaise)}
-                  <span className="text-xs font-sans font-normal text-slate-500"> / month</span>
+                  <span className="text-xs font-sans font-normal text-text-muted"> / month</span>
                 </p>
 
-                <ul className="mt-5 space-y-2.5 text-xs text-slate-700">
+                <ul className="mt-space-200 space-y-space-100 text-xs text-text-secondary">
                   {plan.features.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
                       <CheckCircle2
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
                         aria-hidden="true"
                       />
                       <span>{feat}</span>
@@ -123,11 +123,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                 </ul>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-space-300">
                 <AppLink
                   to={plan.id === 'free' ? '/cleaner' : billingOrAuthRoute}
                   onNavigate={onNavigate}
-                  className={`inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                  className={`inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md whitespace-nowrap shrink-0 ${
                     plan.highlighted ? 'glass-btn-primary' : 'glass-btn-secondary'
                   }`}
                 >
@@ -146,115 +146,113 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* Concrete Comparison Matrix */}
-      <section aria-labelledby="matrix-heading" className="space-y-4">
-        <h2 id="matrix-heading" className="font-display text-xl font-bold text-slate-950">
+      {/* Plan Limits Matrix */}
+      <section aria-labelledby="matrix-heading" className="space-y-space-200">
+        <h2 id="matrix-heading" className="font-heading text-heading-card text-text-primary">
           Plan Limits Matrix
         </h2>
 
-        <div className="glass-surface rounded-3xl p-2">
-          <div className="glass-table-wrap overflow-x-auto rounded-2xl">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50/90 text-slate-700">
-                <tr>
-                  <th scope="col" className="px-4 py-3.5 font-semibold">Limit / Capability</th>
-                  {SUBSCRIPTION_PLANS.map((plan) => (
-                    <th key={plan.id} scope="col" className="px-4 py-3.5 font-semibold whitespace-nowrap">
-                      {plan.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                <tr>
-                  <th scope="row" className="px-4 py-3 font-medium text-slate-800">Monthly Price</th>
-                  {SUBSCRIPTION_PLANS.map((plan) => (
-                    <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-slate-900">
-                      {formatInrFromPaise(plan.monthlyPricePaise)}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <th scope="row" className="px-4 py-3 font-medium text-slate-800">Monthly Credits</th>
-                  {SUBSCRIPTION_PLANS.map((plan) => (
-                    <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-slate-900">
-                      {plan.monthlyCredits !== null ? `${plan.monthlyCredits.toLocaleString()} / mo` : '—'}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <th scope="row" className="px-4 py-3 font-medium text-slate-800">Server Job Limit</th>
-                  {SUBSCRIPTION_PLANS.map((plan) => (
-                    <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-slate-900">
-                      {plan.dailyJobLimit !== null ? `${plan.dailyJobLimit} / day` : 'Credit-based'}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <th scope="row" className="px-4 py-3 font-medium text-slate-800">Max File Size</th>
-                  {SUBSCRIPTION_PLANS.map((plan) => (
-                    <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-slate-900">
-                      {plan.maxFileSizeMb} MB
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <th scope="row" className="px-4 py-3 font-medium text-slate-800">REST API Access</th>
-                  {SUBSCRIPTION_PLANS.map((plan) => (
-                    <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-slate-900">
-                      {plan.apiAccess ? `${plan.apiRateLimitPerMin} req/min` : 'Not included'}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <th scope="row" className="px-4 py-3 font-medium text-slate-800">Export Formats</th>
-                  {SUBSCRIPTION_PLANS.map((plan) => (
-                    <td key={plan.id} className="px-4 py-3 text-slate-700">
-                      {plan.exports}
-                    </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <div className="glass-table-wrap overflow-x-auto rounded-md">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead className="border-b border-outline bg-surface-elevated text-text-secondary">
+              <tr>
+                <th scope="col" className="px-4 py-3.5 font-semibold">Limit / Capability</th>
+                {SUBSCRIPTION_PLANS.map((plan) => (
+                  <th key={plan.id} scope="col" className="px-4 py-3.5 font-semibold text-text-primary whitespace-nowrap">
+                    {plan.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant">
+              <tr>
+                <th scope="row" className="px-4 py-3 font-medium text-text-primary">Monthly Price</th>
+                {SUBSCRIPTION_PLANS.map((plan) => (
+                  <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-text-secondary">
+                    {formatInrFromPaise(plan.monthlyPricePaise)}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row" className="px-4 py-3 font-medium text-text-primary">Monthly Credits</th>
+                {SUBSCRIPTION_PLANS.map((plan) => (
+                  <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-text-secondary">
+                    {plan.monthlyCredits !== null ? `${plan.monthlyCredits.toLocaleString()} / mo` : '—'}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row" className="px-4 py-3 font-medium text-text-primary">Server Job Limit</th>
+                {SUBSCRIPTION_PLANS.map((plan) => (
+                  <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-text-secondary">
+                    {plan.dailyJobLimit !== null ? `${plan.dailyJobLimit} / day` : 'Credit-based'}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row" className="px-4 py-3 font-medium text-text-primary">Max File Size</th>
+                {SUBSCRIPTION_PLANS.map((plan) => (
+                  <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-text-secondary">
+                    {plan.maxFileSizeMb} MB
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row" className="px-4 py-3 font-medium text-text-primary">REST API Access</th>
+                {SUBSCRIPTION_PLANS.map((plan) => (
+                  <td key={plan.id} className="px-4 py-3 font-mono tabular-nums text-text-secondary">
+                    {plan.apiAccess ? `${plan.apiRateLimitPerMin} req/min` : 'Not included'}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th scope="row" className="px-4 py-3 font-medium text-text-primary">Export Formats</th>
+                {SUBSCRIPTION_PLANS.map((plan) => (
+                  <td key={plan.id} className="px-4 py-3 text-text-secondary">
+                    {plan.exports}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
       {/* One-Time Credit Packs */}
-      <section aria-labelledby="packs-heading" className="space-y-4">
+      <section aria-labelledby="packs-heading" className="space-y-space-200">
         <div className="space-y-1">
-          <h2 id="packs-heading" className="font-display text-xl font-bold text-slate-950">
+          <h2 id="packs-heading" className="font-heading text-heading-card text-text-primary">
             One-Time Credit Packs
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="font-body text-body-sm text-text-secondary">
             Purchased credits remain valid for {PURCHASED_CREDIT_EXPIRY_MONTHS} months and are spent only after monthly subscription credits are used.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2 lg:grid-cols-4">
           {CREDIT_PACKS.map((pack) => (
             <div
               key={pack.id}
-              className="glass-surface glass-card-hover flex flex-col justify-between rounded-3xl p-5"
+              className="glass-surface glass-card-hover flex flex-col justify-between rounded-md p-space-300"
             >
               <div>
-                <h3 className="font-display text-base font-semibold text-slate-950">
+                <h3 className="font-title text-title-md text-text-primary">
                   {pack.name}
                 </h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 font-caption text-caption text-text-muted">
                   Up to {pack.maxRowsEquivalent.toLocaleString()} rows
                 </p>
-                <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-slate-950">
+                <p className="mt-space-200 font-mono text-2xl font-bold tabular-nums text-text-primary">
                   {formatInrFromPaise(pack.pricePaise)}
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
+                <p className="mt-1 font-mono text-[11px] text-olive-light tabular-nums">
                   ₹{(pack.pricePaise / 100 / pack.credits).toFixed(2)} / credit
                 </p>
               </div>
               <AppLink
                 to={billingOrAuthRoute}
                 onNavigate={onNavigate}
-                className="glass-btn-secondary mt-4 inline-flex min-h-[40px] w-full items-center justify-center rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap shrink-0"
+                className="glass-btn-secondary mt-space-200 inline-flex min-h-[38px] w-full items-center justify-center rounded px-space-200 py-space-75 font-label text-label-md whitespace-nowrap shrink-0"
               >
                 {user ? `Buy ${pack.credits} Credits` : 'Sign In to Buy'}
               </AppLink>
@@ -264,13 +262,13 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Policy & Illustrative Revenue Footnote */}
-      <section className="glass-surface-subtle rounded-3xl p-6 text-xs text-slate-600 space-y-2.5">
+      <section className="glass-surface-subtle rounded-md p-space-300 text-xs text-text-secondary space-y-space-100">
         <p>
-          <strong className="font-semibold text-slate-900">Credit &amp; Expiry Policy:</strong>{' '}
+          <strong className="font-semibold text-text-primary">Credit &amp; Expiry Policy:</strong>{' '}
           Subscription credits reset monthly and expire at the end of each billing cycle. Purchased credit packs expire after {PURCHASED_CREDIT_EXPIRY_MONTHS} months. Server credits are reserved on job creation, committed only upon completion, and automatically refunded if processing fails.
         </p>
         <p>
-          <strong className="font-semibold text-slate-900">
+          <strong className="font-semibold text-text-primary">
             Illustrative Revenue Benchmarks (not profit guarantees, assuming ₹499 average monthly revenue):
           </strong>{' '}
           {ILLUSTRATIVE_REVENUE_PROJECTIONS.map(
@@ -278,18 +276,18 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
           ).join(' · ')}
           .
         </p>
-        <p className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="font-medium text-slate-800">Policies &amp; Support:</span>
-          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-blue-700 hover:underline">
+        <p className="pt-space-100 border-t border-outline flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="font-medium text-text-primary">Policies &amp; Support:</span>
+          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
             Refund &amp; Cancellation Policy
           </AppLink>
-          <AppLink to="/terms" onNavigate={onNavigate} className="text-blue-700 hover:underline">
+          <AppLink to="/terms" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
             Terms &amp; Conditions
           </AppLink>
-          <AppLink to="/privacy" onNavigate={onNavigate} className="text-blue-700 hover:underline">
+          <AppLink to="/privacy" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
             Privacy Policy
           </AppLink>
-          <AppLink to="/contact" onNavigate={onNavigate} className="text-blue-700 hover:underline">
+          <AppLink to="/contact" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
             Contact Us
           </AppLink>
         </p>

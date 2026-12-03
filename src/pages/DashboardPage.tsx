@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   LogOut,
   RefreshCw,
   Search,
+  Upload,
   XCircle,
 } from 'lucide-react';
 import { formatInrFromPaise } from '../config/pricing';
@@ -23,6 +24,7 @@ import { setIntendedRoute } from '../lib/router';
 
 interface DashboardPageProps {
   onNavigate: (to: AppRoute) => void;
+  onQuickUploadFile?: (file: File) => void;
 }
 
 function formatDateTime(iso: string | null): string {
@@ -38,7 +40,7 @@ function formatDateTime(iso: string | null): string {
 function StatusCell({ status }: { status: CleaningJobRecord['status'] }) {
   if (status === 'completed') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+      <span className="inline-flex items-center gap-1.5 rounded-sm bg-success-tint px-space-75 py-space-25 font-label text-label-sm text-on-success-tint">
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Completed</span>
       </span>
@@ -46,7 +48,7 @@ function StatusCell({ status }: { status: CleaningJobRecord['status'] }) {
   }
   if (status === 'failed') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700">
+      <span className="inline-flex items-center gap-1.5 rounded-sm bg-error-tint px-space-75 py-space-25 font-label text-label-sm text-on-error-tint">
         <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Failed</span>
       </span>
@@ -54,21 +56,24 @@ function StatusCell({ status }: { status: CleaningJobRecord['status'] }) {
   }
   if (status === 'expired') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+      <span className="inline-flex items-center gap-1.5 rounded-sm bg-surface-elevated px-space-75 py-space-25 font-label text-label-sm text-text-muted">
         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Expired</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700">
+    <span className="inline-flex items-center gap-1.5 rounded-sm bg-warning-tint px-space-75 py-space-25 font-label text-label-sm text-on-warning-tint">
       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
       <span className="capitalize">{status}</span>
     </span>
   );
 }
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
+export const DashboardPage: React.FC<DashboardPageProps> = ({
+  onNavigate,
+  onQuickUploadFile,
+}) => {
   const {
     isConfigured,
     isLoading,
@@ -94,6 +99,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [backendAuthMethod, setBackendAuthMethod] = useState<string | null>(null);
   const [jobSearch, setJobSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'failed' | 'expired'>('all');
+  const [isDraggingQuick, setIsDraggingQuick] = useState(false);
+  const quickUploadInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isConfigured && !isLoading && !user) {
@@ -153,6 +160,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     }
   };
 
+  const handleQuickFile = (file: File | undefined) => {
+    if (!file) return;
+    if (onQuickUploadFile) {
+      onQuickUploadFile(file);
+    } else {
+      onNavigate('/cleaner');
+    }
+  };
+
   // Real computed statistics derived strictly from actual server jobs
   const jobStats = useMemo(() => {
     const scoredJobs = jobs.filter((j) => typeof j.quality_score === 'number');
@@ -164,7 +180,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         : null;
     const totalRows = jobs.reduce((acc, j) => acc + (j.rows_processed || 0), 0);
     const completedCount = jobs.filter((j) => j.status === 'completed').length;
-    const recentScored = [...scoredJobs].slice(0, 8).reverse();
+    const recentScored = [...scoredJobs].slice(0, 6).reverse();
     return { avgScore, totalRows, completedCount, recentScored };
   }, [jobs]);
 
@@ -182,46 +198,43 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   if (!isConfigured) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <div className="glass-surface-elevated rounded-3xl p-6 sm:p-8 space-y-4">
-          <h1 className="font-display text-xl font-bold text-slate-950">
-            Dashboard Unavailable Without Supabase Auth
-          </h1>
-          <p className="text-sm text-slate-600">
-            Set <code className="font-mono text-xs">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-xs">VITE_SUPABASE_ANON_KEY</code> to enable account
+      <DashboardShell currentRoute="/dashboard" onNavigate={onNavigate} title="Overview">
+        <div className="max-w-2xl bg-surface border border-outline rounded-md p-space-400 space-y-space-200">
+          <h2 className="font-title text-title-lg text-text-primary">
+            Dashboard unavailable without Supabase Auth
+          </h2>
+          <p className="font-body text-body-sm text-text-secondary">
+            Set <code className="font-mono text-mono-sm text-olive-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-mono-sm text-olive-light">VITE_SUPABASE_ANON_KEY</code> to enable account
             sign-in and job history. Local browser cleaning remains available without an account.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('/cleaner')}
-            className="glass-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+            className="glass-btn-primary inline-flex min-h-[40px] items-center gap-space-75 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
           >
-            <span>Open Cleaner Workbench</span>
+            <span>Open Data Cleaner</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-      </div>
+      </DashboardShell>
     );
   }
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
-        <div className="h-24 animate-pulse rounded-3xl bg-white/70" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="h-32 animate-pulse rounded-3xl bg-white/70" />
-          <div className="h-32 animate-pulse rounded-3xl bg-white/70" />
-          <div className="h-32 animate-pulse rounded-3xl bg-white/70" />
+      <DashboardShell currentRoute="/dashboard" onNavigate={onNavigate} title="Overview">
+        <div className="grid grid-cols-1 gap-space-200 md:grid-cols-3">
+          <div className="h-32 animate-pulse rounded-md bg-surface" />
+          <div className="h-32 animate-pulse rounded-md bg-surface" />
+          <div className="h-32 animate-pulse rounded-md bg-surface" />
         </div>
-      </div>
+      </DashboardShell>
     );
   }
 
   const subBalance = wallet?.subscription_balance ?? 0;
   const purBalance = wallet?.purchased_balance ?? 0;
-  const totalWallet = subBalance + purBalance;
-  const subRatio = totalWallet > 0 ? (subBalance / totalWallet) * 100 : 0;
 
   const billingDisplay = resolveBillingDisplayState({
     billingStatus,
@@ -238,11 +251,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     <DashboardShell
       currentRoute="/dashboard"
       onNavigate={onNavigate}
-      title={`Welcome back${profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}`}
-      subtitle={`${user.email ?? 'Authenticated account'} · ${
+      title="Overview"
+      subtitle={`Welcome back${profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''} · ${
+        user.email ?? 'Authenticated account'
+      }${
         backendAuthStatus === 'verified'
-          ? `FastAPI verified (${backendAuthMethod ?? 'jwt'})`
-          : 'Authenticated session active'
+          ? ` · FastAPI verified (${backendAuthMethod ?? 'jwt'})`
+          : ''
       }`}
       actions={
         <>
@@ -250,7 +265,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             type="button"
             onClick={() => void refreshAccountData()}
             disabled={isDataLoading}
-            className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
+            className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-space-75 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isDataLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Refresh</span>
@@ -258,18 +273,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => onNavigate('/cleaner')}
-            className="glass-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
+            className="glass-btn-primary inline-flex min-h-[38px] items-center gap-space-75 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
           >
-            <span>New Cleaning Job</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Upload dataset</span>
           </button>
           <button
             type="button"
             onClick={() => void signOut().then(() => onNavigate('/'))}
-            className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer"
+            className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-space-75 rounded px-space-100 py-space-75 font-label text-label-md cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sign Out</span>
+            <span>Sign out</span>
           </button>
         </>
       }
@@ -277,9 +292,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       {profile?.deletion_requested_at && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/95 p-4 text-xs text-amber-950"
+          className="flex items-start gap-space-100 rounded-md border border-warning/40 bg-warning-tint p-space-200 text-xs text-on-warning-tint"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Account deletion request recorded on{' '}
             <strong className="font-mono">{formatDateTime(profile.deletion_requested_at)}</strong>.
@@ -290,115 +305,207 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       {billingDisplay.isSyncUnavailable && (
         <div
           role="alert"
-          className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/95 p-4 text-xs text-amber-950"
+          className="flex flex-wrap items-start justify-between gap-space-200 rounded-md border border-warning/40 bg-warning-tint p-space-200 text-xs text-on-warning-tint"
         >
-          <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <div className="flex items-start gap-space-100">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="space-y-0.5">
               <p className="font-semibold">{billingDisplay.errorTitle}</p>
-              <p className="text-amber-900">{billingDisplay.errorMessage}</p>
+              <p>{billingDisplay.errorMessage}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-space-100">
             <button
               type="button"
               onClick={() => void refreshAccountData()}
               disabled={isDataLoading}
-              className="rounded-xl border border-amber-400 bg-white px-3 py-1.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100 cursor-pointer disabled:opacity-50"
+              className="rounded border border-warning/40 bg-surface px-space-100 py-space-50 text-xs font-medium text-text-primary hover:bg-surface-elevated cursor-pointer disabled:opacity-50"
             >
               {isDataLoading ? 'Retrying...' : 'Retry'}
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/dashboard/billing')}
-              className="rounded-xl border border-amber-400 bg-white px-3 py-1.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100 cursor-pointer"
+              className="rounded border border-warning/40 bg-surface px-space-100 py-space-50 text-xs font-medium text-text-primary hover:bg-surface-elevated cursor-pointer"
             >
-              Open Billing
+              Open billing
             </button>
           </div>
         </div>
       )}
 
-      {/* Bento Overview Stats */}
-      <section aria-label="Account summary" className="grid grid-cols-1 gap-4 md:grid-cols-12">
-        <div className="glass-surface glass-card-hover rounded-3xl p-5 md:col-span-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-slate-500">Current Plan</p>
-            {billingDisplay.isSyncUnavailable && (
-              <span className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${billingDisplay.badgeTone}`}>
-                {billingDisplay.badgeLabel}
-              </span>
-            )}
+      {/* 3 Primary KPI Metric Cards */}
+      <section aria-label="Account summary" className="grid grid-cols-1 md:grid-cols-3 gap-space-200">
+        <article className="bg-surface border border-outline rounded-md p-space-300 flex flex-col gap-space-75">
+          <div className="flex items-center justify-between gap-space-100">
+            <span className="font-caption text-caption text-text-secondary">Available credits</span>
+            <span className="font-label text-label-sm text-primary">
+              {billingDisplay.planDisplayName} plan
+            </span>
           </div>
-          <p className="font-display text-2xl font-bold text-slate-950">
-            {billingDisplay.planDisplayName}
-          </p>
-          <p className="font-mono text-xs text-slate-600 tabular-nums">
-            {billingDisplay.phase === 'loaded'
-              ? `${formatInrFromPaise(activePlan?.monthly_price ?? 0)}/mo · Max ${activePlan?.max_file_size_mb ?? 5} MB · ${activePlan?.api_access ? 'API enabled' : 'Studio only'}`
-              : billingDisplay.phase === 'loading'
-              ? 'Loading plan entitlements...'
-              : 'Live plan status temporarily unavailable'}
-          </p>
-        </div>
-
-        <div className="glass-surface glass-card-hover rounded-3xl p-5 md:col-span-4 space-y-2.5">
-          <p className="text-xs font-medium text-slate-500">Available Credits</p>
-          <p className="font-mono text-2xl font-bold text-slate-950 tabular-nums">
+          <p className="font-mono text-heading-card text-text-primary tabular-nums">
             {billingDisplay.totalCreditsText}
           </p>
-          {billingDisplay.phase === 'loaded' && totalWallet > 0 && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80" aria-hidden="true">
-              <div
-                className="h-full bg-gradient-to-r from-blue-600 to-violet-600"
-                style={{ width: `${subRatio}%` }}
-              />
-            </div>
-          )}
-          <p className="font-mono text-xs text-slate-600 tabular-nums">
+          <p className="font-caption text-caption text-text-muted tabular-nums">
             {billingDisplay.phase === 'loaded'
-              ? `Sub: ${subBalance} · Pack: ${purBalance} (1 cr = 1,000 rows)`
+              ? `Sub: ${subBalance.toLocaleString()} · Pack: ${purBalance.toLocaleString()} (${formatInrFromPaise(
+                  activePlan?.monthly_price ?? 0,
+                )}/mo)`
               : billingDisplay.phase === 'loading'
               ? 'Loading credit wallet...'
-              : 'Live credit wallet sync unavailable'}
+              : 'Live credit sync unavailable'}
           </p>
-        </div>
+        </article>
 
-        <div className="glass-surface glass-card-hover rounded-3xl p-5 md:col-span-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-slate-500">Data Quality &amp; Volume</p>
-            <BarChart3 className="h-4 w-4 text-blue-700" aria-hidden="true" />
+        <article className="bg-surface border border-outline rounded-md p-space-300 flex flex-col gap-space-75">
+          <div className="flex items-center justify-between gap-space-100">
+            <span className="font-caption text-caption text-text-secondary">Processed files</span>
+            <span className="font-label text-label-sm text-text-muted">Server history</span>
           </div>
-          <div className="flex items-baseline gap-3">
-            <p className="font-mono text-2xl font-bold text-slate-950 tabular-nums">
-              {jobs.length} <span className="text-xs font-sans font-normal text-slate-500">jobs</span>
-            </p>
-            {jobStats.avgScore !== null && (
-              <span className="font-mono text-xs font-semibold text-emerald-700 tabular-nums">
-                Avg {jobStats.avgScore}/100
+          <p className="font-mono text-heading-card text-text-primary tabular-nums">
+            {jobs.length.toLocaleString()}
+          </p>
+          <p className="font-caption text-caption text-on-success-tint tabular-nums">
+            {jobStats.completedCount} completed · {activePlan?.max_file_size_mb ?? 5} MB max
+          </p>
+        </article>
+
+        <article className="bg-surface border border-outline rounded-md p-space-300 flex flex-col gap-space-75">
+          <div className="flex items-center justify-between gap-space-100">
+            <span className="font-caption text-caption text-text-secondary">Rows cleaned</span>
+            <span className="font-label text-label-sm text-text-muted">All datasets</span>
+          </div>
+          <p className="font-mono text-heading-card text-text-primary tabular-nums">
+            {jobStats.totalRows.toLocaleString()}
+          </p>
+          <p className="font-caption text-caption text-olive-light tabular-nums">
+            {jobStats.avgScore !== null
+              ? `Average ${jobStats.avgScore}/100 quality score`
+              : 'Inputs purge 24h · outputs 7 days'}
+          </p>
+        </article>
+      </section>
+
+      {/* Bento Row: Data Quality Overview + Quick Upload */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-space-200">
+        {/* Quality Chart Card (8 cols) */}
+        <article className="lg:col-span-8 bg-surface border border-outline rounded-md p-space-300 flex flex-col gap-space-300">
+          <div className="flex items-center justify-between gap-space-200">
+            <div>
+              <h2 className="font-title text-title-md text-text-primary">Data quality overview</h2>
+              <p className="font-caption text-caption text-text-secondary">
+                {jobStats.recentScored.length > 0
+                  ? `Measured quality scores across your last ${jobStats.recentScored.length} server runs`
+                  : 'Quality bar chart populates automatically as you run server cleaning jobs'}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-olive-light tabular-nums">
+              <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>
+                {jobStats.avgScore !== null ? `Avg ${jobStats.avgScore}%` : '1 cr = 1,000 rows'}
               </span>
-            )}
+            </span>
           </div>
+
           {jobStats.recentScored.length > 0 ? (
-            <div className="flex items-end gap-1.5 pt-1 h-7" aria-label="Recent job quality scores">
-              {jobStats.recentScored.map((j) => {
-                const h = Math.max(20, Math.min(100, Math.round(j.quality_score ?? 0)));
+            <div className="grid grid-cols-6 gap-space-200 items-end h-[180px] pt-space-200">
+              {jobStats.recentScored.map((j, idx) => {
+                const score = Math.max(0, Math.min(100, Math.round(j.quality_score ?? 0)));
+                const isLatest = idx === jobStats.recentScored.length - 1;
                 return (
                   <div
                     key={j.id}
-                    title={`${j.input_name || 'dataset'}: ${Math.round(j.quality_score ?? 0)}/100`}
-                    className="flex-1 rounded-t bg-gradient-to-t from-blue-600 to-cyan-400 opacity-85"
-                    style={{ height: `${h}%` }}
-                  />
+                    title={`${j.input_name || 'dataset'}: ${score}/100`}
+                    className="flex flex-col items-center gap-space-75 h-full justify-end"
+                  >
+                    <div className="w-full h-full flex items-end">
+                      <div
+                        className={`w-full rounded-t-sm transition-colors ${
+                          isLatest ? 'bg-primary' : 'bg-olive-dark/60 hover:bg-olive-dark'
+                        }`}
+                        style={{ height: `${Math.max(12, score)}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-caption text-text-muted truncate max-w-full">
+                      {score}
+                    </span>
+                  </div>
                 );
               })}
             </div>
           ) : (
-            <p className="text-xs text-slate-600">
-              Inputs purge after 24 hours; outputs expire after 7 days.
-            </p>
+            <div className="flex-1 min-h-[160px] rounded border border-dashed border-outline bg-background-secondary flex flex-col items-center justify-center gap-space-100 p-space-300 text-center">
+              <BarChart3 className="h-6 w-6 text-primary" aria-hidden="true" />
+              <p className="font-body text-body-sm text-text-secondary max-w-sm">
+                No server job quality metrics recorded yet. Run a dataset through the Server API mode to track quality lift over time.
+              </p>
+            </div>
           )}
-        </div>
+        </article>
+
+        {/* Quick Upload Card (4 cols) */}
+        <article className="lg:col-span-4 bg-surface border border-outline rounded-md p-space-300 flex flex-col justify-between gap-space-200">
+          <div>
+            <h2 className="font-title text-title-md text-text-primary">Quick upload</h2>
+            <p className="font-caption text-caption text-text-secondary mt-space-25">
+              Drop a CSV or Excel file to open it directly in the cleaner workspace.
+            </p>
+          </div>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingQuick(true);
+            }}
+            onDragLeave={() => setIsDraggingQuick(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDraggingQuick(false);
+              handleQuickFile(e.dataTransfer.files?.[0]);
+            }}
+            onClick={() => quickUploadInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                quickUploadInputRef.current?.click();
+              }
+            }}
+            className={`border-2 border-dashed rounded-md p-space-300 flex flex-col items-center justify-center text-center gap-space-100 transition-colors cursor-pointer ${
+              isDraggingQuick
+                ? 'border-primary bg-olive-dark/20'
+                : 'border-outline bg-surface-elevated hover:border-primary'
+            }`}
+          >
+            <input
+              ref={quickUploadInputRef}
+              type="file"
+              accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={(e) => {
+                handleQuickFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+              className="sr-only"
+              aria-label="Choose a CSV or XLSX file to open in the cleaner"
+            />
+            <Upload className="h-7 w-7 text-primary" aria-hidden="true" />
+            <span className="font-label text-label-md text-text-primary">
+              Drop CSV or XLSX here
+            </span>
+            <span className="font-caption text-caption text-text-muted">
+              Up to 5 MB browser-local · larger via API
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('/cleaner')}
+            className="glass-btn-secondary w-full min-h-[38px] rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
+          >
+            Open interactive cleaner
+          </button>
+        </article>
       </section>
 
       {/* API Usage & Remaining Rate Limit (/api/usage) */}
@@ -413,36 +520,37 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       {downloadError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/95 p-4 text-xs text-red-900"
+          className="flex items-start gap-space-100 rounded-md border border-error/40 bg-error-tint p-space-200 text-xs text-on-error-tint"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{downloadError}</span>
         </div>
       )}
 
-      {/* Processing & Download History */}
-      <section className="glass-surface rounded-3xl overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-slate-200/70 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+      {/* Recent Cleaning Jobs Table */}
+      <section className="bg-surface border border-outline rounded-md overflow-hidden">
+        <div className="px-space-300 py-space-200 border-b border-outline flex flex-col gap-space-100 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="font-display text-base font-semibold text-slate-950">
-              Processing &amp; Download History
-            </h2>
-            <p className="text-xs text-slate-600">
-              Server-side cleaning jobs tied to your authenticated account ({jobStats.totalRows.toLocaleString()} total rows processed).
+            <h2 className="font-title text-title-md text-text-primary">Recent cleaning jobs</h2>
+            <p className="font-caption text-caption text-text-secondary">
+              Server-side cleaning jobs tied to your account ({jobStats.totalRows.toLocaleString()} total rows processed).
             </p>
           </div>
 
           {jobs.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-space-100">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+                  aria-hidden="true"
+                />
                 <input
                   type="search"
                   value={jobSearch}
                   onChange={(e) => setJobSearch(e.target.value)}
                   placeholder="Filter filename..."
                   aria-label="Filter jobs by filename"
-                  className="glass-input rounded-xl py-1.5 pl-8 pr-3 text-xs w-44"
+                  className="glass-input rounded py-1.5 pl-8 pr-3 text-xs w-44"
                 />
               </div>
               <select
@@ -451,7 +559,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   setStatusFilter(e.target.value as 'all' | 'completed' | 'failed' | 'expired')
                 }
                 aria-label="Filter jobs by status"
-                className="glass-input rounded-xl px-2.5 py-1.5 text-xs"
+                className="glass-input rounded px-2.5 py-1.5 text-xs"
               >
                 <option value="all">All statuses</option>
                 <option value="completed">Completed</option>
@@ -463,110 +571,122 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
 
         {isDataLoading ? (
-          <div className="space-y-3 p-5">
-            <div className="h-10 animate-pulse rounded-xl bg-white/60" />
-            <div className="h-10 animate-pulse rounded-xl bg-white/60" />
-            <div className="h-10 animate-pulse rounded-xl bg-white/60" />
+          <div className="space-y-space-100 p-space-300">
+            <div className="h-10 animate-pulse rounded bg-surface-elevated" />
+            <div className="h-10 animate-pulse rounded bg-surface-elevated" />
+            <div className="h-10 animate-pulse rounded bg-surface-elevated" />
           </div>
         ) : jobs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 border border-slate-200/80 text-blue-700">
+          <div className="flex flex-col items-center justify-center gap-space-100 px-space-300 py-space-600 text-center">
+            <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-surface-elevated border border-outline text-primary">
               <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
             </div>
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-slate-900">No server cleaning jobs yet</p>
-              <p className="max-w-md text-xs text-slate-600">
-                Switch to the Server API path in the Workbench to run server-side FastAPI jobs with
-                7-day download retention, or continue using the private browser cleaner.
+            <div className="space-y-space-50">
+              <p className="font-title text-title-md text-text-primary">No server cleaning jobs yet</p>
+              <p className="max-w-md font-body text-body-sm text-text-secondary">
+                Switch to Server API mode in the Data Cleaner to run server-side FastAPI jobs with 7-day download retention, or clean locally in your browser.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('/cleaner')}
-              className="glass-btn-primary mt-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+              className="glass-btn-primary mt-space-100 inline-flex min-h-[38px] items-center gap-space-75 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
             >
-              <span>Open Cleaner Workbench</span>
+              <span>Open Data Cleaner</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <div className="p-2">
-            <div className="glass-table-wrap overflow-x-auto rounded-2xl">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50/90 text-slate-600">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Dataset</th>
-                    <th className="px-4 py-3 font-medium">Formats</th>
-                    <th className="px-4 py-3 font-medium text-right">Rows</th>
-                    <th className="px-4 py-3 font-medium text-right">Score</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Created</th>
-                    <th className="px-4 py-3 font-medium">Output Retention</th>
-                    <th className="px-4 py-3 font-medium text-right">Artifact</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredJobs.map((job) => {
-                    const outputExpired =
-                      job.status === 'expired' ||
-                      (job.output_expires_at ? new Date(job.output_expires_at) <= new Date() : false);
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-surface-elevated border-b border-outline">
+                <tr>
+                  <th className="px-space-300 py-space-100 font-label text-label-sm text-text-secondary">
+                    File
+                  </th>
+                  <th className="px-space-200 py-space-100 font-label text-label-sm text-text-secondary">
+                    Formats
+                  </th>
+                  <th className="px-space-200 py-space-100 font-label text-label-sm text-text-secondary text-right">
+                    Rows
+                  </th>
+                  <th className="px-space-200 py-space-100 font-label text-label-sm text-text-secondary text-right">
+                    Score
+                  </th>
+                  <th className="px-space-200 py-space-100 font-label text-label-sm text-text-secondary">
+                    Status
+                  </th>
+                  <th className="px-space-200 py-space-100 font-label text-label-sm text-text-secondary">
+                    Created
+                  </th>
+                  <th className="px-space-300 py-space-100 font-label text-label-sm text-text-secondary text-right">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline">
+                {filteredJobs.map((job) => {
+                  const outputExpired =
+                    job.status === 'expired' ||
+                    (job.output_expires_at ? new Date(job.output_expires_at) <= new Date() : false);
 
-                    return (
-                      <tr key={job.id} className="hover:bg-blue-50/35 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-900">
-                          {job.input_name || 'dataset'}
-                        </td>
-                        <td className="px-4 py-3 font-mono uppercase text-slate-600">
-                          {(job.input_format || 'csv').toUpperCase()} →{' '}
-                          {job.output_format.toUpperCase()}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
-                          {job.rows_processed.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-700">
-                          {job.quality_score !== null ? `${Math.round(job.quality_score)}/100` : '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusCell status={job.status} />
-                        </td>
-                        <td className="px-4 py-3 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                          {formatDateTime(job.created_at)}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                          {job.output_expires_at ? formatDateTime(job.output_expires_at) : '—'}
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {job.status === 'completed' && !outputExpired && apiBase ? (
-                            <button
-                              type="button"
-                              disabled={downloadingJobId === job.id}
-                              onClick={() => void handleFetchSignedDownload(job.id)}
-                              className="glass-btn-secondary inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50"
-                            >
-                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>
-                                {downloadingJobId === job.id ? 'Fetching...' : 'Signed Link'}
-                              </span>
-                            </button>
-                          ) : outputExpired ? (
-                            <span className="text-slate-400">Expired</span>
-                          ) : (
-                            <span className="text-slate-400">API offline</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {filteredJobs.length === 0 && (
-                    <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-xs text-slate-500">
-                        No jobs match the current filter.
+                  return (
+                    <tr key={job.id} className="hover:bg-surface-elevated/40 transition-colors">
+                      <td className="px-space-300 py-space-200 font-mono text-mono-sm text-text-primary">
+                        {job.input_name || 'dataset'}
+                      </td>
+                      <td className="px-space-200 py-space-200 font-mono text-mono-sm uppercase text-text-secondary">
+                        {(job.input_format || 'csv').toUpperCase()} →{' '}
+                        {job.output_format.toUpperCase()}
+                      </td>
+                      <td className="px-space-200 py-space-200 text-right font-mono text-mono-sm text-text-secondary tabular-nums">
+                        {job.rows_processed.toLocaleString()}
+                      </td>
+                      <td className="px-space-200 py-space-200 text-right font-mono text-mono-sm text-olive-light tabular-nums">
+                        {job.quality_score !== null ? `${Math.round(job.quality_score)}/100` : '—'}
+                      </td>
+                      <td className="px-space-200 py-space-200">
+                        <StatusCell status={job.status} />
+                      </td>
+                      <td className="px-space-200 py-space-200 font-mono text-mono-sm text-text-muted tabular-nums whitespace-nowrap">
+                        {formatDateTime(job.created_at)}
+                      </td>
+                      <td className="px-space-300 py-space-200 text-right whitespace-nowrap">
+                        {job.status === 'completed' && !outputExpired && apiBase ? (
+                          <button
+                            type="button"
+                            disabled={downloadingJobId === job.id}
+                            onClick={() => void handleFetchSignedDownload(job.id)}
+                            className="inline-flex items-center gap-1 rounded px-space-100 py-space-50 font-label text-label-sm text-primary hover:text-olive-light hover:bg-surface-elevated cursor-pointer disabled:opacity-50"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {downloadingJobId === job.id ? 'Fetching...' : 'Download'}
+                            </span>
+                          </button>
+                        ) : outputExpired ? (
+                          <span className="font-caption text-caption text-text-muted">Expired</span>
+                        ) : (
+                          <span className="font-caption text-caption text-text-muted">
+                            API offline
+                          </span>
+                        )}
                       </td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  );
+                })}
+                {filteredJobs.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="px-space-300 py-space-400 text-center font-body text-body-sm text-text-muted"
+                    >
+                      No jobs match the current filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

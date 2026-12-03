@@ -19,10 +19,10 @@ export const QualityScoreCard: React.FC<QualityScoreCardProps> = ({
 
   const scoreColor =
     breakdown.score >= 90
-      ? { text: 'text-emerald-700', stroke: '#059669', track: '#D1FAE5' }
+      ? { text: 'text-olive-light', stroke: '#A3A77A', track: '#313131' }
       : breakdown.score >= 70
-      ? { text: 'text-amber-700', stroke: '#D97706', track: '#FEF3C7' }
-      : { text: 'text-rose-700', stroke: '#E11D48', track: '#FFE4E6' };
+      ? { text: 'text-on-warning-tint', stroke: '#C48A3A', track: '#313131' }
+      : { text: 'text-on-error-tint', stroke: '#B85450', track: '#313131' };
 
   const hasPassMetrics =
     breakdown.passingCells !== undefined && breakdown.totalCells > 0;
@@ -68,19 +68,19 @@ export const QualityScoreCard: React.FC<QualityScoreCardProps> = ({
   ];
 
   return (
-    <div className="glass-surface rounded-2xl p-5">
-      <div className="flex items-center justify-between gap-4 border-b border-slate-200/70 pb-4">
+    <div className="bg-surface border border-outline rounded-md p-space-300">
+      <div className="flex items-center justify-between gap-space-200 border-b border-outline pb-space-200">
         <div className="min-w-0">
-          <h3 className="font-display text-sm font-semibold text-slate-950">{title}</h3>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <h3 className="font-title text-title-md text-text-primary">{title}</h3>
+          <p className="mt-0.5 font-caption text-caption text-text-secondary">
             {hasPassMetrics
               ? `Measured passing cells: ${breakdown.passingCells?.toLocaleString()} / ${breakdown.totalCells.toLocaleString()} (${passPct}%)`
               : 'Measured validation & deduplication score (0–100)'}
           </p>
           {delta !== null && delta !== 0 && (
             <p
-              className={`mt-1 font-mono text-xs font-semibold tabular-nums ${
-                delta > 0 ? 'text-emerald-700' : 'text-rose-700'
+              className={`mt-1 font-mono text-mono-sm font-semibold tabular-nums ${
+                delta > 0 ? 'text-olive-light' : 'text-on-error-tint'
               }`}
             >
               {delta > 0 ? `+${delta}` : delta} pts vs. input
@@ -120,16 +120,16 @@ export const QualityScoreCard: React.FC<QualityScoreCardProps> = ({
         </div>
       </div>
 
-      <dl className="mt-4 space-y-2.5 text-xs">
+      <dl className="mt-space-200 space-y-space-100 text-xs">
         {components.map((item) => (
-          <div key={item.label} className="flex items-center justify-between gap-4">
-            <dt className="text-slate-600">
-              <span className="font-medium text-slate-800">{item.label}</span>
-              <span className="text-slate-400"> · weight {item.weight}</span>
+          <div key={item.label} className="flex items-center justify-between gap-space-200">
+            <dt className="text-text-secondary">
+              <span className="font-medium text-text-primary">{item.label}</span>
+              <span className="text-text-muted"> · weight {item.weight}</span>
             </dt>
-            <dd className="flex items-center gap-3 font-mono tabular-nums text-slate-700">
-              <span className="text-slate-500">{item.countText}</span>
-              <span className="w-16 text-right font-semibold text-slate-900">
+            <dd className="flex items-center gap-space-100 font-mono tabular-nums text-text-secondary">
+              <span className="text-text-muted">{item.countText}</span>
+              <span className="w-16 text-right font-semibold text-text-primary">
                 -{item.penalty}
               </span>
             </dd>

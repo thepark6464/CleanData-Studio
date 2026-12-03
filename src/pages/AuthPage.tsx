@@ -181,26 +181,26 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
 
   if (!isConfigured) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
-        <div className="glass-surface-elevated rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-start gap-3">
-            <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+      <div className="mx-auto max-w-xl px-space-200 py-space-700 sm:px-space-300">
+        <div className="glass-surface-elevated rounded-md p-space-400 space-y-space-200">
+          <div className="flex items-start gap-space-100">
+            <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
             <div className="space-y-1.5">
-              <h1 className="heading-6 text-slate-950">
+              <h1 className="font-heading text-heading-card text-text-primary">
                 Supabase Authentication Setup Required
               </h1>
-              <p className="body-6 text-slate-600">
+              <p className="font-body text-body-sm text-text-secondary leading-relaxed">
                 Browser cleaning works immediately without an account. To enable user sign-in,
                 server job history, and saved cleaning preferences, configure{' '}
-                <code className="font-mono text-xs bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/80">
+                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-olive-light">
                   VITE_SUPABASE_URL
                 </code>{' '}
                 and{' '}
-                <code className="font-mono text-xs bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/80">
+                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-olive-light">
                   VITE_SUPABASE_ANON_KEY
                 </code>{' '}
                 in your environment and apply the SQL migrations in{' '}
-                <code className="font-mono text-xs bg-white/80 px-1.5 py-0.5 rounded border border-slate-200/80">
+                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-olive-light">
                   supabase/migrations/
                 </code>
                 .
@@ -208,11 +208,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-space-100 pt-2">
             <button
               type="button"
               onClick={() => onNavigate('/cleaner')}
-              className="glass-btn-primary button-sm inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 cursor-pointer"
+              className="glass-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
             >
               <span>Use Browser Local Cleaner</span>
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
@@ -223,40 +223,39 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
     );
   }
 
-  // Password recovery completion view after clicking Supabase reset link
   if (isPasswordRecovery) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12 sm:px-6 sm:py-16">
-        <div className="glass-surface-elevated space-y-6 rounded-3xl p-6 sm:p-8">
+      <div className="mx-auto max-w-md px-space-200 py-space-600 sm:px-space-300 sm:py-space-800">
+        <div className="glass-surface-elevated space-y-space-300 rounded-md p-space-300 sm:p-space-400">
           <div className="space-y-1">
-            <p className="caption-3 text-blue-700">Password recovery</p>
-            <h1 className="heading-5 text-slate-950">Set a new password</h1>
-            <p className="caption-5 text-slate-600">
+            <p className="font-label text-label-sm text-primary">Password recovery</p>
+            <h1 className="font-heading text-heading-card text-text-primary">Set a new password</h1>
+            <p className="font-caption text-caption text-text-secondary">
               Enter and confirm your new password for{' '}
-              <span className="font-mono text-slate-900">{user?.email || 'your account'}</span>.
+              <span className="font-mono text-olive-light">{user?.email || 'your account'}</span>.
             </p>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/90 p-3 text-xs text-red-900"
+              className="flex items-start gap-2 rounded border border-error/40 bg-error-tint p-space-100 text-xs text-on-error-tint"
             >
-              <WarningCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
+              <WarningCircle size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
           {notice && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-xs text-emerald-950">
-              <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+            <div className="flex items-start gap-2 rounded border border-success/40 bg-success-tint p-space-100 text-xs text-on-success-tint">
+              <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{notice}</span>
             </div>
           )}
 
-          <form onSubmit={(e) => void handlePasswordRecoverySubmit(e)} className="space-y-4">
+          <form onSubmit={(e) => void handlePasswordRecoverySubmit(e)} className="space-y-space-200">
             <div className="space-y-1.5">
-              <label htmlFor="recovery-password" className="block caption-4 text-slate-700">
+              <label htmlFor="recovery-password" className="block font-label text-label-sm text-text-secondary">
                 New password
               </label>
               <div className="relative">
@@ -269,13 +268,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 8 characters"
-                  className="glass-input w-full rounded-xl py-2.5 pl-3.5 pr-10 text-sm placeholder:text-slate-400"
+                  className="glass-input w-full rounded py-space-100 pl-space-200 pr-10 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword((prev) => !prev)}
                   aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-text-muted hover:text-text-primary cursor-pointer"
                 >
                   {showNewPassword ? <EyeSlash size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
@@ -283,7 +282,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="recovery-confirm-password" className="block caption-4 text-slate-700">
+              <label htmlFor="recovery-confirm-password" className="block font-label text-label-sm text-text-secondary">
                 Confirm new password
               </label>
               <input
@@ -295,14 +294,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 value={confirmNewPassword}
                 onChange={(e) => setConfirmNewPassword(e.target.value)}
                 placeholder="Re-enter your new password"
-                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                className="glass-input w-full rounded px-space-200 py-space-100 text-sm"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="glass-btn-primary button-sm inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 disabled:opacity-60 cursor-pointer"
+              className="glass-btn-primary inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded px-space-200 py-space-75 font-label text-label-lg disabled:opacity-60 cursor-pointer"
             >
               <Key size={16} weight="bold" aria-hidden="true" />
               <span>{submitting ? 'Updating password...' : 'Update Password'}</span>
@@ -315,27 +314,29 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
 
   if (!isLoading && user) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
-        <div className="glass-surface-elevated rounded-3xl p-6 sm:p-8 space-y-5">
-          <div className="flex items-start gap-3">
-            <CheckCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+      <div className="mx-auto max-w-xl px-space-200 py-space-700 sm:px-space-300">
+        <div className="glass-surface-elevated rounded-md p-space-400 space-y-space-300">
+          <div className="flex items-start gap-space-100">
+            <CheckCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
             <div className="space-y-1">
-              <p className="caption-3 text-emerald-800">Authentication Status: Signed In</p>
-              <h1 className="heading-6 text-slate-950">
+              <p className="font-label text-label-sm text-on-success-tint">
+                Authentication Status: Signed In
+              </p>
+              <h1 className="font-heading text-heading-card text-text-primary">
                 Signed in to CleanData Studio
               </h1>
-              <p className="body-6 text-slate-600">
-                Active session for <span className="font-mono text-slate-900">{user.email}</span>
+              <p className="font-body text-body-sm text-text-secondary">
+                Active session for <span className="font-mono text-olive-light">{user.email}</span>
                 {user.email_confirmed_at ? ' · Email verified' : ' · Verification pending'}.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-space-100">
             <button
               type="button"
               onClick={() => onNavigate('/dashboard')}
-              className="glass-btn-primary button-sm inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 cursor-pointer"
+              className="glass-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
             >
               <span>Go to Dashboard</span>
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
@@ -343,21 +344,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => onNavigate('/dashboard/settings')}
-              className="glass-btn-secondary button-sm inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 cursor-pointer"
+              className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-2 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
             >
               <span>Account Settings</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/cleaner')}
-              className="glass-btn-secondary button-sm inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 cursor-pointer"
+              className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-2 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
             >
               <span>Open Cleaner Workbench</span>
             </button>
             <button
               type="button"
               onClick={() => void signOut()}
-              className="button-sm inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50/90 px-3.5 py-2 text-red-800 hover:bg-red-100 cursor-pointer"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-error/40 bg-error-tint px-space-200 py-space-75 font-label text-label-md text-on-error-tint hover:opacity-90 cursor-pointer"
             >
               <SignOut size={15} weight="bold" aria-hidden="true" />
               <span>Sign Out</span>
@@ -369,18 +370,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 sm:px-6 sm:py-16">
-      <div className="glass-surface-elevated space-y-6 rounded-3xl p-6 sm:p-8">
+    <div className="mx-auto max-w-md px-space-200 py-space-600 sm:px-space-300 sm:py-space-800">
+      <div className="glass-surface-elevated space-y-space-300 rounded-md p-space-300 sm:p-space-400">
         <div className="space-y-1">
-          <p className="caption-3 text-blue-700">CleanData Account</p>
-          <h1 className="heading-5 text-slate-950">
+          <p className="font-label text-label-sm text-primary">CleanData Account</p>
+          <h1 className="font-heading text-heading-card text-text-primary">
             {mode === 'signin'
               ? 'Sign in to CleanData'
               : mode === 'signup'
               ? 'Create your account'
               : 'Reset your password'}
           </h1>
-          <p className="caption-5 text-slate-600">
+          <p className="font-caption text-caption text-text-secondary">
             Access server job history, saved cleaning defaults, and private download links.
           </p>
         </div>
@@ -388,7 +389,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
         <div
           role="tablist"
           aria-label="Authentication mode"
-          className="glass-segmented grid grid-cols-3 rounded-xl p-1 caption-4"
+          className="glass-segmented grid grid-cols-3 rounded p-1 font-label text-label-sm"
         >
           <button
             type="button"
@@ -399,10 +400,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               setError(null);
               setNotice(null);
             }}
-            className={`rounded-lg py-2 transition-all cursor-pointer ${
+            className={`rounded py-2 transition-colors cursor-pointer ${
               mode === 'signin'
-                ? 'bg-white text-slate-950 shadow-sm'
-                : 'text-slate-600 hover:text-slate-950'
+                ? 'bg-primary text-on-primary'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
           >
             Sign In
@@ -416,10 +417,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               setError(null);
               setNotice(null);
             }}
-            className={`rounded-lg py-2 transition-all cursor-pointer ${
+            className={`rounded py-2 transition-colors cursor-pointer ${
               mode === 'signup'
-                ? 'bg-white text-slate-950 shadow-sm'
-                : 'text-slate-600 hover:text-slate-950'
+                ? 'bg-primary text-on-primary'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
           >
             Sign Up
@@ -433,10 +434,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               setError(null);
               setNotice(null);
             }}
-            className={`rounded-lg py-2 transition-all cursor-pointer ${
+            className={`rounded py-2 transition-colors cursor-pointer ${
               mode === 'reset'
-                ? 'bg-white text-slate-950 shadow-sm'
-                : 'text-slate-600 hover:text-slate-950'
+                ? 'bg-primary text-on-primary'
+                : 'text-text-secondary hover:text-text-primary'
             }`}
           >
             Reset
@@ -446,10 +447,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
         {error && (
           <div
             role="alert"
-            className="space-y-2 rounded-xl border border-red-200 bg-red-50/90 p-3 text-xs text-red-900"
+            className="space-y-2 rounded border border-error/40 bg-error-tint p-space-100 text-xs text-on-error-tint"
           >
-            <div className="flex items-start gap-2.5">
-              <WarningCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
+            <div className="flex items-start gap-2">
+              <WarningCircle size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
             {verificationEmailPending && (
@@ -457,7 +458,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleResendVerification()}
-                className="font-semibold text-red-800 underline underline-offset-2 hover:text-red-950 cursor-pointer disabled:opacity-50"
+                className="font-semibold underline underline-offset-2 hover:opacity-80 cursor-pointer disabled:opacity-50"
               >
                 Resend verification email
               </button>
@@ -466,9 +467,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
         )}
 
         {notice && (
-          <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-xs text-emerald-950">
+          <div className="space-y-2 rounded border border-success/40 bg-success-tint p-space-100 text-xs text-on-success-tint">
             <div className="flex items-start gap-2">
-              <Envelope size={16} weight="fill" className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+              <Envelope size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{notice}</span>
             </div>
             {verificationEmailPending && (
@@ -476,7 +477,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleResendVerification()}
-                className="font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950 cursor-pointer disabled:opacity-50"
+                className="font-semibold underline underline-offset-2 hover:opacity-80 cursor-pointer disabled:opacity-50"
               >
                 Resend verification email
               </button>
@@ -484,10 +485,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-space-200">
           {mode === 'signup' && (
             <div className="space-y-1.5">
-              <label htmlFor="auth-fullname" className="block caption-4 text-slate-700">
+              <label htmlFor="auth-fullname" className="block font-label text-label-sm text-text-secondary">
                 Full name
               </label>
               <input
@@ -498,13 +499,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Aarav Sharma"
-                className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+                className="glass-input w-full rounded px-space-200 py-space-100 text-sm"
               />
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="auth-email" className="block caption-4 text-slate-700">
+            <label htmlFor="auth-email" className="block font-label text-label-sm text-text-secondary">
               Email address
             </label>
             <input
@@ -515,14 +516,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.in"
-              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm placeholder:text-slate-400"
+              className="glass-input w-full rounded px-space-200 py-space-100 text-sm"
             />
           </div>
 
           {mode !== 'reset' && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="auth-password" className="block caption-4 text-slate-700">
+                <label htmlFor="auth-password" className="block font-label text-label-sm text-text-secondary">
                   Password
                 </label>
                 {mode === 'signin' && (
@@ -533,7 +534,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                       setError(null);
                       setNotice(null);
                     }}
-                    className="caption-4 text-blue-700 hover:underline cursor-pointer"
+                    className="font-label text-label-sm text-primary hover:text-olive-light hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -549,13 +550,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 8 characters"
-                  className="glass-input w-full rounded-xl py-2.5 pl-3.5 pr-10 text-sm placeholder:text-slate-400"
+                  className="glass-input w-full rounded py-space-100 pl-space-200 pr-10 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-text-muted hover:text-text-primary cursor-pointer"
                 >
                   {showPassword ? <EyeSlash size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
@@ -565,7 +566,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
 
           {mode === 'signup' && (
             <div className="space-y-1.5">
-              <label htmlFor="auth-confirm-password" className="block caption-4 text-slate-700">
+              <label htmlFor="auth-confirm-password" className="block font-label text-label-sm text-text-secondary">
                 Confirm password
               </label>
               <div className="relative">
@@ -578,13 +579,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="glass-input w-full rounded-xl py-2.5 pl-3.5 pr-10 text-sm placeholder:text-slate-400"
+                  className="glass-input w-full rounded py-space-100 pl-space-200 pr-10 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-text-muted hover:text-text-primary cursor-pointer"
                 >
                   {showConfirmPassword ? <EyeSlash size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                 </button>
@@ -595,7 +596,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
           <button
             type="submit"
             disabled={submitting}
-            className="glass-btn-primary button-sm inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 disabled:opacity-60 cursor-pointer"
+            className="glass-btn-primary inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded px-space-200 py-space-75 font-label text-label-lg disabled:opacity-60 cursor-pointer"
           >
             <Key size={16} weight="bold" aria-hidden="true" />
             <span>
@@ -610,8 +611,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
           </button>
         </form>
 
-        <p className="flex items-start gap-2 border-t border-slate-200/70 pt-4 caption-5 text-slate-500">
-          <ShieldCheck size={16} weight="fill" className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
+        <p className="flex items-start gap-2 border-t border-outline pt-space-200 font-caption text-caption text-text-muted">
+          <ShieldCheck size={16} weight="fill" className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
           <span>
             Files up to 5 MB can always be cleaned locally in your browser without signing in.
           </span>

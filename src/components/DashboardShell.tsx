@@ -1,34 +1,51 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  ArrowRight,
+  BookOpen,
   CreditCard,
-  FileSpreadsheet,
-  KeyRound,
-  LayoutDashboard,
-  Settings,
-} from 'lucide-react';
+  GearSix,
+  Key,
+  List,
+  SignIn,
+  SquaresFour,
+  Table,
+  X,
+} from '@phosphor-icons/react';
 import { useAuth } from '../lib/auth/AuthContext';
 import { AppLink, type AppRoute } from '../lib/router';
 
 interface DashboardShellProps {
   currentRoute: AppRoute;
   onNavigate: (to: AppRoute) => void;
-  title: string;
+  title?: string;
   subtitle?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
+  fullBleed?: boolean;
+  hideHeader?: boolean;
 }
 
 const SIDEBAR_ITEMS: Array<{
   to: AppRoute;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>;
 }> = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/dashboard/billing', label: 'Billing & Credits', icon: CreditCard },
-  { to: '/dashboard/api-keys', label: 'API Keys', icon: KeyRound },
-  { to: '/dashboard/settings', label: 'Settings', icon: Settings },
+  { to: '/dashboard', label: 'Dashboard', icon: SquaresFour },
+  { to: '/cleaner', label: 'Data cleaner', icon: Table },
+  { to: '/dashboard/billing', label: 'Billing & credits', icon: CreditCard },
+  { to: '/dashboard/api-keys', label: 'API keys', icon: Key },
+  { to: '/dashboard/settings', label: 'Settings', icon: GearSix },
+  { to: '/developers', label: 'API documentation', icon: BookOpen },
 ];
+
+function getInitials(nameOrEmail: string | null | undefined): string {
+  if (!nameOrEmail) return 'CD';
+  const clean = nameOrEmail.trim();
+  const parts = clean.split(/[\s@._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
 
 export const DashboardShell: React.FC<DashboardShellProps> = ({
   currentRoute,
@@ -37,96 +54,246 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   subtitle,
   actions,
   children,
+  fullBleed = false,
+  hideHeader = false,
 }) => {
   const { activePlan, wallet, profile, user } = useAuth();
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
   const totalCredits =
     (wallet?.subscription_balance ?? 0) + (wallet?.purchased_balance ?? 0);
+  const displayName = profile?.full_name || user?.email || 'Local Workspace';
+  const displayPlan = user
+    ? `${activePlan?.name ?? 'Free'} · ${totalCredits.toLocaleString()} cr`
+    : 'Browser-local (≤5 MB)';
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Glass Sidebar Navigation */}
-        <aside
-          aria-label="Account sections"
-          className="lg:col-span-3 lg:sticky lg:top-24 space-y-4"
+    <div className="min-h-screen flex flex-col lg:flex-row bg-background text-text-primary overflow-x-clip">
+      {/* Persistent Left Sidebar (240px on Desktop) */}
+      <aside
+        aria-label="Application navigation"
+        className="hidden lg:flex w-[240px] shrink-0 bg-surface border-r border-outline p-space-200 flex-col justify-between sticky top-0 h-screen"
+      >
+        <div className="flex flex-col gap-space-300">
+          <AppLink
+            to="/"
+            onNavigate={onNavigate}
+            className="flex items-center gap-space-100 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <img
+              src="/logo-mark.png"
+              alt="CleanData Studio logo"
+              className="w-8 h-8 rounded object-cover"
+            />
+            <span className="font-title text-title-md text-text-primary truncate">
+              CleanData Studio
+            </span>
+          </AppLink>
+
+          <nav className="flex flex-col gap-space-50">
+            {SIDEBAR_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = currentRoute === item.to;
+              return (
+                <AppLink
+                  key={item.to}
+                  to={item.to}
+                  onNavigate={onNavigate}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-space-100 px-space-100 py-space-75 rounded font-label text-label-md transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    active
+                      ? 'bg-olive-dark/30 text-olive-light'
+                      : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
+                  }`}
+                >
+                  <Icon size={18} aria-hidden={true} />
+                  <span>{item.label}</span>
+                </AppLink>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="space-y-space-100">
+          {user ? (
+            <AppLink
+              to="/dashboard/settings"
+              onNavigate={onNavigate}
+              className="p-space-100 rounded-md bg-surface-elevated border border-outline flex items-center gap-space-100 hover:border-primary/40 transition-colors"
+            >
+              <div className="w-8 h-8 shrink-0 rounded-full bg-olive-dark flex items-center justify-center font-label text-label-sm text-text-primary">
+                {getInitials(profile?.full_name || user.email)}
+              </div>
+              <div className="min-w-0">
+                <p className="font-label text-label-md text-text-primary truncate">
+                  {displayName}
+                </p>
+                <p className="font-caption text-caption text-text-secondary truncate">
+                  {displayPlan}
+                </p>
+              </div>
+            </AppLink>
+          ) : (
+            <AppLink
+              to="/auth"
+              onNavigate={onNavigate}
+              className="p-space-100 rounded-md bg-surface-elevated border border-outline flex items-center justify-between gap-space-100 hover:border-primary/50 transition-colors"
+            >
+              <div className="min-w-0">
+                <p className="font-label text-label-sm text-text-primary truncate">
+                  Sign in / Account
+                </p>
+                <p className="font-caption text-caption text-text-muted truncate">
+                  {displayPlan}
+                </p>
+              </div>
+              <SignIn size={16} className="text-primary shrink-0" aria-hidden="true" />
+            </AppLink>
+          )}
+        </div>
+      </aside>
+
+      {/* Mobile Top Bar */}
+      <header className="lg:hidden sticky top-0 z-30 bg-surface/85 backdrop-blur-md border-b border-outline px-space-200 py-space-100 flex items-center justify-between">
+        <AppLink
+          to="/"
+          onNavigate={onNavigate}
+          className="flex items-center gap-space-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
-          <div className="glass-surface rounded-2xl p-3 sm:p-4 space-y-4">
-            <div className="hidden lg:block border-b border-slate-200/70 pb-3 px-1">
-              <p className="text-xs font-medium text-blue-700">Workspace Account</p>
-              <p className="mt-0.5 truncate text-sm font-semibold text-slate-950">
-                {profile?.full_name || user?.email || 'Account'}
-              </p>
-              <p className="truncate font-mono text-[11px] text-slate-500">
-                {activePlan?.name ?? 'Free'} · {totalCredits.toLocaleString()} credits
-              </p>
+          <img
+            src="/logo-mark.png"
+            alt="CleanData Studio logo"
+            className="w-8 h-8 rounded object-cover"
+          />
+          <span className="font-title text-title-md text-text-primary">
+            {title || 'CleanData Studio'}
+          </span>
+        </AppLink>
+        <button
+          type="button"
+          aria-expanded={mobileDrawerOpen}
+          aria-label={mobileDrawerOpen ? 'Close workspace menu' : 'Open workspace menu'}
+          onClick={() => setMobileDrawerOpen((prev) => !prev)}
+          className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-elevated border border-outline text-text-primary cursor-pointer"
+        >
+          {mobileDrawerOpen ? (
+            <X size={20} weight="bold" aria-hidden="true" />
+          ) : (
+            <List size={20} weight="bold" aria-hidden="true" />
+          )}
+        </button>
+      </header>
+
+      {/* Mobile Workspace Drawer */}
+      {mobileDrawerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Workspace navigation"
+          className="fixed inset-0 z-50 bg-background/95 backdrop-blur-lg flex flex-col justify-between p-space-300 lg:hidden"
+        >
+          <div className="flex items-center justify-between pb-space-200 border-b border-outline">
+            <div className="flex items-center gap-space-100">
+              <img
+                src="/logo-mark.png"
+                alt="CleanData Studio logo"
+                className="w-8 h-8 rounded object-cover"
+              />
+              <span className="font-title text-title-md text-text-primary">CleanData Studio</span>
             </div>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-label="Close workspace menu"
+              className="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-elevated border border-outline text-text-primary cursor-pointer"
+            >
+              <X size={20} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
 
-            <nav className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap lg:flex-col lg:gap-1">
-              {SIDEBAR_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = currentRoute === item.to;
-                return (
-                  <AppLink
-                    key={item.to}
-                    to={item.to}
-                    onNavigate={onNavigate}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                      active
-                        ? 'bg-gradient-to-r from-blue-600/12 via-blue-500/10 to-violet-500/10 text-blue-900 border border-blue-200/80 shadow-sm'
-                        : 'text-slate-600 hover:bg-white/75 hover:text-slate-950 border border-transparent'
-                    }`}
-                  >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${
-                        active ? 'text-blue-700' : 'text-slate-500'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span>{item.label}</span>
-                  </AppLink>
-                );
-              })}
-            </nav>
+          <nav className="flex flex-col gap-space-100 py-space-300 overflow-y-auto">
+            {SIDEBAR_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = currentRoute === item.to;
+              return (
+                <AppLink
+                  key={item.to}
+                  to={item.to}
+                  onNavigate={(to) => {
+                    setMobileDrawerOpen(false);
+                    onNavigate(to);
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-space-100 px-space-200 py-space-100 rounded-md border font-title text-title-md ${
+                    active
+                      ? 'border-primary/50 bg-olive-dark/25 text-olive-light'
+                      : 'border-outline bg-surface text-text-primary'
+                  }`}
+                >
+                  <Icon size={20} aria-hidden={true} />
+                  <span>{item.label}</span>
+                </AppLink>
+              );
+            })}
+          </nav>
 
-            <div className="hidden lg:block border-t border-slate-200/70 pt-3">
-              <AppLink
-                to="/cleaner"
-                onNavigate={onNavigate}
-                className="glass-btn-primary inline-flex min-h-[40px] w-full items-center justify-between rounded-xl px-3.5 py-2 text-xs font-semibold"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                  <span>Open Cleaner</span>
-                </span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </AppLink>
+          <div className="pt-space-200 border-t border-outline">
+            <div className="p-space-100 rounded-md bg-surface-elevated border border-outline flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="font-label text-label-md text-text-primary truncate">
+                  {displayName}
+                </p>
+                <p className="font-caption text-caption text-text-secondary truncate">
+                  {displayPlan}
+                </p>
+              </div>
+              {!user && (
+                <AppLink
+                  to="/auth"
+                  onNavigate={(to) => {
+                    setMobileDrawerOpen(false);
+                    onNavigate(to);
+                  }}
+                  className="glass-btn-primary px-space-100 py-space-75 rounded font-label text-label-sm"
+                >
+                  Sign in
+                </AppLink>
+              )}
             </div>
           </div>
-        </aside>
+        </div>
+      )}
 
-        {/* Main Content Viewport */}
-        <div className="lg:col-span-9 space-y-6">
-          <div className="glass-surface rounded-2xl p-5 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1 min-w-0">
-                <h1 className="font-display text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
-                  {title}
-                </h1>
+      {/* Main Content Viewport */}
+      <div className="flex-1 flex flex-col min-w-0 bg-background">
+        {!hideHeader && title && (
+          <div className="px-space-200 lg:px-space-400 pt-space-300 lg:pt-space-400">
+            <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-space-200 pb-space-300 border-b border-outline">
+              <div className="min-w-0">
+                <h1 className="font-heading text-heading-card text-text-primary">{title}</h1>
                 {subtitle && (
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  <p className="font-body text-body-sm text-text-secondary mt-space-25">
                     {subtitle}
                   </p>
                 )}
               </div>
               {actions && (
-                <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>
+                <div className="flex flex-wrap items-center gap-space-100 shrink-0">{actions}</div>
               )}
             </div>
           </div>
+        )}
 
+        <main
+          id="main-content"
+          className={
+            fullBleed
+              ? 'flex-1 flex flex-col min-w-0'
+              : 'flex-1 p-space-200 lg:p-space-400 max-w-[1280px] w-full mx-auto flex flex-col gap-space-300'
+          }
+        >
           {children}
-        </div>
+        </main>
       </div>
     </div>
   );

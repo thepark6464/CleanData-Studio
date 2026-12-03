@@ -90,26 +90,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
 
   if (!isConfigured) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <div className="glass-surface-elevated rounded-3xl p-6 sm:p-8 space-y-3">
-          <h1 className="font-display text-xl font-bold text-slate-950">
-            Account Settings Unavailable Without Supabase Auth
-          </h1>
-          <p className="text-sm text-slate-600">
-            Configure <code className="font-mono text-xs">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-xs">VITE_SUPABASE_ANON_KEY</code> to enable user
+      <DashboardShell currentRoute="/dashboard/settings" onNavigate={onNavigate} title="Settings">
+        <div className="bg-surface border border-outline rounded-md p-space-400 space-y-space-200 max-w-2xl">
+          <h2 className="font-title text-title-lg text-text-primary">
+            Account Settings unavailable without Supabase Auth
+          </h2>
+          <p className="font-body text-body-sm text-text-secondary">
+            Configure <code className="font-mono text-olive-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-olive-light">VITE_SUPABASE_ANON_KEY</code> to enable user
             accounts, saved cleaning defaults, and FastAPI authentication.
           </p>
         </div>
-      </div>
+      </DashboardShell>
     );
   }
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="h-40 animate-pulse rounded-3xl bg-white/70" />
-      </div>
+      <DashboardShell currentRoute="/dashboard/settings" onNavigate={onNavigate} title="Settings">
+        <div className="h-40 animate-pulse rounded-md bg-surface" />
+      </DashboardShell>
     );
   }
 
@@ -237,43 +237,43 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/95 p-4 text-xs text-red-900"
+          className="flex items-start gap-space-100 rounded-md border border-error/40 bg-error-tint p-space-200 text-xs text-on-error-tint"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Authentication & Session Status */}
-      <section className="glass-surface rounded-3xl p-6 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <section className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200">
+        <div className="flex flex-col gap-space-200 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-              <h2 className="font-display text-base font-semibold text-slate-950">
+              <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
+              <h2 className="font-title text-title-md text-text-primary">
                 Authentication Status
               </h2>
             </div>
-            <p className="text-xs text-slate-600">
-              Signed in as <span className="font-mono font-medium text-slate-900">{user.email}</span>
+            <p className="font-body text-body-sm text-text-secondary">
+              Signed in as <span className="font-mono font-medium text-olive-light">{user.email}</span>
               {user.email_confirmed_at ? ' · Email verified' : ' · Pending email verification'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-space-100">
             <button
               type="button"
               onClick={() => void handleVerifyBackendSession()}
               disabled={verifyingBackend}
-              className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
+              className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
             >
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{verifyingBackend ? 'Verifying...' : 'Verify FastAPI Session'}</span>
             </button>
             <button
               type="button"
               onClick={() => void signOut().then(() => onNavigate('/auth'))}
-              className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+              className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign Out</span>
@@ -284,10 +284,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
         {backendStatusMessage && (
           <div
             role="status"
-            className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+            className={`rounded border px-space-200 py-space-100 text-xs ${
               backendStatusOk
-                ? 'border-emerald-200 bg-emerald-50/90 text-emerald-900'
-                : 'border-red-200 bg-red-50/90 text-red-900'
+                ? 'border-success/40 bg-success-tint text-on-success-tint'
+                : 'border-error/40 bg-error-tint text-on-error-tint'
             }`}
           >
             {backendStatusMessage}
@@ -298,13 +298,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       {/* Profile Section */}
       <form
         onSubmit={(e) => void handleSaveProfile(e)}
-        className="glass-surface rounded-3xl p-6 space-y-4"
+        className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200"
       >
-        <h2 className="font-display text-base font-semibold text-slate-950">Profile</h2>
+        <h2 className="font-title text-title-md text-text-primary">Profile</h2>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="settings-name" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="settings-name" className="block font-label text-label-sm text-text-secondary">
               Full name
             </label>
             <input
@@ -312,11 +312,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+              className="glass-input w-full rounded px-space-200 py-space-100 text-sm"
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="settings-email" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="settings-email" className="block font-label text-label-sm text-text-secondary">
               Account email
             </label>
             <input
@@ -324,24 +324,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               type="text"
               readOnly
               value={user.email ?? ''}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 font-mono text-xs text-slate-600"
+              className="w-full rounded border border-outline bg-surface-elevated px-space-200 py-space-100 font-mono text-xs text-text-muted"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-space-200 pt-1">
           {profileNotice ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-xs text-on-success-tint">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{profileNotice}</span>
             </span>
           ) : (
-            <span className="font-mono text-[11px] text-slate-400">ID: {user.id}</span>
+            <span className="font-mono text-[11px] text-text-muted">ID: {user.id}</span>
           )}
           <button
             type="submit"
             disabled={savingProfile}
-            className="glass-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="glass-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
@@ -352,18 +352,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       {/* Change Password */}
       <form
         onSubmit={(e) => void handleUpdatePassword(e)}
-        className="glass-surface rounded-3xl p-6 space-y-4"
+        className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200"
       >
         <div>
-          <h2 className="font-display text-base font-semibold text-slate-950">Change Password</h2>
-          <p className="mt-0.5 text-xs text-slate-600">
+          <h2 className="font-title text-title-md text-text-primary">Change Password</h2>
+          <p className="mt-0.5 font-caption text-caption text-text-secondary">
             Update the password for your Supabase Auth account.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="settings-new-password" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="settings-new-password" className="block font-label text-label-sm text-text-secondary">
               New password
             </label>
             <div className="relative">
@@ -375,13 +375,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                 minLength={8}
                 autoComplete="new-password"
                 placeholder="At least 8 characters"
-                className="glass-input w-full rounded-xl py-2.5 pl-3.5 pr-9 text-sm"
+                className="glass-input w-full rounded py-space-100 pl-space-200 pr-9 text-sm"
               />
               <button
                 type="button"
                 onClick={() => setShowNewPassword((prev) => !prev)}
                 aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer"
               >
                 {showNewPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -395,7 +395,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           <div className="space-y-1.5">
             <label
               htmlFor="settings-confirm-password"
-              className="block text-xs font-medium text-slate-700"
+              className="block font-label text-label-sm text-text-secondary"
             >
               Confirm new password
             </label>
@@ -408,7 +408,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                 minLength={8}
                 autoComplete="new-password"
                 placeholder="Re-enter new password"
-                className="glass-input w-full rounded-xl py-2.5 pl-3.5 pr-9 text-sm"
+                className="glass-input w-full rounded py-space-100 pl-space-200 pr-9 text-sm"
               />
               <button
                 type="button"
@@ -416,7 +416,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                 aria-label={
                   showConfirmNewPassword ? 'Hide confirm password' : 'Show confirm password'
                 }
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer"
               >
                 {showConfirmNewPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -428,9 +428,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-space-200 pt-1">
           {passwordNotice ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-xs text-on-success-tint">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{passwordNotice}</span>
             </span>
@@ -440,9 +440,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           <button
             type="submit"
             disabled={savingPassword}
-            className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
+            className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
           >
-            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+            <KeyRound className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>{savingPassword ? 'Updating...' : 'Update Password'}</span>
           </button>
         </div>
@@ -451,21 +451,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       {/* Default Cleaning Preferences */}
       <form
         onSubmit={(e) => void handleSavePreferences(e)}
-        className="glass-surface rounded-3xl p-6 space-y-5"
+        className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200"
       >
         <div>
-          <h2 className="font-display text-base font-semibold text-slate-950">
+          <h2 className="font-title text-title-md text-text-primary">
             Default Cleaning Preferences
           </h2>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Automatically pre-filled whenever you open the CleanData Studio Workbench while signed
-            in.
+          <p className="mt-0.5 font-caption text-caption text-text-secondary">
+            Automatically pre-filled whenever you open the CleanData Studio Workbench while signed in.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <label htmlFor="pref-dayfirst" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="pref-dayfirst" className="block font-label text-label-sm text-text-secondary">
               Ambiguous Date Order
             </label>
             <select
@@ -474,7 +473,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               onChange={(e) =>
                 setPrefs((prev) => ({ ...prev, dayFirst: e.target.value === 'dayFirst' }))
               }
-              className="glass-input w-full rounded-xl px-3 py-2 text-xs"
+              className="glass-input w-full rounded px-space-100 py-space-75 text-xs"
             >
               <option value="dayFirst">DD/MM (Day-first — India/EU)</option>
               <option value="monthFirst">MM/DD (Month-first — US)</option>
@@ -482,7 +481,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="pref-dateformat" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="pref-dateformat" className="block font-label text-label-sm text-text-secondary">
               Target Date Format
             </label>
             <select
@@ -494,7 +493,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
                   dateFormat: e.target.value as UserPreferences['dateFormat'],
                 }))
               }
-              className="glass-input w-full rounded-xl px-3 py-2 font-mono text-xs"
+              className="glass-input w-full rounded px-space-100 py-space-75 font-mono text-xs"
             >
               <option value="YYYY-MM-DD">YYYY-MM-DD (ISO-8601)</option>
               <option value="DD/MM/YYYY">DD/MM/YYYY</option>
@@ -503,7 +502,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="pref-phoneregion" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="pref-phoneregion" className="block font-label text-label-sm text-text-secondary">
               Default Phone Region
             </label>
             <select
@@ -512,7 +511,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               onChange={(e) =>
                 setPrefs((prev) => ({ ...prev, phoneRegion: e.target.value as SupportedPhoneRegion }))
               }
-              className="glass-input w-full rounded-xl px-3 py-2 text-xs"
+              className="glass-input w-full rounded px-space-100 py-space-75 text-xs"
             >
               {PHONE_REGIONS.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -523,26 +522,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+        <label className="flex items-start gap-2.5 text-xs text-text-secondary cursor-pointer">
           <input
             type="checkbox"
             checked={prefs.formulaProtection}
             onChange={(e) =>
               setPrefs((prev) => ({ ...prev, formulaProtection: e.target.checked }))
             }
-            className="mt-0.5 rounded border-slate-300"
+            className="mt-0.5 rounded border-outline"
           />
           <span>
             Enable CSV formula-injection protection by default (prefix leading{' '}
-            <code className="font-mono">=</code>, <code className="font-mono">+</code>,{' '}
-            <code className="font-mono">-</code>, <code className="font-mono">@</code> with an
-            apostrophe).
+            <code className="font-mono text-olive-light">=</code>,{' '}
+            <code className="font-mono text-olive-light">+</code>,{' '}
+            <code className="font-mono text-olive-light">-</code>,{' '}
+            <code className="font-mono text-olive-light">@</code> with an apostrophe).
           </span>
         </label>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-space-200 pt-1">
           {prefsNotice ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 text-xs text-on-success-tint">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{prefsNotice}</span>
             </span>
@@ -552,7 +552,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           <button
             type="submit"
             disabled={savingPrefs}
-            className="glass-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="glass-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{savingPrefs ? 'Saving...' : 'Save Preferences'}</span>
@@ -563,13 +563,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
       {/* Account & Data Deletion Request */}
       <form
         onSubmit={(e) => void handleRequestDeletion(e)}
-        className="rounded-3xl border border-red-200/90 bg-white/80 backdrop-blur-md p-6 space-y-4 shadow-sm"
+        className="rounded-md border border-error/40 bg-surface p-space-300 space-y-space-200"
       >
         <div className="space-y-1">
-          <h2 className="font-display text-base font-semibold text-red-900">
+          <h2 className="font-title text-title-md text-on-error-tint">
             Request Account &amp; Data Deletion
           </h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="font-body text-body-sm text-text-secondary leading-relaxed">
             Uploaded inputs expire after 24 hours and cleaned outputs expire after 7 days.
             Submitting this request schedules full deletion of your profile, preferences, and job
             metadata.
@@ -577,7 +577,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
         </div>
 
         {profile?.deletion_requested_at && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-950">
+          <div className="rounded border border-warning/40 bg-warning-tint p-space-100 text-xs text-on-warning-tint">
             Deletion already requested on{' '}
             <span className="font-mono">
               {new Date(profile.deletion_requested_at).toLocaleString()}
@@ -587,14 +587,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
         )}
 
         {deleteNotice && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-xs text-emerald-950">
+          <div className="rounded border border-success/40 bg-success-tint p-space-100 text-xs text-on-success-tint">
             {deleteNotice}
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="delete-reason" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="delete-reason" className="block font-label text-label-sm text-text-secondary">
               Reason (optional)
             </label>
             <input
@@ -603,12 +603,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               value={deleteReason}
               onChange={(e) => setDeleteReason(e.target.value)}
               placeholder="Completed project"
-              className="glass-input w-full rounded-xl px-3.5 py-2 text-xs"
+              className="glass-input w-full rounded px-space-200 py-space-75 text-xs"
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="delete-confirm" className="block text-xs font-medium text-slate-700">
-              Type <span className="font-mono font-bold">DELETE</span> to confirm
+            <label htmlFor="delete-confirm" className="block font-label text-label-sm text-text-secondary">
+              Type <span className="font-mono font-bold text-text-primary">DELETE</span> to confirm
             </label>
             <input
               id="delete-confirm"
@@ -616,7 +616,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               value={deleteConfirmText}
               onChange={(e) => setDeleteConfirmText(e.target.value)}
               placeholder="DELETE"
-              className="glass-input w-full rounded-xl px-3.5 py-2 font-mono text-xs"
+              className="glass-input w-full rounded px-space-200 py-space-75 font-mono text-xs"
             />
           </div>
         </div>
@@ -624,7 +624,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
         <button
           type="submit"
           disabled={deleting}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-4 py-1.5 text-xs font-medium text-red-800 hover:bg-red-100 cursor-pointer disabled:opacity-50"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-error/50 bg-error-tint px-space-200 py-space-75 font-label text-label-md text-on-error-tint hover:opacity-90 cursor-pointer disabled:opacity-50"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{deleting ? 'Submitting...' : 'Request Account Deletion'}</span>

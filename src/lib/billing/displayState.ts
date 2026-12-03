@@ -31,22 +31,22 @@ export function getSubscriptionStatusBadge(
   planName: string,
 ): { label: string; tone: string } {
   if (planName === 'Free') {
-    return { label: 'Free Tier', tone: 'border-slate-200 bg-slate-100 text-slate-700' };
+    return { label: 'Free Tier', tone: 'border-outline bg-surface-elevated text-text-secondary' };
   }
   switch ((status || '').toLowerCase()) {
     case 'active':
       return {
         label: 'Subscription active',
-        tone: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+        tone: 'border-success/40 bg-success-tint text-on-success-tint',
       };
     case 'past_due':
-      return { label: 'Payment due', tone: 'border-amber-200 bg-amber-50 text-amber-900' };
+      return { label: 'Payment due', tone: 'border-warning/40 bg-warning-tint text-on-warning-tint' };
     case 'canceled':
-      return { label: 'Cancelled', tone: 'border-slate-300 bg-slate-100 text-slate-700' };
+      return { label: 'Cancelled', tone: 'border-outline bg-surface-elevated text-text-muted' };
     case 'expired':
-      return { label: 'Subscription expired', tone: 'border-red-200 bg-red-50 text-red-800' };
+      return { label: 'Subscription expired', tone: 'border-error/40 bg-error-tint text-on-error-tint' };
     default:
-      return { label: 'Pending', tone: 'border-amber-200 bg-amber-50 text-amber-900' };
+      return { label: 'Pending', tone: 'border-warning/40 bg-warning-tint text-on-warning-tint' };
   }
 }
 
@@ -78,7 +78,7 @@ export function resolveBillingDisplayState(params: {
       phase: 'loading',
       isSyncUnavailable: false,
       badgeLabel: 'Syncing...',
-      badgeTone: 'border-slate-200 bg-slate-100 text-slate-600',
+      badgeTone: 'border-outline bg-surface-elevated text-text-muted',
       planDisplayName: 'Loading...',
       subscriptionCreditsText: '—',
       purchasedCreditsText: '—',
@@ -97,7 +97,7 @@ export function resolveBillingDisplayState(params: {
       phase: 'error',
       isSyncUnavailable: true,
       badgeLabel: 'Sync unavailable',
-      badgeTone: 'border-amber-300 bg-amber-50 text-amber-900',
+      badgeTone: 'border-warning/40 bg-warning-tint text-on-warning-tint',
       planDisplayName: 'Temporarily unavailable',
       subscriptionCreditsText: '—',
       purchasedCreditsText: '—',

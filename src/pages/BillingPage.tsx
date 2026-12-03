@@ -238,8 +238,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
     [apiBase, session?.access_token, refreshAccountData],
   );
 
-  // Verify returning Dodo Payments redirect checkouts or recovered pending sessions server-side
-  // (never grant from URL query parameters alone).
   useEffect(() => {
     if (typeof window === 'undefined' || !session?.access_token || !user) return;
     const { target: urlTarget, hasReturnParams } = parseReturnTargetFromSearch(
@@ -292,7 +290,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
     void runServerVerification(target);
   }, [session?.access_token, user, runServerVerification]);
 
-  // Bounded automatic re-check (up to 2 times) while Dodo Payments settles asynchronous events
   useEffect(() => {
     if (
       verificationResult?.status !== 'pending' ||
@@ -452,27 +449,29 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
 
   if (!isConfigured) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <div className="glass-surface-elevated rounded-3xl p-6 sm:p-8 space-y-3">
-          <h1 className="font-display text-xl font-bold text-slate-950">
-            Billing Unavailable Without Supabase Auth
-          </h1>
-          <p className="text-sm text-slate-600">
-            Configure <code className="font-mono text-xs">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-xs">VITE_SUPABASE_ANON_KEY</code> to manage plans,
+      <DashboardShell currentRoute="/dashboard/billing" onNavigate={onNavigate} title="Credits & Billing">
+        <div className="bg-surface border border-outline rounded-md p-space-400 space-y-space-200 max-w-2xl">
+          <h2 className="font-title text-title-lg text-text-primary">
+            Billing unavailable without Supabase Auth
+          </h2>
+          <p className="font-body text-body-sm text-text-secondary">
+            Configure <code className="font-mono text-olive-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-olive-light">VITE_SUPABASE_ANON_KEY</code> to manage plans,
             credits, and Dodo Payments checkout sessions.
           </p>
         </div>
-      </div>
+      </DashboardShell>
     );
   }
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-6">
-        <div className="h-24 animate-pulse rounded-3xl bg-white/70" />
-        <div className="h-40 animate-pulse rounded-3xl bg-white/70" />
-      </div>
+      <DashboardShell currentRoute="/dashboard/billing" onNavigate={onNavigate} title="Credits & Billing">
+        <div className="space-y-space-200">
+          <div className="h-24 animate-pulse rounded-md bg-surface" />
+          <div className="h-40 animate-pulse rounded-md bg-surface" />
+        </div>
+      </DashboardShell>
     );
   }
 
@@ -511,7 +510,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           type="button"
           onClick={() => void refreshAccountData()}
           disabled={isDataLoading}
-          className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
+          className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isDataLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>Refresh Ledger</span>
@@ -521,15 +520,15 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       {displayState.isSyncUnavailable && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/95 p-4 text-xs text-amber-950"
+          className="flex items-start justify-between gap-space-200 rounded-md border border-warning/40 bg-warning-tint p-space-200 text-xs text-on-warning-tint"
         >
-          <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <div className="flex items-start gap-space-100">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="space-y-1">
               <p className="font-semibold">{displayState.errorTitle}</p>
-              <p className="text-amber-900">{displayState.errorMessage}</p>
+              <p>{displayState.errorMessage}</p>
               {(displayState.errorCode || displayState.errorRequestId) && (
-                <p className="font-mono text-[11px] text-amber-800">
+                <p className="font-mono text-[11px] opacity-90">
                   {displayState.errorCode ? `Code: ${displayState.errorCode}` : ''}
                   {displayState.errorCode && displayState.errorRequestId ? ' · ' : ''}
                   {displayState.errorRequestId ? `Request ID: ${displayState.errorRequestId}` : ''}
@@ -541,7 +540,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
             type="button"
             onClick={() => void refreshAccountData()}
             disabled={isDataLoading}
-            className="shrink-0 rounded-xl border border-amber-400 bg-white px-3 py-1.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100 cursor-pointer disabled:opacity-50"
+            className="shrink-0 rounded border border-warning/40 bg-surface px-space-100 py-1.5 text-[11px] font-medium text-text-primary hover:bg-surface-elevated cursor-pointer disabled:opacity-50"
           >
             {isDataLoading ? 'Retrying...' : 'Retry'}
           </button>
@@ -549,31 +548,31 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       )}
 
       {/* Split Credit Wallet Summary */}
-      <section aria-label="Wallet balances" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="glass-surface rounded-3xl p-5 space-y-2.5">
+      <section aria-label="Wallet balances" className="grid grid-cols-1 gap-space-200 md:grid-cols-3">
+        <div className="bg-surface border border-outline rounded-md p-space-300 space-y-space-100">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-slate-500">Active Subscription</p>
+            <p className="font-caption text-caption text-text-secondary">Active Subscription</p>
             <span className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${displayState.badgeTone}`}>
               {displayState.badgeLabel}
             </span>
           </div>
-          <p className="font-display text-2xl font-bold text-slate-950">
+          <p className="font-heading text-heading-card text-text-primary">
             {displayState.planDisplayName}
           </p>
           {displayState.phase === 'loaded' ? (
             <>
-              <p className="font-mono text-xs text-slate-600 tabular-nums">
+              <p className="font-mono text-xs text-text-secondary tabular-nums">
                 {formatInrFromPaise(currentPlanPrice)}/mo · {activePlan?.monthly_credits ?? 0} monthly credits
               </p>
               {currentPlanName !== 'Free' && activePlan?.current_period_end && (
-                <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                <p className="font-mono text-[11px] text-text-muted tabular-nums">
                   {activePlan.status === 'canceled' ? 'Ended / expires: ' : 'Next cycle: '}
                   {formatDate(activePlan.current_period_end)}
                 </p>
               )}
             </>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-text-muted">
               {displayState.phase === 'loading'
                 ? 'Synchronizing live subscription status...'
                 : 'Live subscription status could not be loaded. Click Retry above.'}
@@ -584,15 +583,15 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
             <button
               type="button"
               onClick={() => setShowCancelConfirm(true)}
-              className="mt-1 inline-flex items-center text-xs font-medium text-red-700 hover:text-red-800 cursor-pointer"
+              className="mt-1 inline-flex items-center text-xs font-medium text-on-error-tint hover:underline cursor-pointer"
             >
               Cancel monthly auto-renewal
             </button>
           )}
 
           {showCancelConfirm && (
-            <div className="mt-2 rounded-2xl border border-red-200 bg-red-50/90 p-3 space-y-2">
-              <p className="text-[11px] text-red-900">
+            <div className="mt-2 rounded border border-error/40 bg-error-tint p-space-100 space-y-2">
+              <p className="text-[11px] text-on-error-tint">
                 Cancel your Dodo Payments subscription for <strong>{currentPlanName}</strong>?
                 Future recurring charges will stop immediately.
               </p>
@@ -601,7 +600,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                   type="button"
                   disabled={cancelingSub}
                   onClick={() => void handleCancelSubscription()}
-                  className="rounded-xl bg-red-700 px-3 py-1.5 text-[11px] font-medium text-white hover:bg-red-800 cursor-pointer disabled:opacity-50"
+                  className="rounded bg-error px-3 py-1.5 text-[11px] font-medium text-on-error hover:opacity-90 cursor-pointer disabled:opacity-50"
                 >
                   {cancelingSub ? 'Cancelling...' : 'Confirm Cancel'}
                 </button>
@@ -609,7 +608,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                   type="button"
                   disabled={cancelingSub}
                   onClick={() => setShowCancelConfirm(false)}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="glass-btn-secondary rounded px-3 py-1.5 text-[11px] font-medium cursor-pointer"
                 >
                   Keep Plan
                 </button>
@@ -618,12 +617,12 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           )}
         </div>
 
-        <div className="glass-surface rounded-3xl p-5 space-y-2">
-          <p className="text-xs font-medium text-slate-500">Subscription Credits (Spent First)</p>
-          <p className="font-mono text-2xl font-bold text-slate-950 tabular-nums">
+        <div className="bg-surface border border-outline rounded-md p-space-300 space-y-space-75">
+          <p className="font-caption text-caption text-text-secondary">Subscription Credits (Spent First)</p>
+          <p className="font-mono text-heading-card text-text-primary tabular-nums">
             {displayState.subscriptionCreditsText}
           </p>
-          <p className="font-mono text-xs text-slate-600 tabular-nums">
+          <p className="font-mono text-xs text-text-muted tabular-nums">
             {displayState.phase === 'loaded'
               ? `Expires: ${wallet?.subscription_expires_at ? formatDate(wallet.subscription_expires_at) : 'Monthly cycle'}`
               : displayState.phase === 'loading'
@@ -632,12 +631,12 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           </p>
         </div>
 
-        <div className="glass-surface rounded-3xl p-5 space-y-2">
-          <p className="text-xs font-medium text-slate-500">Purchased Pack Credits</p>
-          <p className="font-mono text-2xl font-bold text-slate-950 tabular-nums">
+        <div className="bg-surface border border-outline rounded-md p-space-300 space-y-space-75">
+          <p className="font-caption text-caption text-text-secondary">Purchased Pack Credits</p>
+          <p className="font-mono text-heading-card text-olive-light tabular-nums">
             {displayState.purchasedCreditsText}
           </p>
-          <p className="font-mono text-xs text-slate-600 tabular-nums">
+          <p className="font-mono text-xs text-text-muted tabular-nums">
             {displayState.phase === 'loaded'
               ? `Valid ${PURCHASED_CREDIT_EXPIRY_MONTHS} months · ${wallet?.purchased_expires_at ? formatDate(wallet.purchased_expires_at) : 'No active packs'}`
               : displayState.phase === 'loading'
@@ -648,15 +647,15 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       </section>
 
       {verifyingCheckout && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-blue-200 bg-blue-50/95 p-4 text-xs text-blue-950">
-          <Loader2 className="h-4 w-4 animate-spin text-blue-700" aria-hidden="true" />
+        <div className="flex items-center gap-space-100 rounded-md border border-primary/40 bg-olive-dark/25 p-space-200 text-xs text-olive-light">
+          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
           <span>Verifying payment &amp; subscription status directly with Dodo Payments...</span>
         </div>
       )}
 
       {cancelNotice && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white/90 p-4 text-xs text-slate-800">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
+        <div className="flex items-start gap-space-100 rounded-md border border-outline bg-surface p-space-200 text-xs text-text-primary">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span>{cancelNotice}</span>
         </div>
       )}
@@ -664,31 +663,31 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       {checkoutError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/95 p-4 text-xs text-red-900"
+          className="flex items-start gap-space-100 rounded-md border border-error/40 bg-error-tint p-space-200 text-xs text-on-error-tint"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{checkoutError}</span>
         </div>
       )}
 
       {verificationResult && (
         <div
-          className={`rounded-2xl border p-4 text-xs space-y-1.5 ${
+          className={`rounded-md border p-space-200 text-xs space-y-1.5 ${
             verificationResult.status === 'paid' || verificationResult.status === 'active'
-              ? 'border-emerald-200 bg-emerald-50/95 text-emerald-950'
+              ? 'border-success/40 bg-success-tint text-on-success-tint'
               : verificationResult.status === 'pending'
-              ? 'border-amber-200 bg-amber-50/95 text-amber-950'
-              : 'border-red-200 bg-red-50/95 text-red-950'
+              ? 'border-warning/40 bg-warning-tint text-on-warning-tint'
+              : 'border-error/40 bg-error-tint text-on-error-tint'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-semibold">
               {verificationResult.status === 'paid' || verificationResult.status === 'active' ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               ) : verificationResult.status === 'pending' ? (
-                <Clock className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                <Clock className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <XCircle className="h-4 w-4 text-red-700" aria-hidden="true" />
+                <XCircle className="h-4 w-4" aria-hidden="true" />
               )}
               <span>
                 {verificationResult.status === 'paid'
@@ -710,7 +709,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                 type="button"
                 disabled={verifyingCheckout}
                 onClick={() => void runServerVerification(pendingCheckTarget)}
-                className="inline-flex items-center gap-1 rounded-xl border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-medium text-amber-950 hover:bg-amber-100 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded border border-warning/40 bg-surface px-2.5 py-1 text-[11px] font-medium text-text-primary hover:bg-surface-elevated cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`h-3 w-3 ${verifyingCheckout ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>Check Status Now</span>
@@ -722,15 +721,15 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       )}
 
       {/* Manual Dodo Payments Reconciliation */}
-      <section className="glass-surface rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-600">
+          <p className="font-body text-body-sm text-text-secondary">
             Completed a Dodo Payments checkout or subscription and don&apos;t see credits yet?
           </p>
           <button
             type="button"
             onClick={() => setShowManualVerify((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-800 cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary hover:text-olive-light cursor-pointer self-start sm:self-auto"
           >
             <SearchCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -744,7 +743,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
         {showManualVerify && (
           <form
             onSubmit={(e) => void handleManualVerifySubmit(e)}
-            className="flex flex-col gap-2 sm:flex-row sm:items-center"
+            className="flex flex-col gap-space-100 sm:flex-row sm:items-center"
           >
             <select
               aria-label="Purchase type"
@@ -752,7 +751,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
               onChange={(e) =>
                 setManualKind(e.target.value === 'credit_pack' ? 'credit_pack' : 'subscription')
               }
-              className="glass-input rounded-xl px-3 py-2 text-xs font-medium text-slate-800"
+              className="glass-input rounded px-space-100 py-space-75 text-xs font-medium"
             >
               <option value="subscription">Subscription</option>
               <option value="credit_pack">Credit Pack</option>
@@ -763,12 +762,12 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
               onChange={(e) => handleManualInputChange(e.target.value)}
               placeholder="Enter Payment ID (pay_...), Subscription ID (sub_...), Session (cks_...), or Ref (cd_...)"
               aria-label="Dodo Payment, Subscription, or Session ID to verify"
-              className="glass-input w-full sm:flex-1 rounded-xl px-3.5 py-2 font-mono text-xs placeholder:text-slate-400"
+              className="glass-input w-full sm:flex-1 rounded px-space-200 py-space-75 font-mono text-xs"
             />
             <button
               type="submit"
               disabled={verifyingCheckout}
-              className="glass-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="glass-btn-primary inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
             >
               {verifyingCheckout ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -782,17 +781,17 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Paid Subscriptions (Dodo Payments) */}
-      <section aria-labelledby="billing-plans-heading" className="space-y-4">
+      <section aria-labelledby="billing-plans-heading" className="space-y-space-200">
         <div>
-          <h2 id="billing-plans-heading" className="font-display text-lg font-semibold text-slate-950">
+          <h2 id="billing-plans-heading" className="font-title text-title-lg text-text-primary">
             Monthly Recurring Subscriptions
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="font-body text-body-sm text-text-secondary">
             Handled via Dodo Payments hosted checkout. Switching plans cancels your previous
             recurring subscription once the new subscription activates.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-space-200 md:grid-cols-3">
           {paidPlans.map((plan) => {
             const isLoaded = displayState.phase === 'loaded';
             const isCurrent = isLoaded && currentPlanName === plan.name && activePlan?.status === 'active';
@@ -802,21 +801,21 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
             return (
               <div
                 key={plan.id}
-                className={`flex flex-col justify-between rounded-3xl p-5 glass-card-hover ${
+                className={`flex flex-col justify-between rounded-md p-space-300 glass-card-hover ${
                   plan.highlighted ? 'glass-card-pro' : 'glass-surface'
                 }`}
               >
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="font-display text-base font-semibold text-slate-950">
+                    <h3 className="font-title text-title-md text-text-primary">
                       {plan.name}
                     </h3>
-                    <span className="font-mono text-lg font-bold tabular-nums text-slate-950">
+                    <span className="font-mono text-title-lg font-bold tabular-nums text-text-primary">
                       {formatInrFromPaise(plan.monthlyPricePaise)}/mo
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-600">{plan.audience}</p>
-                  <p className="mt-3 font-mono text-xs text-slate-700 tabular-nums">
+                  <p className="mt-1 font-caption text-caption text-text-secondary">{plan.audience}</p>
+                  <p className="mt-space-200 font-mono text-xs text-olive-light tabular-nums">
                     {plan.monthlyCredits?.toLocaleString()} credits/mo · {plan.maxFileSizeMb} MB max ·{' '}
                     {plan.apiAccess ? `${plan.apiRateLimitPerMin} API req/min` : 'Studio only'}
                   </p>
@@ -826,9 +825,9 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                   type="button"
                   disabled={busy || isCurrent || verifyingCheckout}
                   onClick={() => void handleCheckout('subscription', plan.name)}
-                  className={`mt-5 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50 ${
+                  className={`mt-space-300 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50 ${
                     isCurrent
-                      ? 'border border-slate-200 bg-slate-100/80 text-slate-600 cursor-default'
+                      ? 'border border-outline bg-surface-elevated text-text-muted cursor-default'
                       : 'glass-btn-primary'
                   }`}
                 >
@@ -851,34 +850,34 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
         </div>
       </section>
 
-      {/* One-Time Credit Packs (Dodo Payments) */}
-      <section aria-labelledby="billing-packs-heading" className="space-y-4">
+      {/* One-Time Credit Packs */}
+      <section aria-labelledby="billing-packs-heading" className="space-y-space-200">
         <div className="flex flex-col gap-1">
-          <h2 id="billing-packs-heading" className="font-display text-lg font-semibold text-slate-950">
+          <h2 id="billing-packs-heading" className="font-title text-title-lg text-text-primary">
             Buy One-Time Credit Packs
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="font-body text-body-sm text-text-secondary">
             Processed via Dodo Payments hosted checkout. Credits remain valid for{' '}
             {PURCHASED_CREDIT_EXPIRY_MONTHS} months and failed server jobs are refunded automatically.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2 lg:grid-cols-4">
           {CREDIT_PACKS.map((pack) => {
             const busy = checkoutBusyItem === `credit_pack:${pack.name}`;
             return (
               <div
                 key={pack.id}
-                className="glass-surface glass-card-hover flex flex-col justify-between rounded-3xl p-5"
+                className="glass-surface glass-card-hover flex flex-col justify-between rounded-md p-space-300"
               >
                 <div>
-                  <h3 className="font-display text-base font-semibold text-slate-950">
+                  <h3 className="font-title text-title-md text-text-primary">
                     {pack.name}
                   </h3>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 font-caption text-caption text-text-muted">
                     Up to {pack.maxRowsEquivalent.toLocaleString()} rows
                   </p>
-                  <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-slate-950">
+                  <p className="mt-space-200 font-mono text-2xl font-bold tabular-nums text-text-primary">
                     {formatInrFromPaise(pack.pricePaise)}
                   </p>
                 </div>
@@ -887,9 +886,9 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                   type="button"
                   disabled={busy || verifyingCheckout}
                   onClick={() => void handleCheckout('credit_pack', pack.name)}
-                  className="glass-btn-secondary mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="glass-btn-secondary mt-space-200 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer disabled:opacity-50"
                 >
-                  <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                  <CreditCard className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>{busy ? 'Redirecting to Dodo Payments...' : `Buy ${pack.credits} Credits`}</span>
                 </button>
               </div>
@@ -899,152 +898,148 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Credit Ledger */}
-      <section className="glass-surface rounded-3xl overflow-hidden">
-        <div className="border-b border-slate-200/70 px-5 py-4">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+      <section className="bg-surface border border-outline rounded-md overflow-hidden">
+        <div className="border-b border-outline px-space-300 py-space-200">
+          <h2 className="font-title text-title-md text-text-primary">
             Credit Ledger
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="font-caption text-caption text-text-secondary">
             Immutable audit log of credit grants, reservations, commits, automatic failure refunds,
             and expirations.
           </p>
         </div>
 
         {transactions.length === 0 ? (
-          <p className="px-5 py-8 text-center text-xs text-slate-500">
+          <p className="px-space-300 py-space-400 text-center text-xs text-text-muted">
             {displayState.ledgerEmptyMessage ?? 'No credit ledger transactions recorded yet.'}
           </p>
         ) : (
-          <div className="p-2">
-            <div className="glass-table-wrap overflow-x-auto rounded-2xl">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50/90 text-slate-600">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Type</th>
-                    <th className="px-4 py-3 font-medium">Source</th>
-                    <th className="px-4 py-3 font-medium text-right">Credits</th>
-                    <th className="px-4 py-3 font-medium">Reference</th>
-                    <th className="px-4 py-3 font-medium">Created</th>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-outline bg-surface-elevated text-text-secondary">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Type</th>
+                  <th className="px-4 py-3 font-medium">Source</th>
+                  <th className="px-4 py-3 font-medium text-right">Credits</th>
+                  <th className="px-4 py-3 font-medium">Reference</th>
+                  <th className="px-4 py-3 font-medium">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {transactions.map((tx) => (
+                  <tr key={tx.id} className="hover:bg-surface-elevated/40 transition-colors">
+                    <td className="px-4 py-3 font-mono text-text-primary">{tx.transaction_type}</td>
+                    <td className="px-4 py-3 capitalize text-text-secondary">{tx.credit_source}</td>
+                    <td
+                      className={`px-4 py-3 text-right font-mono font-semibold tabular-nums ${
+                        tx.amount > 0
+                          ? 'text-on-success-tint'
+                          : tx.amount < 0
+                          ? 'text-text-primary'
+                          : 'text-text-muted'
+                      }`}
+                    >
+                      {tx.amount > 0 ? `+${tx.amount}` : tx.amount}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-text-muted">
+                      {tx.reference_id || '—'}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-text-secondary tabular-nums whitespace-nowrap">
+                      {formatDate(tx.created_at)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {transactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-blue-50/35 transition-colors">
-                      <td className="px-4 py-3 font-mono text-slate-900">{tx.transaction_type}</td>
-                      <td className="px-4 py-3 capitalize text-slate-700">{tx.credit_source}</td>
-                      <td
-                        className={`px-4 py-3 text-right font-mono font-semibold tabular-nums ${
-                          tx.amount > 0
-                            ? 'text-emerald-700'
-                            : tx.amount < 0
-                            ? 'text-slate-900'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        {tx.amount > 0 ? `+${tx.amount}` : tx.amount}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-slate-500">
-                        {tx.reference_id || '—'}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                        {formatDate(tx.created_at)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
 
       {/* Payment Records */}
-      <section className="glass-surface rounded-3xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-4">
+      <section className="bg-surface border border-outline rounded-md overflow-hidden">
+        <div className="flex items-center justify-between border-b border-outline px-space-300 py-space-200">
           <div>
-            <h2 className="font-display text-base font-semibold text-slate-950">Payment History</h2>
-            <p className="text-xs text-slate-600">
+            <h2 className="font-title text-title-md text-text-primary">Payment History</h2>
+            <p className="font-caption text-caption text-text-secondary">
               All amounts are stored in INR paise and verified strictly via Dodo Payments server APIs
               and Standard Webhooks signatures.
             </p>
           </div>
-          <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+          <ShieldCheck className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
         </div>
 
         {payments.length === 0 ? (
-          <p className="px-5 py-8 text-center text-xs text-slate-500">
+          <p className="px-space-300 py-space-400 text-center text-xs text-text-muted">
             {displayState.paymentsEmptyMessage ?? 'No Dodo Payments transactions recorded yet.'}
           </p>
         ) : (
-          <div className="p-2">
-            <div className="glass-table-wrap overflow-x-auto rounded-2xl">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50/90 text-slate-600">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Item / Type</th>
-                    <th className="px-4 py-3 font-medium">Reference</th>
-                    <th className="px-4 py-3 font-medium">Provider</th>
-                    <th className="px-4 py-3 font-medium text-right">Amount</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Date</th>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-outline bg-surface-elevated text-text-secondary">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Item / Type</th>
+                  <th className="px-4 py-3 font-medium">Reference</th>
+                  <th className="px-4 py-3 font-medium">Provider</th>
+                  <th className="px-4 py-3 font-medium text-right">Amount</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant">
+                {payments.map((p) => (
+                  <tr key={p.id} className="hover:bg-surface-elevated/40 transition-colors">
+                    <td className="px-4 py-3 text-text-primary">
+                      <span className="font-medium">
+                        {p.item_name || (p.kind === 'subscription' ? 'Subscription' : 'Credit Pack')}
+                      </span>
+                      <span className="ml-1.5 font-mono text-[11px] text-text-muted">
+                        ({p.kind || 'payment'})
+                      </span>
+                    </td>
+                    <td
+                      className="px-4 py-3 font-mono text-[11px] text-text-secondary"
+                      title={p.provider_payment_id || undefined}
+                    >
+                      {maskRefId(p.provider_payment_id)}
+                    </td>
+                    <td className="px-4 py-3 capitalize text-text-secondary">{p.provider || 'dodo'}</td>
+                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-text-primary">
+                      {formatInrFromPaise(p.amount)}
+                    </td>
+                    <td
+                      className={`px-4 py-3 font-medium capitalize ${
+                        p.status === 'paid'
+                          ? 'text-on-success-tint'
+                          : p.status === 'failed'
+                          ? 'text-on-error-tint'
+                          : p.status === 'refunded'
+                          ? 'text-text-muted'
+                          : 'text-on-warning-tint'
+                      }`}
+                    >
+                      {p.status}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-text-secondary tabular-nums whitespace-nowrap">
+                      {formatDate(p.created_at)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {payments.map((p) => (
-                    <tr key={p.id} className="hover:bg-blue-50/35 transition-colors">
-                      <td className="px-4 py-3 text-slate-900">
-                        <span className="font-medium">
-                          {p.item_name || (p.kind === 'subscription' ? 'Subscription' : 'Credit Pack')}
-                        </span>
-                        <span className="ml-1.5 font-mono text-[11px] text-slate-500">
-                          ({p.kind || 'payment'})
-                        </span>
-                      </td>
-                      <td
-                        className="px-4 py-3 font-mono text-[11px] text-slate-600"
-                        title={p.provider_payment_id || undefined}
-                      >
-                        {maskRefId(p.provider_payment_id)}
-                      </td>
-                      <td className="px-4 py-3 capitalize text-slate-700">{p.provider || 'dodo'}</td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
-                        {formatInrFromPaise(p.amount)}
-                      </td>
-                      <td
-                        className={`px-4 py-3 font-medium capitalize ${
-                          p.status === 'paid'
-                            ? 'text-emerald-700'
-                            : p.status === 'failed'
-                            ? 'text-red-700'
-                            : p.status === 'refunded'
-                            ? 'text-slate-600'
-                            : 'text-amber-700'
-                        }`}
-                      >
-                        {p.status}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                        {formatDate(p.created_at)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
 
-      <section className="glass-surface-subtle rounded-3xl px-5 py-4 text-xs text-slate-600 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <section className="glass-surface-subtle rounded-md px-space-300 py-space-200 text-xs text-text-secondary flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p>Billing &amp; Support ({MERCHANT_INFO.legalName})</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-blue-700 hover:underline">
+          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
             Refund &amp; Cancellation Policy
           </AppLink>
-          <AppLink to="/terms" onNavigate={onNavigate} className="text-blue-700 hover:underline">
+          <AppLink to="/terms" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
             Terms &amp; Conditions
           </AppLink>
-          <AppLink to="/contact" onNavigate={onNavigate} className="text-blue-700 hover:underline">
+          <AppLink to="/contact" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
             Contact Us
           </AppLink>
         </div>

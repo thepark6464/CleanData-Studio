@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Footer } from './components/Footer';
 import { TopBar } from './components/TopBar';
 import { AuroraBackdrop } from './components/motion/AuroraBackdrop';
@@ -23,6 +23,7 @@ function AppShell() {
   const { route, navigate } = useAppRouter();
   const { user, signOut } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [pendingQuickFile, setPendingQuickFile] = useState<File | null>(null);
 
   useEffect(() => {
     syncRouteSeoMetadata(route);
@@ -50,46 +51,70 @@ function AppShell() {
     }
   };
 
-  return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip text-slate-900">
-      <AuroraBackdrop />
+  const isAppShellRoute = route === '/cleaner' || route.startsWith('/dashboard');
 
+  return (
+    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-background text-text-primary">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-slate-950 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-primary"
       >
         Skip to content
       </a>
 
-      <TopBar
-        currentRoute={route}
-        onNavigate={navigate}
-        onPrimaryAction={handlePrimaryTopBarAction}
-        hasDataset={false}
-        isSignedIn={Boolean(user)}
-        userEmail={user?.email ?? null}
-        onSignOut={handleSignOut}
-      />
+      {isAppShellRoute ? (
+        <>
+          {route === '/cleaner' && (
+            <CleanerPage
+              fileInputRef={fileInputRef}
+              onNavigate={navigate}
+              initialFile={pendingQuickFile}
+              onConsumeInitialFile={() => setPendingQuickFile(null)}
+            />
+          )}
+          {route === '/dashboard' && (
+            <DashboardPage
+              onNavigate={navigate}
+              onQuickUploadFile={(file) => {
+                setPendingQuickFile(file);
+                navigate('/cleaner');
+              }}
+            />
+          )}
+          {route === '/dashboard/billing' && <BillingPage onNavigate={navigate} />}
+          {route === '/dashboard/api-keys' && <ApiKeysPage onNavigate={navigate} />}
+          {route === '/dashboard/settings' && <SettingsPage onNavigate={navigate} />}
+        </>
+      ) : (
+        <>
+          <AuroraBackdrop />
 
-      <main id="main-content" className="flex-1">
-        {route === '/' && <LandingPage onNavigate={navigate} />}
-        {route === '/cleaner' && <CleanerPage fileInputRef={fileInputRef} />}
-        {route === '/pricing' && <PricingPage onNavigate={navigate} />}
-        {route === '/developers' && <DevelopersPage onNavigate={navigate} />}
-        {route === '/about' && <AboutPage onNavigate={navigate} />}
-        {route === '/contact' && <ContactPage onNavigate={navigate} />}
-        {route === '/privacy' && <PrivacyPage onNavigate={navigate} />}
-        {route === '/terms' && <TermsPage onNavigate={navigate} />}
-        {route === '/refund-policy' && <RefundPolicyPage onNavigate={navigate} />}
-        {route === '/auth' && <AuthPage onNavigate={navigate} />}
-        {route === '/dashboard' && <DashboardPage onNavigate={navigate} />}
-        {route === '/dashboard/billing' && <BillingPage onNavigate={navigate} />}
-        {route === '/dashboard/api-keys' && <ApiKeysPage onNavigate={navigate} />}
-        {route === '/dashboard/settings' && <SettingsPage onNavigate={navigate} />}
-        {route === '/404' && <NotFoundPage onNavigate={navigate} />}
-      </main>
+          <TopBar
+            currentRoute={route}
+            onNavigate={navigate}
+            onPrimaryAction={handlePrimaryTopBarAction}
+            hasDataset={false}
+            isSignedIn={Boolean(user)}
+            userEmail={user?.email ?? null}
+            onSignOut={handleSignOut}
+          />
 
-      <Footer onNavigate={navigate} />
+          <main id="main-content" className="flex-1">
+            {route === '/' && <LandingPage onNavigate={navigate} />}
+            {route === '/pricing' && <PricingPage onNavigate={navigate} />}
+            {route === '/developers' && <DevelopersPage onNavigate={navigate} />}
+            {route === '/about' && <AboutPage onNavigate={navigate} />}
+            {route === '/contact' && <ContactPage onNavigate={navigate} />}
+            {route === '/privacy' && <PrivacyPage onNavigate={navigate} />}
+            {route === '/terms' && <TermsPage onNavigate={navigate} />}
+            {route === '/refund-policy' && <RefundPolicyPage onNavigate={navigate} />}
+            {route === '/auth' && <AuthPage onNavigate={navigate} />}
+            {route === '/404' && <NotFoundPage onNavigate={navigate} />}
+          </main>
+
+          <Footer onNavigate={navigate} />
+        </>
+      )}
     </div>
   );
 }

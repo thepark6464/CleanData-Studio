@@ -7,18 +7,18 @@ interface LegalPageProps {
 }
 
 const PolicyMetaHeader: React.FC<{ eyebrow: string; title: string }> = ({ eyebrow, title }) => (
-  <header className="space-y-2">
-    <p className="text-xs font-semibold text-blue-700">{eyebrow}</p>
-    <h1 className="font-display text-3xl font-bold tracking-tight hero-heading-gradient sm:text-4xl [text-wrap:balance]">
+  <header className="space-y-space-75">
+    <p className="font-label text-label-sm text-primary">{eyebrow}</p>
+    <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
       {title}
     </h1>
-    <p className="text-xs text-slate-600">
+    <p className="font-caption text-caption text-text-secondary">
       Effective / Last Updated:{' '}
-      <span className="font-mono text-slate-800">{MERCHANT_INFO.policyLastUpdated}</span> ·
-      Operated by <strong className="font-semibold text-slate-900">{MERCHANT_INFO.legalName}</strong>{' '}
+      <span className="font-mono text-olive-light">{MERCHANT_INFO.policyLastUpdated}</span> ·
+      Operated by <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>{' '}
       (<a
         href={MERCHANT_INFO.websiteUrl}
-        className="font-mono text-blue-700 hover:underline"
+        className="font-mono text-primary hover:text-olive-light hover:underline"
       >
         {MERCHANT_INFO.websiteHost}
       </a>
@@ -28,18 +28,18 @@ const PolicyMetaHeader: React.FC<{ eyebrow: string; title: string }> = ({ eyebro
 );
 
 const PolicyContactBlock: React.FC<{ onNavigate?: (to: AppRoute) => void }> = ({ onNavigate }) => (
-  <section className="space-y-2 border-t border-slate-200/70 pt-5">
-    <h2 className="font-display text-base font-semibold text-slate-950">
+  <section className="space-y-space-100 border-t border-outline pt-space-300">
+    <h2 className="font-title text-title-md text-text-primary">
       Operator &amp; Website Details
     </h2>
     <p>
       {MERCHANT_INFO.brandName} is operated by{' '}
-      <strong className="font-semibold text-slate-900">{MERCHANT_INFO.legalName}</strong>.
+      <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>.
     </p>
     <ul className="list-disc pl-5 space-y-1">
       <li>
         Website:{' '}
-        <a href={MERCHANT_INFO.websiteUrl} className="font-mono text-xs text-blue-700 hover:underline">
+        <a href={MERCHANT_INFO.websiteUrl} className="font-mono text-xs text-primary hover:text-olive-light hover:underline">
           {MERCHANT_INFO.websiteUrl}
         </a>
         {onNavigate && (
@@ -48,7 +48,7 @@ const PolicyContactBlock: React.FC<{ onNavigate?: (to: AppRoute) => void }> = ({
             <AppLink
               to="/contact"
               onNavigate={onNavigate}
-              className="font-medium text-blue-700 hover:underline"
+              className="font-medium text-primary hover:text-olive-light hover:underline"
             >
               View Contact Us page
             </AppLink>
@@ -61,69 +61,69 @@ const PolicyContactBlock: React.FC<{ onNavigate?: (to: AppRoute) => void }> = ({
 
 export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-3xl space-y-space-400 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
       <PolicyMetaHeader eyebrow="Privacy & Data Handling" title="Privacy Policy" />
 
-      <div className="glass-surface-elevated space-y-6 rounded-3xl p-6 sm:p-8 text-sm leading-relaxed text-slate-700">
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+      <div className="bg-surface border border-outline space-y-space-300 rounded-md p-space-300 sm:p-space-400 text-sm leading-relaxed text-text-secondary">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             1. Scope &amp; Operator
           </h2>
           <p>
             This Privacy Policy explains how {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}),
-            operated by <strong className="font-semibold text-slate-900">{MERCHANT_INFO.legalName}</strong>,
+            operated by <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>,
             handles account, billing, and dataset information when you use the browser workbench,
             dashboard, or REST API.
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             2. Browser-Only vs. Server Processing Paths
           </h2>
           <p>
-            <strong>Browser-Local Cleaning (Up to 5 MB):</strong> Files processed in browser-local
+            <strong className="text-text-primary">Browser-Local Cleaning (Up to 5 MB):</strong> Files processed in browser-local
             mode execute entirely inside your local browser memory. Spreadsheet bytes, cell values,
             and generated exports are not transmitted to our servers and are never logged.
           </p>
           <p>
-            <strong>Server API Processing:</strong> When you submit files through the server
+            <strong className="text-text-primary">Server API Processing:</strong> When you submit files through the server
             cleaning path or REST API, uploaded datasets are temporarily stored under random UUID
             identifiers and made available via short-lived signed download links so the cleaning job
             can complete.
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             3. Account, Payment &amp; Usage Information Collected
           </h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              <strong>Account Data:</strong> When you create an account, we store your email address,
+              <strong className="text-text-primary">Account Data:</strong> When you create an account, we store your email address,
               optional full name, and user preferences via Supabase Authentication and PostgreSQL.
             </li>
             <li>
-              <strong>Developer API Keys:</strong> Generated <code className="font-mono text-xs">cd_live_</code>{' '}
+              <strong className="text-text-primary">Developer API Keys:</strong> Generated <code className="font-mono text-xs text-olive-light">cd_live_</code>{' '}
               keys are shown once at creation and persisted strictly as peppered HMAC-SHA256 hashes.
             </li>
             <li>
-              <strong>Payment &amp; Billing Records:</strong> Online payments and recurring subscriptions
+              <strong className="text-text-primary">Payment &amp; Billing Records:</strong> Online payments and recurring subscriptions
               are processed by Dodo Payments. We store Dodo payment, checkout session, and
               subscription references, INR amounts, payment status, and credit ledger entries. We
               do not collect or store raw card numbers, CVV, bank credentials, or UPI PINs on our
               servers.
             </li>
             <li>
-              <strong>Operational Telemetry:</strong> Application logs record request IDs, endpoint
+              <strong className="text-text-primary">Operational Telemetry:</strong> Application logs record request IDs, endpoint
               status codes, and aggregate row counts—never raw spreadsheet rows, emails inside
               datasets, API secrets, or payment secrets.
             </li>
           </ul>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             4. No AI Model Training on Customer Files
           </h2>
           <p>
@@ -133,8 +133,8 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             5. Retention &amp; Deletion Schedule (Server Path)
           </h2>
           <ul className="list-disc pl-5 space-y-1">
@@ -150,7 +150,7 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
                 <AppLink
                   to="/dashboard/settings"
                   onNavigate={onNavigate}
-                  className="font-medium text-blue-700 hover:underline"
+                  className="font-medium text-primary hover:text-olive-light hover:underline"
                 >
                   Dashboard → Settings
                 </AppLink>
@@ -162,8 +162,8 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             6. Security Controls &amp; Infrastructure Providers
           </h2>
           <p>
@@ -183,24 +183,24 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
 
 export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-3xl space-y-space-400 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
       <PolicyMetaHeader eyebrow="Service Terms" title="Terms & Conditions" />
 
-      <div className="glass-surface-elevated space-y-6 rounded-3xl p-6 sm:p-8 text-sm leading-relaxed text-slate-700">
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+      <div className="bg-surface border border-outline space-y-space-300 rounded-md p-space-300 sm:p-space-400 text-sm leading-relaxed text-text-secondary">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             1. Acceptance of Terms
           </h2>
           <p>
             By accessing or using {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}), operated by{' '}
-            <strong className="font-semibold text-slate-900">{MERCHANT_INFO.legalName}</strong>, you
+            <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>, you
             agree to these Terms &amp; Conditions. If you do not agree, do not use the service or
             purchase a paid plan or credit pack.
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             2. Service Scope &amp; Validation Boundaries
           </h2>
           <p>
@@ -212,14 +212,14 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             3. Accounts, API Keys &amp; Acceptable Use
           </h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               You are responsible for safeguarding your account login and any{' '}
-              <code className="font-mono text-xs">cd_live_</code> API keys issued on Pro or Business
+              <code className="font-mono text-xs text-olive-light">cd_live_</code> API keys issued on Pro or Business
               plans.
             </li>
             <li>
@@ -233,8 +233,8 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             4. Pricing, Credits, Subscriptions &amp; Taxes
           </h2>
           <ul className="list-disc pl-5 space-y-1.5">
@@ -244,26 +244,26 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               ₹899) are billed in Indian Rupees (INR) through Dodo Payments.
             </li>
             <li>
-              <strong>Credit Metering:</strong> Server jobs consume{' '}
-              <code className="font-mono text-xs">1 credit per up to 1,000 input rows</code>{' '}
+              <strong className="text-text-primary">Credit Metering:</strong> Server jobs consume{' '}
+              <code className="font-mono text-xs text-olive-light">1 credit per up to 1,000 input rows</code>{' '}
               (rounded up). Monthly subscription credits are always deducted before purchased credit
               pack balances.
             </li>
             <li>
-              <strong>Validity &amp; Expiry:</strong> Monthly subscription credits reset each billing
+              <strong className="text-text-primary">Validity &amp; Expiry:</strong> Monthly subscription credits reset each billing
               cycle and expire at the end of the cycle. Purchased one-time credit packs remain valid
               for 12 months from the date of grant.
             </li>
             <li>
-              <strong>Automatic Job-Failure Refunds:</strong> Credits reserved for a server cleaning
+              <strong className="text-text-primary">Automatic Job-Failure Refunds:</strong> Credits reserved for a server cleaning
               job are automatically restored to your credit wallet if the job fails due to a system
               or parsing error.
             </li>
           </ul>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             5. Cancellations &amp; Refunds
           </h2>
           <p>
@@ -272,7 +272,7 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/refund-policy"
                 onNavigate={onNavigate}
-                className="font-medium text-blue-700 hover:underline"
+                className="font-medium text-primary hover:text-olive-light hover:underline"
               >
                 Refund &amp; Cancellation Policy
               </AppLink>
@@ -283,8 +283,8 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             6. Availability &amp; Limitation of Liability
           </h2>
           <p>
@@ -305,38 +305,38 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
 
 export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-3xl space-y-space-400 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
       <PolicyMetaHeader
         eyebrow="Billing & Payment Policies"
         title="Refund & Cancellation Policy"
       />
 
-      <div className="glass-surface-elevated space-y-6 rounded-3xl p-6 sm:p-8 text-sm leading-relaxed text-slate-700">
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+      <div className="bg-surface border border-outline space-y-space-300 rounded-md p-space-300 sm:p-space-400 text-sm leading-relaxed text-text-secondary">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             1. Overview
           </h2>
           <p>
             This Refund &amp; Cancellation Policy applies to all paid subscriptions and one-time
             credit packs purchased on {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}),
-            operated by <strong className="font-semibold text-slate-900">{MERCHANT_INFO.legalName}</strong>{' '}
+            operated by <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>{' '}
             and processed via Dodo Payments.
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             2. Monthly Subscriptions (Starter, Pro, Business)
           </h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              <strong>Cancellation at Any Time:</strong> You can cancel monthly auto-renewal at any
+              <strong className="text-text-primary">Cancellation at Any Time:</strong> You can cancel monthly auto-renewal at any
               time from{' '}
               {onNavigate ? (
                 <AppLink
                   to="/dashboard/billing"
                   onNavigate={onNavigate}
-                  className="font-medium text-blue-700 hover:underline"
+                  className="font-medium text-primary hover:text-olive-light hover:underline"
                 >
                   Dashboard → Credits &amp; Billing
                 </AppLink>
@@ -347,12 +347,12 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               recurring charges on your Dodo Payments subscription immediately.
             </li>
             <li>
-              <strong>Switching Plans:</strong> Upgrading or downgrading starts a new subscription
+              <strong className="text-text-primary">Switching Plans:</strong> Upgrading or downgrading starts a new subscription
               checkout and automatically cancels your previous active recurring subscription once the
               new plan activates.
             </li>
             <li>
-              <strong>Non-Refundable Active Cycles:</strong> Once a monthly subscription cycle has
+              <strong className="text-text-primary">Non-Refundable Active Cycles:</strong> Once a monthly subscription cycle has
               been billed and monthly credits have been provisioned to your wallet, subscription fees
               for that current billing period are non-refundable and unused monthly credits expire at
               the end of the cycle.
@@ -360,8 +360,8 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </ul>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             3. One-Time Credit Packs (10, 50, 150, 500 Credits)
           </h2>
           <ul className="list-disc pl-5 space-y-1.5">
@@ -371,26 +371,26 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             </li>
             <li>
               Because digital credits are provisioned immediately upon successful payment, completed
-              credit-pack purchases are <strong>non-refundable once credits are granted or used</strong>,
+              credit-pack purchases are <strong className="text-text-primary">non-refundable once credits are granted or used</strong>,
               except for the verified billing exceptions listed in Section 5 below.
             </li>
           </ul>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             4. Automatic Service Credit Refunds for Failed Cleaning Jobs
           </h2>
           <p>
-            When you run a server cleaning job, credits (<code className="font-mono text-xs">1 credit per up to 1,000 rows</code>)
+            When you run a server cleaning job, credits (<code className="font-mono text-xs text-olive-light">1 credit per up to 1,000 rows</code>)
             are reserved upfront and committed only upon completion. If a server job fails due to a
-            system or parsing error, the reserved credits are <strong>automatically refunded back to
+            system or parsing error, the reserved credits are <strong className="text-text-primary">automatically refunded back to
             your CleanData credit wallet</strong> (credit balance restoration, not a cash/bank refund).
           </p>
         </section>
 
-        <section className="space-y-2">
-          <h2 className="font-display text-base font-semibold text-slate-950">
+        <section className="space-y-space-100">
+          <h2 className="font-title text-title-md text-text-primary">
             5. Eligible Monetary Refund Exceptions &amp; Request Process
           </h2>
           <p>
@@ -399,16 +399,16 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </p>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              <strong>Duplicate Charge:</strong> You were charged more than once for the same
+              <strong className="text-text-primary">Duplicate Charge:</strong> You were charged more than once for the same
               order or same monthly billing cycle due to a payment gateway or network retry issue.
             </li>
             <li>
-              <strong>Non-Delivery After Capture:</strong> Your payment was debited and confirmed by
+              <strong className="text-text-primary">Non-Delivery After Capture:</strong> Your payment was debited and confirmed by
               Dodo Payments, but the corresponding credits or subscription activation could not be
               delivered or reconciled to your account.
             </li>
             <li>
-              <strong>Verified Unauthorized or Erroneous Billing:</strong> An erroneous charge
+              <strong className="text-text-primary">Verified Unauthorized or Erroneous Billing:</strong> An erroneous charge
               verified against Dodo Payments transaction logs.
             </li>
           </ul>
@@ -419,17 +419,17 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/dashboard/billing"
                 onNavigate={onNavigate}
-                className="font-medium text-blue-700 hover:underline"
+                className="font-medium text-primary hover:text-olive-light hover:underline"
               >
                 Dashboard → Credits &amp; Billing
               </AppLink>
             ) : (
               'Dashboard → Credits & Billing'
             )}{' '}
-            with your Dodo Payment ID (<code className="font-mono text-xs">pay_...</code>),
-            Subscription ID (<code className="font-mono text-xs">sub_...</code>), or checkout
-            reference (<code className="font-mono text-xs">cd_ord_...</code> /{' '}
-            <code className="font-mono text-xs">cd_sub_...</code>) within 7 days of the transaction.
+            with your Dodo Payment ID (<code className="font-mono text-xs text-olive-light">pay_...</code>),
+            Subscription ID (<code className="font-mono text-xs text-olive-light">sub_...</code>), or checkout
+            reference (<code className="font-mono text-xs text-olive-light">cd_ord_...</code> /{' '}
+            <code className="font-mono text-xs text-olive-light">cd_sub_...</code>) within 7 days of the transaction.
           </p>
           <p>
             When an approved monetary refund is processed via Dodo Payments, any unspent credits
