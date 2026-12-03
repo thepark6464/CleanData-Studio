@@ -517,7 +517,6 @@ class InMemoryCreditStore:
         ext_payment_id = (
             str(
                 meta.get("dodo_payment_id")
-                or meta.get("cf_payment_id")
                 or meta.get("provider_reference_id")
                 or ""
             ).strip()
@@ -731,7 +730,7 @@ class InMemoryCreditStore:
                 if other["user_id"] == user_id and other_id != subscription_id and other["status"] in {"active", "past_due"}:
                     other["status"] = "canceled"
                     other["cancel_at_period_end"] = True
-                    if other.get("provider") in {"dodo", "cashfree", "test_hmac"}:
+                    if other.get("provider") in {"dodo", "test_hmac"}:
                         superseded_ids.append(other_id)
 
             sub["status"] = "active"
