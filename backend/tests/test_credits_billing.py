@@ -1310,11 +1310,11 @@ def test_verify_rejects_product_and_amount_mismatch(tmp_path):
     assert bad_amt.json()["error"]["code"] == "PAYMENT_AMOUNT_MISMATCH"
 
 
-def test_dodo_cancel_safely_skips_legacy_cashfree_subscription_id_when_canceling():
+def test_dodo_cancel_safely_skips_local_checkout_reference_when_canceling():
     from app.routes.billing import _cancel_superseded_paid_subscriptions
     from app.services.credits import InMemoryCreditStore
 
-    # Ensure historical cd_sub_ rows are NOT forwarded to Dodo PATCH /subscriptions/{id}
+    # Ensure local cd_sub_ checkout references are NOT forwarded to Dodo PATCH /subscriptions/{id}
     class _SpyDodoAdapter(DodoPaymentAdapter):
         def __init__(self, settings: Settings):
             super().__init__(settings)
