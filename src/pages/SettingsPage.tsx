@@ -96,8 +96,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
             Account Settings unavailable without Supabase Auth
           </h2>
           <p className="font-body text-body-sm text-text-secondary">
-            Configure <code className="font-mono text-olive-light">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-olive-light">VITE_SUPABASE_ANON_KEY</code> to enable user
+            Configure <code className="font-mono text-accent-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-accent-light">VITE_SUPABASE_ANON_KEY</code> to enable user
             accounts, saved cleaning defaults, and FastAPI authentication.
           </p>
         </div>
@@ -255,7 +255,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
               </h2>
             </div>
             <p className="font-body text-body-sm text-text-secondary">
-              Signed in as <span className="font-mono font-medium text-olive-light">{user.email}</span>
+              Signed in as <span className="font-mono font-medium text-accent-light">{user.email}</span>
               {user.email_confirmed_at ? ' · Email verified' : ' · Pending email verification'}
             </p>
           </div>
@@ -533,10 +533,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNavigate }) => {
           />
           <span>
             Enable CSV formula-injection protection by default (prefix leading{' '}
-            <code className="font-mono text-olive-light">=</code>,{' '}
-            <code className="font-mono text-olive-light">+</code>,{' '}
-            <code className="font-mono text-olive-light">-</code>,{' '}
-            <code className="font-mono text-olive-light">@</code> with an apostrophe).
+            <code className="font-mono text-accent-light">=</code>,{' '}
+            <code className="font-mono text-accent-light">+</code>,{' '}
+            <code className="font-mono text-accent-light">-</code>,{' '}
+            <code className="font-mono text-accent-light">@</code> with an apostrophe).
           </span>
         </label>
 

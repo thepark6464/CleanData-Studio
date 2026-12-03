@@ -125,7 +125,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
               }
               className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-100 py-1.5 font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <FileJson className="h-3.5 w-3.5 text-olive-light" aria-hidden="true" />
+              <FileJson className="h-3.5 w-3.5 text-accent-light" aria-hidden="true" />
               <span>Report JSON</span>
             </button>
 
@@ -361,11 +361,11 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
             </div>
 
             <div className="glass-table-wrap overflow-x-auto rounded border-primary/40">
-              <div className="border-b border-outline bg-olive-dark/25 px-space-200 py-space-100 flex items-center justify-between">
-                <span className="font-label text-label-sm text-olive-light">
+              <div className="border-b border-outline bg-accent-dark/25 px-space-200 py-space-100 flex items-center justify-between">
+                <span className="font-label text-label-sm text-accent-light">
                   Cleaned Output ({previewCleanedRows.length} rows)
                 </span>
-                <span className="font-mono text-caption font-semibold text-olive-light">
+                <span className="font-mono text-caption font-semibold text-accent-light">
                   Score {report.qualityAfter.score}/100
                 </span>
               </div>
@@ -483,7 +483,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                   onClick={() => setDiffFilter(filterVal)}
                   className={`rounded border px-space-100 py-1.5 text-xs font-medium capitalize cursor-pointer ${
                     diffFilter === filterVal
-                      ? 'border-primary/60 bg-olive-dark/25 text-olive-light'
+                      ? 'border-primary/60 bg-accent-dark/25 text-accent-light'
                       : 'border-outline bg-surface-elevated text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -506,7 +506,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                       </span>
                       <span
                         className={`font-medium ${
-                          diff.status === 'removed' ? 'text-on-error-tint' : 'text-olive-light'
+                          diff.status === 'removed' ? 'text-on-error-tint' : 'text-accent-light'
                         }`}
                       >
                         {diff.status === 'removed'
@@ -535,7 +535,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                             <span aria-hidden="true" className="text-text-muted">
                               →
                             </span>
-                            <span className="rounded bg-olive-dark/30 px-1.5 py-0.5 text-olive-light">
+                            <span className="rounded bg-accent-dark/30 px-1.5 py-0.5 text-accent-light">
                               {change.after || '(empty)'}
                             </span>
                           </li>
@@ -563,7 +563,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                     onClick={() => setIssueRuleFilter('all')}
                     className={`rounded border px-2.5 py-1 font-mono text-xs cursor-pointer ${
                       issueRuleFilter === 'all'
-                        ? 'border-primary/60 bg-olive-dark/25 text-olive-light'
+                        ? 'border-primary/60 bg-accent-dark/25 text-accent-light'
                         : 'border-outline bg-surface-elevated text-text-secondary hover:text-text-primary'
                     }`}
                   >
@@ -578,7 +578,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                         onClick={() => setIssueRuleFilter(ruleId)}
                         className={`rounded border px-2.5 py-1 font-mono text-xs cursor-pointer ${
                           issueRuleFilter === ruleId
-                            ? 'border-primary/60 bg-olive-dark/25 text-olive-light'
+                            ? 'border-primary/60 bg-accent-dark/25 text-accent-light'
                             : 'border-outline bg-surface-elevated text-text-secondary hover:text-text-primary'
                         }`}
                       >
@@ -615,7 +615,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                           <td className="px-3 py-2 text-text-muted">
                             {m.mergedRowNumbers.map((n) => `#${n}`).join(', ')}
                           </td>
-                          <td className="px-3 py-2 text-olive-light">
+                          <td className="px-3 py-2 text-accent-light">
                             {m.filledColumns.length > 0 ? m.filledColumns.join(', ') : '—'}
                           </td>
                           <td className="px-3 py-2 text-on-warning-tint">
@@ -662,7 +662,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                         <td className="max-w-[180px] truncate px-3 py-2 text-on-error-tint">
                           {item.original || '(empty)'}
                         </td>
-                        <td className="max-w-[180px] truncate px-3 py-2 text-olive-light">
+                        <td className="max-w-[180px] truncate px-3 py-2 text-accent-light">
                           {item.new || '(empty)'}
                         </td>
                         <td className="px-3 py-2">
@@ -721,7 +721,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
                         <td className="px-3 py-2.5 font-medium text-text-primary whitespace-nowrap">
                           {op.label}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-olive-light">
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-accent-light">
                           {op.recordsAffected}
                         </td>
                         <td className="px-3 py-2.5 text-text-secondary">{op.details}</td>

@@ -204,8 +204,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             Dashboard unavailable without Supabase Auth
           </h2>
           <p className="font-body text-body-sm text-text-secondary">
-            Set <code className="font-mono text-mono-sm text-olive-light">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-mono-sm text-olive-light">VITE_SUPABASE_ANON_KEY</code> to enable account
+            Set <code className="font-mono text-mono-sm text-accent-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-mono-sm text-accent-light">VITE_SUPABASE_ANON_KEY</code> to enable account
             sign-in and job history. Local browser cleaning remains available without an account.
           </p>
           <button
@@ -378,7 +378,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <p className="font-mono text-heading-card text-text-primary tabular-nums">
             {jobStats.totalRows.toLocaleString()}
           </p>
-          <p className="font-caption text-caption text-olive-light tabular-nums">
+          <p className="font-caption text-caption text-accent-light tabular-nums">
             {jobStats.avgScore !== null
               ? `Average ${jobStats.avgScore}/100 quality score`
               : 'Inputs purge 24h · outputs 7 days'}
@@ -399,7 +399,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   : 'Quality bar chart populates automatically as you run server cleaning jobs'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-olive-light tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-accent-light tabular-nums">
               <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>
                 {jobStats.avgScore !== null ? `Avg ${jobStats.avgScore}%` : '1 cr = 1,000 rows'}
@@ -421,7 +421,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <div className="w-full h-full flex items-end">
                       <div
                         className={`w-full rounded-t-sm transition-colors ${
-                          isLatest ? 'bg-primary' : 'bg-olive-dark/60 hover:bg-olive-dark'
+                          isLatest ? 'bg-primary' : 'bg-accent-dark/60 hover:bg-accent-dark'
                         }`}
                         style={{ height: `${Math.max(12, score)}%` }}
                       />
@@ -474,7 +474,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             }}
             className={`border-2 border-dashed rounded-md p-space-300 flex flex-col items-center justify-center text-center gap-space-100 transition-colors cursor-pointer ${
               isDraggingQuick
-                ? 'border-primary bg-olive-dark/20'
+                ? 'border-primary bg-accent-dark/20'
                 : 'border-outline bg-surface-elevated hover:border-primary'
             }`}
           >
@@ -642,7 +642,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <td className="px-space-200 py-space-200 text-right font-mono text-mono-sm text-text-secondary tabular-nums">
                         {job.rows_processed.toLocaleString()}
                       </td>
-                      <td className="px-space-200 py-space-200 text-right font-mono text-mono-sm text-olive-light tabular-nums">
+                      <td className="px-space-200 py-space-200 text-right font-mono text-mono-sm text-accent-light tabular-nums">
                         {job.quality_score !== null ? `${Math.round(job.quality_score)}/100` : '—'}
                       </td>
                       <td className="px-space-200 py-space-200">
@@ -657,7 +657,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                             type="button"
                             disabled={downloadingJobId === job.id}
                             onClick={() => void handleFetchSignedDownload(job.id)}
-                            className="inline-flex items-center gap-1 rounded px-space-100 py-space-50 font-label text-label-sm text-primary hover:text-olive-light hover:bg-surface-elevated cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded px-space-100 py-space-50 font-label text-label-sm text-primary hover:text-accent-light hover:bg-surface-elevated cursor-pointer disabled:opacity-50"
                           >
                             <Download className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>

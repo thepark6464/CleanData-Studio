@@ -74,8 +74,8 @@ export const TaglineReveal: React.FC<TaglineRevealProps> = ({ lines }) => {
     : Math.floor(progress * (totalWords + 0.25));
 
   return (
-    <div ref={containerRef} className="mx-auto max-w-[780px] text-center">
-      <h2 className="font-heading text-subheading-mobile md:text-heading-section text-text-primary text-balance">
+    <div ref={containerRef} className="mx-auto max-w-[680px] text-center">
+      <h2 className="heading-2 text-text-primary">
         {tokenizedLines.map((line, lineIdx) => (
           <span key={lineIdx} className="block">
             {line.map((token, wordIdx) => {

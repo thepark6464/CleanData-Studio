@@ -103,7 +103,7 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
       <div className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400 flex flex-col gap-space-200 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl space-y-space-100">
           <p className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary">
-            <Terminal className="h-3.5 w-3.5 text-olive-light" aria-hidden="true" />
+            <Terminal className="h-3.5 w-3.5 text-accent-light" aria-hidden="true" />
             <span>CleanData REST API v1</span>
           </p>
           <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
@@ -111,7 +111,7 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
           </h1>
           <p className="font-body text-body-md leading-relaxed text-text-secondary">
             Submit CSV and XLSX files via multipart upload, apply deterministic cleaning rules with idempotency keys, and inspect structured quality reports. Authenticate with{' '}
-            <code className="font-mono text-xs text-olive-light bg-surface-elevated px-1.5 py-0.5 rounded border border-outline">
+            <code className="font-mono text-xs text-accent-light bg-surface-elevated px-1.5 py-0.5 rounded border border-outline">
               Authorization: Bearer cd_live_...
             </code>{' '}
             on Pro (60 req/min) or Business (240 req/min).
@@ -179,7 +179,7 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
       {/* Endpoint Reference */}
       <section aria-labelledby="endpoints-heading" className="space-y-space-200">
         <h2 id="endpoints-heading" className="font-heading text-heading-card text-text-primary">
-          REST Endpoints Contract (<code className="font-mono text-olive-light">/v1</code>)
+          REST Endpoints Contract (<code className="font-mono text-accent-light">/v1</code>)
         </h2>
 
         <div className="glass-table-wrap overflow-x-auto rounded-md">
@@ -194,7 +194,7 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
             <tbody className="divide-y divide-outline-variant">
               {ENDPOINTS.map((ep) => (
                 <tr key={ep.path} className="hover:bg-surface-elevated/40 transition-colors">
-                  <td className="px-4 py-3 font-mono font-semibold text-olive-light whitespace-nowrap">
+                  <td className="px-4 py-3 font-mono font-semibold text-accent-light whitespace-nowrap">
                     {ep.method}
                   </td>
                   <td className="px-4 py-3 font-mono text-text-primary whitespace-nowrap">
@@ -216,13 +216,13 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
         <div className="grid grid-cols-1 gap-space-300 lg:grid-cols-2">
           <div className="space-y-space-100">
             <h3 className="font-label text-label-sm text-text-secondary">
-              <code className="font-mono text-olive-light">GET /v1/credits</code> — Wallet Balances
+              <code className="font-mono text-accent-light">GET /v1/credits</code> — Wallet Balances
             </h3>
             <CodeBlock language="json" label="application/json · 200" code={CREDITS_SAMPLE_JSON} />
           </div>
           <div className="space-y-space-100">
             <h3 className="font-label text-label-sm text-text-secondary">
-              <code className="font-mono text-olive-light">GET /v1/usage</code> — Rate Limit &amp; Logs
+              <code className="font-mono text-accent-light">GET /v1/usage</code> — Rate Limit &amp; Logs
             </h3>
             <CodeBlock language="json" label="application/json · 200" code={USAGE_SAMPLE_JSON} />
           </div>
@@ -251,11 +251,11 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
           </p>
           <p>
             <strong className="font-semibold text-text-primary">API Key Handling:</strong>{' '}
-            Keys use the <code className="font-mono text-olive-light">cd_live_</code> prefix, are displayed once at creation, and only a peppered HMAC-SHA256 hash is persisted.
+            Keys use the <code className="font-mono text-accent-light">cd_live_</code> prefix, are displayed once at creation, and only a peppered HMAC-SHA256 hash is persisted.
           </p>
           <p>
             <strong className="font-semibold text-text-primary">Idempotency &amp; Rate Limits:</strong>{' '}
-            Include <code className="font-mono text-olive-light">Idempotency-Key</code> on <code className="font-mono text-olive-light">POST /v1/clean</code> retries to prevent duplicate credit reservation. Rate-limited responses return <code className="font-mono text-olive-light">429</code> with <code className="font-mono text-olive-light">Retry-After</code> and <code className="font-mono text-olive-light">X-RateLimit-*</code> headers.
+            Include <code className="font-mono text-accent-light">Idempotency-Key</code> on <code className="font-mono text-accent-light">POST /v1/clean</code> retries to prevent duplicate credit reservation. Rate-limited responses return <code className="font-mono text-accent-light">429</code> with <code className="font-mono text-accent-light">Retry-After</code> and <code className="font-mono text-accent-light">X-RateLimit-*</code> headers.
           </p>
         </div>
       </section>

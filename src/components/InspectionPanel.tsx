@@ -311,7 +311,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
               Dataset inspection &amp; interactive grid
             </h2>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-space-100 gap-y-space-25 font-mono text-mono-sm text-text-secondary tabular-nums">
-              <span className="font-semibold text-olive-light">{inspection.filename}</span>
+              <span className="font-semibold text-accent-light">{inspection.filename}</span>
               <span aria-hidden="true">·</span>
               <span>{formatBytes(inspection.byteSize)}</span>
               <span aria-hidden="true">·</span>
@@ -508,8 +508,8 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
 
         {/* Bulk selection bar */}
         {viewTab === 'preview' && selectedRows.size > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-space-100 rounded border border-primary/40 bg-olive-dark/25 px-space-200 py-space-100 text-xs">
-            <span className="font-mono font-semibold text-olive-light tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-space-100 rounded border border-primary/40 bg-accent-dark/25 px-space-200 py-space-100 text-xs">
+            <span className="font-mono font-semibold text-accent-light tabular-nums">
               {selectedRows.size} row{selectedRows.size === 1 ? '' : 's'} selected
             </span>
             <div className="flex flex-wrap items-center gap-space-75">
@@ -558,7 +558,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                 <span>Missing / Ambiguous</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-olive-dark/40 border border-primary/60" />
+                <span className="h-2.5 w-2.5 rounded-sm bg-accent-dark/40 border border-primary/60" />
                 <span>Whitespace / Format hint</span>
               </span>
             </div>
@@ -625,7 +625,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                         key={rowIdx}
                         className={
                           isSelected
-                            ? 'bg-olive-dark/25'
+                            ? 'bg-accent-dark/25'
                             : isBlank
                             ? 'bg-warning-tint/40'
                             : isDuplicate
@@ -665,7 +665,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                               : diag.severity === 'warning'
                               ? 'bg-warning-tint text-on-warning-tint shadow-[inset_0_0_0_1px_rgba(196,138,58,0.4)]'
                               : diag.severity === 'info'
-                              ? 'bg-olive-dark/25 text-olive-light shadow-[inset_0_0_0_1px_rgba(163,167,122,0.35)]'
+                              ? 'bg-accent-dark/25 text-accent-light shadow-[inset_0_0_0_1px_rgba(163,167,122,0.35)]'
                               : 'text-text-primary';
 
                           const tooltipText =
@@ -747,7 +747,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                     <td className="px-3 py-2.5 font-medium text-text-primary whitespace-nowrap">
                       {col.name}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-olive-light whitespace-nowrap">
+                    <td className="px-3 py-2.5 font-mono text-accent-light whitespace-nowrap">
                       {col.detectedType}
                     </td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">

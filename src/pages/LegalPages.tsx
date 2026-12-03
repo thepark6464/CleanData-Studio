@@ -14,11 +14,11 @@ const PolicyMetaHeader: React.FC<{ eyebrow: string; title: string }> = ({ eyebro
     </h1>
     <p className="font-caption text-caption text-text-secondary">
       Effective / Last Updated:{' '}
-      <span className="font-mono text-olive-light">{MERCHANT_INFO.policyLastUpdated}</span> ·
+      <span className="font-mono text-accent-light">{MERCHANT_INFO.policyLastUpdated}</span> ·
       Operated by <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>{' '}
       (<a
         href={MERCHANT_INFO.websiteUrl}
-        className="font-mono text-primary hover:text-olive-light hover:underline"
+        className="font-mono text-primary hover:text-accent-light hover:underline"
       >
         {MERCHANT_INFO.websiteHost}
       </a>
@@ -39,7 +39,7 @@ const PolicyContactBlock: React.FC<{ onNavigate?: (to: AppRoute) => void }> = ({
     <ul className="list-disc pl-5 space-y-1">
       <li>
         Website:{' '}
-        <a href={MERCHANT_INFO.websiteUrl} className="font-mono text-xs text-primary hover:text-olive-light hover:underline">
+        <a href={MERCHANT_INFO.websiteUrl} className="font-mono text-xs text-primary hover:text-accent-light hover:underline">
           {MERCHANT_INFO.websiteUrl}
         </a>
         {onNavigate && (
@@ -48,7 +48,7 @@ const PolicyContactBlock: React.FC<{ onNavigate?: (to: AppRoute) => void }> = ({
             <AppLink
               to="/contact"
               onNavigate={onNavigate}
-              className="font-medium text-primary hover:text-olive-light hover:underline"
+              className="font-medium text-primary hover:text-accent-light hover:underline"
             >
               View Contact Us page
             </AppLink>
@@ -104,7 +104,7 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               optional full name, and user preferences via Supabase Authentication and PostgreSQL.
             </li>
             <li>
-              <strong className="text-text-primary">Developer API Keys:</strong> Generated <code className="font-mono text-xs text-olive-light">cd_live_</code>{' '}
+              <strong className="text-text-primary">Developer API Keys:</strong> Generated <code className="font-mono text-xs text-accent-light">cd_live_</code>{' '}
               keys are shown once at creation and persisted strictly as peppered HMAC-SHA256 hashes.
             </li>
             <li>
@@ -150,7 +150,7 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
                 <AppLink
                   to="/dashboard/settings"
                   onNavigate={onNavigate}
-                  className="font-medium text-primary hover:text-olive-light hover:underline"
+                  className="font-medium text-primary hover:text-accent-light hover:underline"
                 >
                   Dashboard → Settings
                 </AppLink>
@@ -219,7 +219,7 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               You are responsible for safeguarding your account login and any{' '}
-              <code className="font-mono text-xs text-olive-light">cd_live_</code> API keys issued on Pro or Business
+              <code className="font-mono text-xs text-accent-light">cd_live_</code> API keys issued on Pro or Business
               plans.
             </li>
             <li>
@@ -245,7 +245,7 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             </li>
             <li>
               <strong className="text-text-primary">Credit Metering:</strong> Server jobs consume{' '}
-              <code className="font-mono text-xs text-olive-light">1 credit per up to 1,000 input rows</code>{' '}
+              <code className="font-mono text-xs text-accent-light">1 credit per up to 1,000 input rows</code>{' '}
               (rounded up). Monthly subscription credits are always deducted before purchased credit
               pack balances.
             </li>
@@ -272,7 +272,7 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/refund-policy"
                 onNavigate={onNavigate}
-                className="font-medium text-primary hover:text-olive-light hover:underline"
+                className="font-medium text-primary hover:text-accent-light hover:underline"
               >
                 Refund &amp; Cancellation Policy
               </AppLink>
@@ -336,7 +336,7 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
                 <AppLink
                   to="/dashboard/billing"
                   onNavigate={onNavigate}
-                  className="font-medium text-primary hover:text-olive-light hover:underline"
+                  className="font-medium text-primary hover:text-accent-light hover:underline"
                 >
                   Dashboard → Credits &amp; Billing
                 </AppLink>
@@ -382,7 +382,7 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             4. Automatic Service Credit Refunds for Failed Cleaning Jobs
           </h2>
           <p>
-            When you run a server cleaning job, credits (<code className="font-mono text-xs text-olive-light">1 credit per up to 1,000 rows</code>)
+            When you run a server cleaning job, credits (<code className="font-mono text-xs text-accent-light">1 credit per up to 1,000 rows</code>)
             are reserved upfront and committed only upon completion. If a server job fails due to a
             system or parsing error, the reserved credits are <strong className="text-text-primary">automatically refunded back to
             your CleanData credit wallet</strong> (credit balance restoration, not a cash/bank refund).
@@ -419,17 +419,17 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/dashboard/billing"
                 onNavigate={onNavigate}
-                className="font-medium text-primary hover:text-olive-light hover:underline"
+                className="font-medium text-primary hover:text-accent-light hover:underline"
               >
                 Dashboard → Credits &amp; Billing
               </AppLink>
             ) : (
               'Dashboard → Credits & Billing'
             )}{' '}
-            with your Dodo Payment ID (<code className="font-mono text-xs text-olive-light">pay_...</code>),
-            Subscription ID (<code className="font-mono text-xs text-olive-light">sub_...</code>), or checkout
-            reference (<code className="font-mono text-xs text-olive-light">cd_ord_...</code> /{' '}
-            <code className="font-mono text-xs text-olive-light">cd_sub_...</code>) within 7 days of the transaction.
+            with your Dodo Payment ID (<code className="font-mono text-xs text-accent-light">pay_...</code>),
+            Subscription ID (<code className="font-mono text-xs text-accent-light">sub_...</code>), or checkout
+            reference (<code className="font-mono text-xs text-accent-light">cd_ord_...</code> /{' '}
+            <code className="font-mono text-xs text-accent-light">cd_sub_...</code>) within 7 days of the transaction.
           </p>
           <p>
             When an approved monetary refund is processed via Dodo Payments, any unspent credits

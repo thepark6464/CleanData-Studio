@@ -166,8 +166,8 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
             API Keys unavailable without Supabase Auth
           </h2>
           <p className="font-body text-body-sm text-text-secondary">
-            Configure <code className="font-mono text-olive-light">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-olive-light">VITE_SUPABASE_ANON_KEY</code> to manage API keys
+            Configure <code className="font-mono text-accent-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-accent-light">VITE_SUPABASE_ANON_KEY</code> to manage API keys
             and view request usage.
           </p>
         </div>
@@ -289,7 +289,7 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
       <section className="bg-surface border border-outline rounded-md overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline px-space-300 py-space-200">
           <h2 className="font-title text-title-md text-text-primary">Issued API Keys</h2>
-          <span className="font-mono text-xs text-olive-light tabular-nums">
+          <span className="font-mono text-xs text-accent-light tabular-nums">
             Rate Limit: {activePlan?.api_rate_limit_per_min ?? 0} req/min
           </span>
         </div>
@@ -319,7 +319,7 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
                       <td className="px-4 py-3 font-medium text-text-primary">
                         {k.name || 'API Key'}
                       </td>
-                      <td className="px-4 py-3 font-mono text-olive-light">{k.prefix}...</td>
+                      <td className="px-4 py-3 font-mono text-accent-light">{k.prefix}...</td>
                       <td className="px-4 py-3 font-mono text-text-secondary tabular-nums whitespace-nowrap">
                         {formatDate(k.created_at)}
                       </td>
@@ -380,7 +380,7 @@ export const ApiKeysPage: React.FC<ApiKeysPageProps> = ({ onNavigate }) => {
                 {usage.map((u) => (
                   <tr key={u.id} className="hover:bg-surface-elevated/40 transition-colors">
                     <td className="px-4 py-3 font-mono text-text-primary">{u.endpoint}</td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums text-olive-light">
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-accent-light">
                       {u.credits_used}
                     </td>
                     <td className="px-4 py-3 text-right font-mono tabular-nums text-text-secondary">

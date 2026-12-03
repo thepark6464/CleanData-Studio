@@ -455,8 +455,8 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
             Billing unavailable without Supabase Auth
           </h2>
           <p className="font-body text-body-sm text-text-secondary">
-            Configure <code className="font-mono text-olive-light">VITE_SUPABASE_URL</code> and{' '}
-            <code className="font-mono text-olive-light">VITE_SUPABASE_ANON_KEY</code> to manage plans,
+            Configure <code className="font-mono text-accent-light">VITE_SUPABASE_URL</code> and{' '}
+            <code className="font-mono text-accent-light">VITE_SUPABASE_ANON_KEY</code> to manage plans,
             credits, and Dodo Payments checkout sessions.
           </p>
         </div>
@@ -633,7 +633,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
 
         <div className="bg-surface border border-outline rounded-md p-space-300 space-y-space-75">
           <p className="font-caption text-caption text-text-secondary">Purchased Pack Credits</p>
-          <p className="font-mono text-heading-card text-olive-light tabular-nums">
+          <p className="font-mono text-heading-card text-accent-light tabular-nums">
             {displayState.purchasedCreditsText}
           </p>
           <p className="font-mono text-xs text-text-muted tabular-nums">
@@ -647,7 +647,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       </section>
 
       {verifyingCheckout && (
-        <div className="flex items-center gap-space-100 rounded-md border border-primary/40 bg-olive-dark/25 p-space-200 text-xs text-olive-light">
+        <div className="flex items-center gap-space-100 rounded-md border border-primary/40 bg-accent-dark/25 p-space-200 text-xs text-accent-light">
           <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
           <span>Verifying payment &amp; subscription status directly with Dodo Payments...</span>
         </div>
@@ -729,7 +729,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={() => setShowManualVerify((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary hover:text-olive-light cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary hover:text-accent-light cursor-pointer self-start sm:self-auto"
           >
             <SearchCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -815,7 +815,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
                     </span>
                   </div>
                   <p className="mt-1 font-caption text-caption text-text-secondary">{plan.audience}</p>
-                  <p className="mt-space-200 font-mono text-xs text-olive-light tabular-nums">
+                  <p className="mt-space-200 font-mono text-xs text-accent-light tabular-nums">
                     {plan.monthlyCredits?.toLocaleString()} credits/mo · {plan.maxFileSizeMb} MB max ·{' '}
                     {plan.apiAccess ? `${plan.apiRateLimitPerMin} API req/min` : 'Studio only'}
                   </p>
@@ -1033,13 +1033,13 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       <section className="glass-surface-subtle rounded-md px-space-300 py-space-200 text-xs text-text-secondary flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p>Billing &amp; Support ({MERCHANT_INFO.legalName})</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
+          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Refund &amp; Cancellation Policy
           </AppLink>
-          <AppLink to="/terms" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
+          <AppLink to="/terms" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Terms &amp; Conditions
           </AppLink>
-          <AppLink to="/contact" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
+          <AppLink to="/contact" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Contact Us
           </AppLink>
         </div>

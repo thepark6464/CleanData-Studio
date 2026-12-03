@@ -64,7 +64,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
             <p className="font-mono text-xs sm:text-sm font-semibold text-text-primary break-all">
               <a
                 href={MERCHANT_INFO.websiteUrl}
-                className="text-primary hover:text-olive-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                className="text-primary hover:text-accent-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
               >
                 {MERCHANT_INFO.websiteUrl}
               </a>
@@ -93,11 +93,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               </h3>
             </div>
             <p className="text-xs leading-relaxed text-text-secondary">
-              Check live Dodo Payments payment (<code className="font-mono text-olive-light">pay_...</code>), subscription (<code className="font-mono text-olive-light">sub_...</code>), or checkout reference status, reconcile pending credits, or cancel monthly auto-renewal directly inside{' '}
+              Check live Dodo Payments payment (<code className="font-mono text-accent-light">pay_...</code>), subscription (<code className="font-mono text-accent-light">sub_...</code>), or checkout reference status, reconcile pending credits, or cancel monthly auto-renewal directly inside{' '}
               <AppLink
                 to="/dashboard/billing"
                 onNavigate={onNavigate}
-                className="font-medium text-primary hover:text-olive-light hover:underline"
+                className="font-medium text-primary hover:text-accent-light hover:underline"
               >
                 Dashboard → Credits &amp; Billing
               </AppLink>
@@ -117,7 +117,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/dashboard/settings"
                 onNavigate={onNavigate}
-                className="font-medium text-primary hover:text-olive-light hover:underline"
+                className="font-medium text-primary hover:text-accent-light hover:underline"
               >
                 Dashboard → Settings
               </AppLink>{' '}
@@ -125,7 +125,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/refund-policy"
                 onNavigate={onNavigate}
-                className="font-medium text-primary hover:text-olive-light hover:underline"
+                className="font-medium text-primary hover:text-accent-light hover:underline"
               >
                 Refund &amp; Cancellation Policy
               </AppLink>
@@ -133,7 +133,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/privacy"
                 onNavigate={onNavigate}
-                className="font-medium text-primary hover:text-olive-light hover:underline"
+                className="font-medium text-primary hover:text-accent-light hover:underline"
               >
                 Privacy Policy
               </AppLink>
@@ -141,7 +141,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               <AppLink
                 to="/terms"
                 onNavigate={onNavigate}
-                className="font-medium text-primary hover:text-olive-light hover:underline"
+                className="font-medium text-primary hover:text-accent-light hover:underline"
               >
                 Terms &amp; Conditions
               </AppLink>

@@ -26,7 +26,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
     <div className="mx-auto max-w-[1160px] space-y-space-600 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
       <div className="max-w-2xl space-y-space-100">
         <p className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary">
-          <Sparkles className="h-3.5 w-3.5 text-olive-light" aria-hidden="true" />
+          <Sparkles className="h-3.5 w-3.5 text-accent-light" aria-hidden="true" />
           <span>Transparent INR Pricing</span>
         </p>
         <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
@@ -51,7 +51,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
               Row-to-Credit Estimator
             </h2>
             <p className="font-body text-body-sm text-text-secondary leading-relaxed">
-              1 credit = up to 1,000 rows (<code className="font-mono text-olive-light">ceil(rows / 1000)</code>). Estimate server credit consumption before submitting a file.
+              1 credit = up to 1,000 rows (<code className="font-mono text-accent-light">ceil(rows / 1000)</code>). Estimate server credit consumption before submitting a file.
             </p>
           </div>
 
@@ -99,7 +99,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                     {plan.name}
                   </h3>
                   {plan.highlighted && (
-                    <span className="inline-flex items-center rounded-sm bg-olive-dark/40 border border-primary/50 px-2 py-0.5 font-label text-[10px] text-olive-light whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center rounded-sm bg-accent-dark/40 border border-primary/50 px-2 py-0.5 font-label text-[10px] text-accent-light whitespace-nowrap shrink-0">
                       Most Popular
                     </span>
                   )}
@@ -245,7 +245,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                 <p className="mt-space-200 font-mono text-2xl font-bold tabular-nums text-text-primary">
                   {formatInrFromPaise(pack.pricePaise)}
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-olive-light tabular-nums">
+                <p className="mt-1 font-mono text-[11px] text-accent-light tabular-nums">
                   ₹{(pack.pricePaise / 100 / pack.credits).toFixed(2)} / credit
                 </p>
               </div>
@@ -278,16 +278,16 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
         </p>
         <p className="pt-space-100 border-t border-outline flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="font-medium text-text-primary">Policies &amp; Support:</span>
-          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
+          <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Refund &amp; Cancellation Policy
           </AppLink>
-          <AppLink to="/terms" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
+          <AppLink to="/terms" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Terms &amp; Conditions
           </AppLink>
-          <AppLink to="/privacy" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
+          <AppLink to="/privacy" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Privacy Policy
           </AppLink>
-          <AppLink to="/contact" onNavigate={onNavigate} className="text-primary hover:text-olive-light hover:underline">
+          <AppLink to="/contact" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Contact Us
           </AppLink>
         </p>

@@ -39,7 +39,7 @@ export const Stepper: React.FC<StepperProps> = ({
                 onClick={() => isClickable && onSelectStep(step.id)}
                 className={`flex min-h-[42px] w-full items-center gap-space-100 rounded border px-space-100 py-space-75 text-left font-label text-label-sm transition-colors duration-200 whitespace-nowrap shrink-0 ${
                   isCurrent
-                    ? 'border-primary/60 bg-olive-dark/25 text-olive-light'
+                    ? 'border-primary/60 bg-accent-dark/25 text-accent-light'
                     : isCompleted
                     ? 'border-success/40 bg-success-tint text-on-success-tint hover:border-success/60 cursor-pointer'
                     : isClickable

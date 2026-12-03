@@ -77,7 +77,7 @@ export const DropzonePanel: React.FC<DropzonePanelProps> = ({
         onDrop={handleDrop}
         className={`relative overflow-hidden rounded-md border bg-surface p-space-400 sm:p-space-700 text-center transition-all duration-300 ${
           isDragging
-            ? 'border-primary bg-olive-dark/15 ring-2 ring-primary/40'
+            ? 'border-primary bg-accent-dark/15 ring-2 ring-primary/40'
             : 'border-outline hover:border-primary/60'
         }`}
       >

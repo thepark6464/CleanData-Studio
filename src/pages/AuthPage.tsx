@@ -192,15 +192,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               <p className="font-body text-body-sm text-text-secondary leading-relaxed">
                 Browser cleaning works immediately without an account. To enable user sign-in,
                 server job history, and saved cleaning preferences, configure{' '}
-                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-olive-light">
+                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-accent-light">
                   VITE_SUPABASE_URL
                 </code>{' '}
                 and{' '}
-                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-olive-light">
+                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-accent-light">
                   VITE_SUPABASE_ANON_KEY
                 </code>{' '}
                 in your environment and apply the SQL migrations in{' '}
-                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-olive-light">
+                <code className="font-mono text-xs bg-surface-elevated px-1.5 py-0.5 rounded border border-outline text-accent-light">
                   supabase/migrations/
                 </code>
                 .
@@ -232,7 +232,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             <h1 className="font-heading text-heading-card text-text-primary">Set a new password</h1>
             <p className="font-caption text-caption text-text-secondary">
               Enter and confirm your new password for{' '}
-              <span className="font-mono text-olive-light">{user?.email || 'your account'}</span>.
+              <span className="font-mono text-accent-light">{user?.email || 'your account'}</span>.
             </p>
           </div>
 
@@ -326,7 +326,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 Signed in to CleanData Studio
               </h1>
               <p className="font-body text-body-sm text-text-secondary">
-                Active session for <span className="font-mono text-olive-light">{user.email}</span>
+                Active session for <span className="font-mono text-accent-light">{user.email}</span>
                 {user.email_confirmed_at ? ' · Email verified' : ' · Verification pending'}.
               </p>
             </div>
@@ -534,7 +534,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                       setError(null);
                       setNotice(null);
                     }}
-                    className="font-label text-label-sm text-primary hover:text-olive-light hover:underline cursor-pointer"
+                    className="font-label text-label-sm text-primary hover:text-accent-light hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>

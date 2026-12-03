@@ -23,7 +23,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ language, code, label }) =
   return (
     <div className="overflow-hidden rounded-md border border-outline bg-surface text-text-primary">
       <div className="flex items-center justify-between border-b border-outline bg-surface-elevated px-space-200 py-space-100 text-xs">
-        <span className="font-mono text-olive-light">{label ?? language}</span>
+        <span className="font-mono text-accent-light">{label ?? language}</span>
         <button
           type="button"
           onClick={handleCopy}

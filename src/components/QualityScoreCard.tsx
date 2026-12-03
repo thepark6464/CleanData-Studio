@@ -19,7 +19,7 @@ export const QualityScoreCard: React.FC<QualityScoreCardProps> = ({
 
   const scoreColor =
     breakdown.score >= 90
-      ? { text: 'text-olive-light', stroke: '#A3A77A', track: '#313131' }
+      ? { text: 'text-accent-light', stroke: '#A3A77A', track: '#313131' }
       : breakdown.score >= 70
       ? { text: 'text-on-warning-tint', stroke: '#C48A3A', track: '#313131' }
       : { text: 'text-on-error-tint', stroke: '#B85450', track: '#313131' };
@@ -80,7 +80,7 @@ export const QualityScoreCard: React.FC<QualityScoreCardProps> = ({
           {delta !== null && delta !== 0 && (
             <p
               className={`mt-1 font-mono text-mono-sm font-semibold tabular-nums ${
-                delta > 0 ? 'text-olive-light' : 'text-on-error-tint'
+                delta > 0 ? 'text-accent-light' : 'text-on-error-tint'
               }`}
             >
               {delta > 0 ? `+${delta}` : delta} pts vs. input

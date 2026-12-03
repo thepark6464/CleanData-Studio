@@ -67,7 +67,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               {MERCHANT_INFO.brandName} (available at{' '}
               <a
                 href={MERCHANT_INFO.websiteUrl}
-                className="font-mono text-xs text-primary underline underline-offset-2 hover:text-olive-light"
+                className="font-mono text-xs text-primary underline underline-offset-2 hover:text-accent-light"
               >
                 {MERCHANT_INFO.websiteUrl}
               </a>
@@ -87,7 +87,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <dd className="text-sm font-mono text-text-primary break-all">
               <a
                 href={MERCHANT_INFO.websiteUrl}
-                className="text-primary hover:text-olive-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                className="text-primary hover:text-accent-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
               >
                 {MERCHANT_INFO.websiteUrl}
               </a>

@@ -77,7 +77,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         : 'Upload file'
       : isSignedIn || currentRoute === '/auth'
       ? 'Open cleaner'
-      : 'Start cleaning for free';
+      : 'Start cleaning free';
 
   const handleMenuNavigate = (to: AppRoute) => {
     setMenuOpen(false);
@@ -98,7 +98,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <header className="sticky top-0 z-40 px-space-200 pt-space-200">
         <nav
           aria-label="Primary navigation"
-          className="glass-nav mx-auto flex w-full max-w-[1160px] items-center justify-between gap-space-200 rounded-md px-space-200 py-space-100"
+          className="glass-nav mx-auto flex w-full max-w-[1160px] items-center justify-between gap-space-200 rounded-2xl px-space-200 py-space-100"
         >
           <AppLink
             to="/"
@@ -110,7 +110,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="inline-flex items-center gap-space-100 rounded-sm whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <img
-              src="/logo-mark.png"
+              src="/favicon.svg"
               alt="CleanData Studio logo"
               className="h-8 w-8 rounded object-cover"
             />
@@ -132,7 +132,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   aria-current={active ? 'page' : undefined}
                   className={`font-label text-label-md whitespace-nowrap shrink-0 rounded-sm px-space-75 py-space-50 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active
-                      ? 'text-olive-light bg-olive-dark/25'
+                      ? 'text-accent-light bg-accent-dark/25'
                       : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -257,33 +257,44 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded bg-surface-elevated border border-outline text-text-primary hover:bg-surface-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="lg:hidden relative inline-flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 border border-white/15 text-text-primary hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
             >
-              {mobileOpen ? (
-                <X size={20} weight="bold" aria-hidden="true" />
-              ) : (
-                <List size={20} weight="bold" aria-hidden="true" />
-              )}
+              <List
+                size={20}
+                weight="bold"
+                aria-hidden="true"
+                className={`absolute transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  mobileOpen ? 'rotate-90 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'
+                }`}
+              />
+              <X
+                size={20}
+                weight="bold"
+                aria-hidden="true"
+                className={`absolute transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  mobileOpen ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-75 opacity-0'
+                }`}
+              />
             </button>
           </div>
         </nav>
       </header>
 
-      {/* Full Height Dark Glass Mobile Navigation Drawer */}
+      {/* Full Height Frosted Glass Mobile Navigation Drawer */}
       <div
         id="mobile-navigation-drawer"
         aria-hidden={!mobileOpen}
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation"
-        className={`fixed inset-0 z-50 bg-background/95 backdrop-blur-lg transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden flex flex-col justify-between p-space-300 ${
+        className={`fixed inset-0 z-50 bg-background/90 backdrop-blur-2xl transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden flex flex-col justify-between p-space-300 ${
           mobileOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
         <div className="flex items-center justify-between pb-space-200 border-b border-outline">
           <div className="flex items-center gap-space-100">
             <img
-              src="/logo-mark.png"
+              src="/favicon.svg"
               alt="CleanData Studio logo"
               className="w-8 h-8 rounded object-cover"
             />
@@ -311,10 +322,11 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           )}
 
-          {NAV_LINKS.map((link) => {
+          {NAV_LINKS.map((link, index) => {
             const active =
               currentRoute === link.to ||
               (link.to === '/dashboard' && currentRoute.startsWith('/dashboard'));
+            const delayMs = mobileOpen ? Math.min(index * 60, 360) : 0;
             return (
               <AppLink
                 key={link.to}
@@ -325,10 +337,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                   setMobileOpen(false);
                   onNavigate(to);
                 }}
-                className={`flex min-h-[48px] items-center rounded-md border px-space-200 py-space-100 font-title text-title-md transition-colors ${
+                style={{ transitionDelay: `${delayMs}ms` }}
+                className={`flex min-h-[48px] items-center rounded-xl border px-space-200 py-space-100 title-2 transition-[transform,opacity,background-color,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
+                } ${
                   active
-                    ? 'border-primary/50 bg-olive-dark/25 text-olive-light'
-                    : 'border-outline bg-surface text-text-primary hover:bg-surface-elevated'
+                    ? 'border-primary/50 bg-sky-500/20 text-accent-light'
+                    : 'border-white/15 bg-white/5 text-text-primary hover:bg-white/10'
                 }`}
               >
                 {link.label}

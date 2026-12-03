@@ -266,8 +266,8 @@ export const OperationsPanel: React.FC<OperationsPanelProps> = ({
                     <div className="space-y-1.5">
                       <p className="font-medium text-text-secondary">
                         Near-duplicate merge key columns (unchecked auto-detects{' '}
-                        <code className="font-mono text-olive-light">order_id</code> /{' '}
-                        <code className="font-mono text-olive-light">customer_id</code>):
+                        <code className="font-mono text-accent-light">order_id</code> /{' '}
+                        <code className="font-mono text-accent-light">customer_id</code>):
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {inspection.headers.map((h) => {
@@ -846,7 +846,7 @@ export const OperationsPanel: React.FC<OperationsPanelProps> = ({
                 CSV Formula Protection (Default ON)
               </p>
               <p className="mt-0.5 text-text-secondary">
-                Escapes unsafe leading <code className="font-mono text-olive-light">= + - @</code> while preserving valid <code className="font-mono text-olive-light">+91...</code> phones.
+                Escapes unsafe leading <code className="font-mono text-accent-light">= + - @</code> while preserving valid <code className="font-mono text-accent-light">+91...</code> phones.
               </p>
             </div>
           </div>
@@ -865,7 +865,7 @@ export const OperationsPanel: React.FC<OperationsPanelProps> = ({
               <Flag className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <div className="text-xs">
                 <p className="font-semibold text-text-primary">
-                  Append <code className="font-mono text-olive-light">_cleaning_flags</code> column
+                  Append <code className="font-mono text-accent-light">_cleaning_flags</code> column
                 </p>
                 <p className="mt-0.5 text-text-secondary">
                   Lists exact rule triggers per row directly in the exported dataset.

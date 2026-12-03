@@ -619,7 +619,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
                     <Server className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                     <span>
                       Server API (FastAPI) ·{' '}
-                      <code className="font-mono text-olive-light">
+                      <code className="font-mono text-accent-light">
                         {apiBaseUrl || 'VITE_API_BASE_URL (not set)'}
                       </code>
                     </span>
@@ -698,7 +698,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       )}
 
       {(isBrowserCleaning || isServerSubmitting) && (
-        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-center gap-space-100 rounded border border-primary/40 bg-olive-dark/25 px-space-200 py-space-100 text-xs font-medium text-olive-light">
+        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-center gap-space-100 rounded border border-primary/40 bg-accent-dark/25 px-space-200 py-space-100 text-xs font-medium text-accent-light">
           <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
           <span>
             {isServerSubmitting
@@ -943,7 +943,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
               <div className="rounded-md border border-outline bg-surface p-space-200 space-y-space-100 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-text-primary">Server Export &amp; Credits</p>
-                  <span className="font-mono text-olive-light tabular-nums">
+                  <span className="font-mono text-accent-light tabular-nums">
                     {estimateCreditsForRows(inspection.rowCount)} cr
                   </span>
                 </div>

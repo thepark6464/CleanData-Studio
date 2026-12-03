@@ -68,11 +68,11 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     : 'Browser-local (≤5 MB)';
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-background text-text-primary overflow-x-clip">
+    <div className="relative z-10 min-h-screen flex flex-col lg:flex-row bg-transparent text-text-primary overflow-x-clip">
       {/* Persistent Left Sidebar (240px on Desktop) */}
       <aside
         aria-label="Application navigation"
-        className="hidden lg:flex w-[240px] shrink-0 bg-surface border-r border-outline p-space-200 flex-col justify-between sticky top-0 h-screen"
+        className="hidden lg:flex w-[240px] shrink-0 glass-surface border-y-0 border-l-0 border-r border-white/12 p-space-200 flex-col justify-between sticky top-0 h-screen"
       >
         <div className="flex flex-col gap-space-300">
           <AppLink
@@ -81,7 +81,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             className="flex items-center gap-space-100 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <img
-              src="/logo-mark.png"
+              src="/favicon.svg"
               alt="CleanData Studio logo"
               className="w-8 h-8 rounded object-cover"
             />
@@ -102,7 +102,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   aria-current={active ? 'page' : undefined}
                   className={`flex items-center gap-space-100 px-space-100 py-space-75 rounded font-label text-label-md transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active
-                      ? 'bg-olive-dark/30 text-olive-light'
+                      ? 'bg-accent-dark/30 text-accent-light'
                       : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
                   }`}
                 >
@@ -121,7 +121,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               onNavigate={onNavigate}
               className="p-space-100 rounded-md bg-surface-elevated border border-outline flex items-center gap-space-100 hover:border-primary/40 transition-colors"
             >
-              <div className="w-8 h-8 shrink-0 rounded-full bg-olive-dark flex items-center justify-center font-label text-label-sm text-text-primary">
+              <div className="w-8 h-8 shrink-0 rounded-full bg-accent-dark flex items-center justify-center font-label text-label-sm text-text-primary">
                 {getInitials(profile?.full_name || user.email)}
               </div>
               <div className="min-w-0">
@@ -161,7 +161,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           className="flex items-center gap-space-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
         >
           <img
-            src="/logo-mark.png"
+            src="/favicon.svg"
             alt="CleanData Studio logo"
             className="w-8 h-8 rounded object-cover"
           />
@@ -195,7 +195,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           <div className="flex items-center justify-between pb-space-200 border-b border-outline">
             <div className="flex items-center gap-space-100">
               <img
-                src="/logo-mark.png"
+                src="/favicon.svg"
                 alt="CleanData Studio logo"
                 className="w-8 h-8 rounded object-cover"
               />
@@ -226,7 +226,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   aria-current={active ? 'page' : undefined}
                   className={`flex items-center gap-space-100 px-space-200 py-space-100 rounded-md border font-title text-title-md ${
                     active
-                      ? 'border-primary/50 bg-olive-dark/25 text-olive-light'
+                      ? 'border-primary/50 bg-accent-dark/25 text-accent-light'
                       : 'border-outline bg-surface text-text-primary'
                   }`}
                 >
@@ -265,7 +265,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       )}
 
       {/* Main Content Viewport */}
-      <div className="flex-1 flex flex-col min-w-0 bg-background">
+      <div className="flex-1 flex flex-col min-w-0 bg-transparent">
         {!hideHeader && title && (
           <div className="px-space-200 lg:px-space-400 pt-space-300 lg:pt-space-400">
             <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-space-200 pb-space-300 border-b border-outline">

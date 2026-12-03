@@ -274,7 +274,7 @@ export const ApiUsageCard: React.FC<ApiUsageCardProps> = ({
                   onClick={() =>
                     onNavigate(resolvedApiAccess ? '/dashboard/api-keys' : '/dashboard/billing')
                   }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-olive-light shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-accent-light shrink-0 cursor-pointer"
                 >
                   <span>{resolvedApiAccess ? 'View API Keys' : 'Compare Plans'}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

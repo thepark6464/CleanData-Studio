@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Footer } from './components/Footer';
 import { TopBar } from './components/TopBar';
 import { AuroraBackdrop } from './components/motion/AuroraBackdrop';
+import { CursorLight } from './components/motion/CursorLight';
 import { AuthProvider, useAuth } from './lib/auth/AuthContext';
 import { useAppRouter } from './lib/router';
 import { clearManagedSeoMetadata, syncRouteSeoMetadata } from './lib/seo/routeMeta';
@@ -62,6 +63,9 @@ function AppShell() {
         Skip to content
       </a>
 
+      <AuroraBackdrop />
+      <CursorLight />
+
       {isAppShellRoute ? (
         <>
           {route === '/cleaner' && (
@@ -87,8 +91,6 @@ function AppShell() {
         </>
       ) : (
         <>
-          <AuroraBackdrop />
-
           <TopBar
             currentRoute={route}
             onNavigate={navigate}
@@ -99,7 +101,7 @@ function AppShell() {
             onSignOut={handleSignOut}
           />
 
-          <main id="main-content" className="flex-1">
+          <main id="main-content" className="relative z-10 flex-1">
             {route === '/' && <LandingPage onNavigate={navigate} />}
             {route === '/pricing' && <PricingPage onNavigate={navigate} />}
             {route === '/developers' && <DevelopersPage onNavigate={navigate} />}

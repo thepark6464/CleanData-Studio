@@ -11,7 +11,7 @@ const LINK_CLASS =
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="border-t border-outline bg-background py-space-500 px-space-200 lg:px-space-400">
+    <footer className="relative z-10 border-t border-white/10 bg-background/60 backdrop-blur-xl py-space-500 px-space-200 lg:px-space-400">
       <div className="mx-auto max-w-[1200px] space-y-space-400">
         <div className="grid grid-cols-1 gap-space-400 md:grid-cols-12">
           <div className="space-y-space-100 md:col-span-5">
@@ -21,7 +21,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               className="inline-flex items-center gap-space-100 rounded-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <img
-                src="/logo-mark.png"
+                src="/favicon.svg"
                 alt="CleanData Studio logo"
                 className="w-space-300 h-space-300 rounded-sm object-cover"
               />
