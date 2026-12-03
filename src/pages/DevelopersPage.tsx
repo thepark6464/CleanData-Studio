@@ -3,6 +3,14 @@ import { ArrowRight, KeyRound, ShieldCheck, Terminal } from 'lucide-react';
 import { CodeBlock } from '../components/ui/CodeBlock';
 import { useAuth } from '../lib/auth/AuthContext';
 import type { AppRoute } from '../lib/router';
+import { RevealSection } from '../components/motion/RevealSection';
+import {
+  RevealHeading,
+  RevealMedia,
+  RevealStaggerGrid,
+  RevealStaggerItem,
+  RevealText,
+} from '../components/motion/ScrollReveal';
 
 interface DevelopersPageProps {
   onNavigate?: (to: AppRoute) => void;
@@ -100,22 +108,26 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
 
   return (
     <div className="mx-auto max-w-[1160px] space-y-space-500 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
-      <div className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400 flex flex-col gap-space-200 sm:flex-row sm:items-end sm:justify-between">
+      <div className="glass-surface rounded-md p-space-300 sm:p-space-400 flex flex-col gap-space-200 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl space-y-space-100">
           <p className="inline-flex items-center gap-1.5 font-label text-label-sm text-primary">
             <Terminal className="h-3.5 w-3.5 text-accent-light" aria-hidden="true" />
             <span>CleanData REST API v1</span>
           </p>
-          <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
+          <RevealHeading
+            as="h1"
+            immediate
+            className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance"
+          >
             One cleaning engine behind a predictable REST API
-          </h1>
-          <p className="font-body text-body-md leading-relaxed text-text-secondary">
+          </RevealHeading>
+          <RevealText immediate delay={0.12} className="font-body text-body-md leading-relaxed text-text-secondary">
             Submit CSV and XLSX files via multipart upload, apply deterministic cleaning rules with idempotency keys, and inspect structured quality reports. Authenticate with{' '}
             <code className="font-mono text-xs text-accent-light bg-surface-elevated px-1.5 py-0.5 rounded border border-outline">
               Authorization: Bearer cd_live_...
             </code>{' '}
             on Pro (60 req/min) or Business (240 req/min).
-          </p>
+          </RevealText>
         </div>
 
         {onNavigate && (
@@ -134,11 +146,11 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
       </div>
 
       {/* Quick Start */}
-      <section aria-labelledby="quickstart-heading" className="space-y-space-200">
+      <RevealSection aria-labelledby="quickstart-heading" className="space-y-space-200">
         <div className="flex flex-wrap items-center justify-between gap-space-100">
-          <h2 id="quickstart-heading" className="font-heading text-heading-card text-text-primary">
+          <RevealHeading id="quickstart-heading" className="font-heading text-heading-card text-text-primary">
             Quick Start Example
-          </h2>
+          </RevealHeading>
           <div className="glass-segmented inline-flex rounded p-1" role="tablist">
             <button
               type="button"
@@ -169,20 +181,22 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
           </div>
         </div>
 
-        <CodeBlock
-          language={sdkTab}
-          label={sdkTab === 'python' ? 'python · POST /v1/clean' : 'javascript · POST /v1/clean'}
-          code={sdkTab === 'python' ? PYTHON_EXAMPLE : JS_EXAMPLE}
-        />
-      </section>
+        <RevealMedia>
+          <CodeBlock
+            language={sdkTab}
+            label={sdkTab === 'python' ? 'python · POST /v1/clean' : 'javascript · POST /v1/clean'}
+            code={sdkTab === 'python' ? PYTHON_EXAMPLE : JS_EXAMPLE}
+          />
+        </RevealMedia>
+      </RevealSection>
 
       {/* Endpoint Reference */}
-      <section aria-labelledby="endpoints-heading" className="space-y-space-200">
-        <h2 id="endpoints-heading" className="font-heading text-heading-card text-text-primary">
+      <RevealSection aria-labelledby="endpoints-heading" className="space-y-space-200">
+        <RevealHeading id="endpoints-heading" className="font-heading text-heading-card text-text-primary">
           REST Endpoints Contract (<code className="font-mono text-accent-light">/v1</code>)
-        </h2>
+        </RevealHeading>
 
-        <div className="glass-table-wrap overflow-x-auto rounded-md">
+        <RevealMedia className="glass-table-wrap overflow-x-auto rounded-md">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="border-b border-outline bg-surface-elevated text-text-secondary">
               <tr>
@@ -205,46 +219,47 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
               ))}
             </tbody>
           </table>
-        </div>
-      </section>
+        </RevealMedia>
+      </RevealSection>
 
       {/* Credits & Usage Sample Payloads */}
-      <section aria-labelledby="account-endpoints-heading" className="space-y-space-200">
-        <h2 id="account-endpoints-heading" className="font-heading text-heading-card text-text-primary">
+      <RevealSection aria-labelledby="account-endpoints-heading" className="space-y-space-200">
+        <RevealHeading id="account-endpoints-heading" className="font-heading text-heading-card text-text-primary">
           Credits &amp; Usage Responses
-        </h2>
-        <div className="grid grid-cols-1 gap-space-300 lg:grid-cols-2">
-          <div className="space-y-space-100">
+        </RevealHeading>
+        <RevealStaggerGrid className="grid grid-cols-1 gap-space-300 lg:grid-cols-2" staggerDelay={0.1}>
+          <RevealStaggerItem className="space-y-space-100">
             <h3 className="font-label text-label-sm text-text-secondary">
               <code className="font-mono text-accent-light">GET /v1/credits</code> — Wallet Balances
             </h3>
             <CodeBlock language="json" label="application/json · 200" code={CREDITS_SAMPLE_JSON} />
-          </div>
-          <div className="space-y-space-100">
+          </RevealStaggerItem>
+          <RevealStaggerItem className="space-y-space-100">
             <h3 className="font-label text-label-sm text-text-secondary">
               <code className="font-mono text-accent-light">GET /v1/usage</code> — Rate Limit &amp; Logs
             </h3>
             <CodeBlock language="json" label="application/json · 200" code={USAGE_SAMPLE_JSON} />
-          </div>
-        </div>
-      </section>
+          </RevealStaggerItem>
+        </RevealStaggerGrid>
+      </RevealSection>
 
       {/* Error format & SSRF note */}
-      <section className="grid grid-cols-1 gap-space-300 lg:grid-cols-2">
-        <div className="space-y-space-100">
-          <h2 className="font-title text-title-md text-text-primary">
-            Consistent JSON Error Format
-          </h2>
-          <CodeBlock language="json" label="application/json · 402" code={ERROR_JSON_EXAMPLE} />
-        </div>
-
-        <div className="bg-surface border border-outline rounded-md p-space-300 space-y-space-100 text-xs text-text-secondary leading-relaxed">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
+      <RevealSection className="space-y-space-200">
+        <RevealStaggerGrid className="grid grid-cols-1 gap-space-300 lg:grid-cols-2" staggerDelay={0.1}>
+          <RevealStaggerItem className="space-y-space-100">
             <h2 className="font-title text-title-md text-text-primary">
-              Security &amp; Ingestion Rules
+              Consistent JSON Error Format
             </h2>
-          </div>
+            <CodeBlock language="json" label="application/json · 402" code={ERROR_JSON_EXAMPLE} />
+          </RevealStaggerItem>
+
+          <RevealStaggerItem className="glass-surface rounded-md p-space-300 space-y-space-100 text-xs text-text-secondary leading-relaxed">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
+              <h2 className="font-title text-title-md text-text-primary">
+                Security &amp; Ingestion Rules
+              </h2>
+            </div>
           <p>
             <strong className="font-semibold text-text-primary">Uploaded Files Only (No Remote URLs):</strong>{' '}
             First-release API endpoints accept multipart file uploads only—remote dataset URL fetching is intentionally disabled to eliminate SSRF exposure.
@@ -257,8 +272,9 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
             <strong className="font-semibold text-text-primary">Idempotency &amp; Rate Limits:</strong>{' '}
             Include <code className="font-mono text-accent-light">Idempotency-Key</code> on <code className="font-mono text-accent-light">POST /v1/clean</code> retries to prevent duplicate credit reservation. Rate-limited responses return <code className="font-mono text-accent-light">429</code> with <code className="font-mono text-accent-light">Retry-After</code> and <code className="font-mono text-accent-light">X-RateLimit-*</code> headers.
           </p>
-        </div>
-      </section>
+          </RevealStaggerItem>
+        </RevealStaggerGrid>
+      </RevealSection>
     </div>
   );
 };

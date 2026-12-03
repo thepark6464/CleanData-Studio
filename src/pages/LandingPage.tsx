@@ -23,6 +23,13 @@ import messyCustomersFixture from '../../fixtures/messy_customers.csv?raw';
 import { formatInrFromPaise, SUBSCRIPTION_PLANS } from '../config/pricing';
 import { AppLink, type AppRoute } from '../lib/router';
 import { RevealSection } from '../components/motion/RevealSection';
+import {
+  RevealHeading,
+  RevealMedia,
+  RevealStaggerGrid,
+  RevealStaggerItem,
+  RevealText,
+} from '../components/motion/ScrollReveal';
 import { TaglineReveal } from '../components/motion/TaglineReveal';
 import { DataCleaningBackground } from '../components/motion/DataCleaningBackground';
 
@@ -207,18 +214,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </span>
             </div>
 
-            <h1 id="hero-heading" className="heading-1 hero-heading-gradient">
+            <RevealHeading as="h1" id="hero-heading" immediate delay={0.04} className="heading-1 hero-heading-gradient">
               Clean messy spreadsheets
               <br />
               before they break imports
-            </h1>
+            </RevealHeading>
 
-            <p className="max-w-[680px] body-3 text-text-secondary">
+            <RevealText immediate delay={0.14} className="max-w-[680px] body-3 text-text-secondary">
               Inspect CSV and Excel files, resolve ambiguous dates, validate emails and phone numbers, and preview every deterministic cell change locally in your browser.
-            </p>
+            </RevealText>
 
             {/* Single Primary CTA Above the Fold (Part A4) */}
-            <div className="pt-space-100">
+            <RevealText as="div" immediate delay={0.2} className="pt-space-100 flex flex-col items-center gap-space-100">
               <AppLink
                 to="/cleaner"
                 onNavigate={onNavigate}
@@ -227,28 +234,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <span>Start cleaning free</span>
                 <ArrowRight size={16} weight="bold" aria-hidden="true" />
               </AppLink>
-            </div>
 
-            {/* Proof Signal Directly Under Primary CTA */}
-            <p className="inline-flex flex-wrap items-center justify-center gap-space-75 caption-2 text-text-muted pt-space-50">
-              <ShieldCheck size={16} weight="fill" className="text-on-success-tint shrink-0" aria-hidden="true" />
-              <span>
-                Fixture quality rises from{' '}
-                <span className="font-mono text-text-secondary tabular-nums">
-                  {samplePreview.result.report.qualityBefore.score}
-                </span>{' '}
-                to{' '}
-                <span className="font-mono text-accent-light tabular-nums">
-                  {samplePreview.result.report.qualityAfter.score}/100
-                </span>{' '}
-                · Files under 5 MB stay in browser memory
-              </span>
-            </p>
+              {/* Proof Signal Directly Under Primary CTA */}
+              <p className="inline-flex flex-wrap items-center justify-center gap-space-75 caption-2 text-text-muted pt-space-50">
+                <ShieldCheck size={16} weight="fill" className="text-on-success-tint shrink-0" aria-hidden="true" />
+                <span>
+                  Fixture quality rises from{' '}
+                  <span className="font-mono text-text-secondary tabular-nums">
+                    {samplePreview.result.report.qualityBefore.score}
+                  </span>{' '}
+                  to{' '}
+                  <span className="font-mono text-accent-light tabular-nums">
+                    {samplePreview.result.report.qualityAfter.score}/100
+                  </span>{' '}
+                  · Files under 5 MB stay in browser memory
+                </span>
+              </p>
+            </RevealText>
           </div>
 
           {/* Interactive Frosted Glass Product Preview Frame */}
-          <div
+          <RevealMedia
             id="product-preview"
+            immediate
+            delay={0.26}
             className="mx-auto mt-space-600 max-w-[1200px] glass-surface-elevated rounded-2xl overflow-hidden"
           >
             <div className="bg-white/[0.04] border-b border-white/10 px-space-200 py-space-100 flex flex-wrap items-center justify-between gap-space-100">
@@ -414,7 +423,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 </AppLink>
               </div>
             </div>
-          </div>
+          </RevealMedia>
         </div>
       </section>
 
@@ -426,16 +435,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       >
         <div className="max-w-[1200px] mx-auto">
           <div className="max-w-[680px] mb-space-500 flex flex-col gap-space-100">
-            <h2 id="compare-heading" className="heading-2 text-text-primary">
+            <RevealHeading id="compare-heading" className="heading-2 text-text-primary">
               Stop fixing broken imports by hand
-            </h2>
-            <p className="body-3 text-text-secondary">
+            </RevealHeading>
+            <RevealText delay={0.12} className="body-3 text-text-secondary">
               Compare raw CRM and order exports alongside cleaned rows with translucent cyan highlights marking every modified cell.
-            </p>
+            </RevealText>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-space-300">
-            <div className="glass-surface rounded-2xl p-space-200 flex flex-col gap-space-200">
+          <RevealStaggerGrid className="grid grid-cols-1 lg:grid-cols-2 gap-space-300" staggerDelay={0.11}>
+            <RevealStaggerItem className="glass-surface rounded-2xl p-space-200 flex flex-col gap-space-200">
               <div className="px-space-200 py-space-100 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-between">
                 <span className="title-4 text-text-secondary">Original messy export</span>
                 <span className="font-mono text-xs text-on-error-tint tabular-nums">
@@ -456,9 +465,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   </div>
                 ))}
               </div>
-            </div>
+            </RevealStaggerItem>
 
-            <div className="glass-card-pro rounded-2xl p-space-200 flex flex-col gap-space-200">
+            <RevealStaggerItem className="glass-card-pro rounded-2xl p-space-200 flex flex-col gap-space-200">
               <div className="px-space-200 py-space-100 rounded-lg bg-sky-500/15 border border-sky-400/25 flex items-center justify-between">
                 <span className="title-4 text-text-primary">Cleaned deterministic output</span>
                 <span className="font-mono text-xs text-accent-light tabular-nums">
@@ -475,8 +484,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
+            </RevealStaggerItem>
+          </RevealStaggerGrid>
         </div>
       </RevealSection>
 
@@ -503,19 +512,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       >
         <div className="max-w-[1200px] mx-auto">
           <div className="max-w-[680px] mb-space-600 flex flex-col gap-space-100">
-            <h2 id="benefits-heading" className="heading-2 text-text-primary">
+            <RevealHeading id="benefits-heading" className="heading-2 text-text-primary">
               Deterministic rules built for real datasets
-            </h2>
-            <p className="body-3 text-text-secondary">
+            </RevealHeading>
+            <RevealText delay={0.12} className="body-3 text-text-secondary">
               No opaque guesswork. Configure repeatable cleaning operations across text, dates, emails, phone numbers, and numeric fields.
-            </p>
+            </RevealText>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-200">
+          <RevealStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-200" staggerDelay={0.095}>
             {BENEFITS.map((benefit) => {
               const Icon = benefit.icon;
               return (
-                <article
+                <RevealStaggerItem
+                  as="article"
                   key={benefit.title}
                   className="glass-surface glass-card-hover rounded-2xl p-space-300 flex flex-col gap-space-200"
                 >
@@ -528,10 +538,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     <h3 className="title-2 text-text-primary">{benefit.title}</h3>
                     <p className="body-6 text-text-secondary">{benefit.description}</p>
                   </div>
-                </article>
+                </RevealStaggerItem>
               );
             })}
-          </div>
+          </RevealStaggerGrid>
         </div>
       </RevealSection>
 
@@ -542,16 +552,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       >
         <div className="max-w-[1200px] mx-auto">
           <div className="max-w-[680px] mb-space-500 flex flex-col gap-space-100">
-            <h2 id="workflow-heading" className="heading-3 text-text-primary">
+            <RevealHeading id="workflow-heading" className="heading-3 text-text-primary">
               Three predictable steps from raw upload to clean export
-            </h2>
+            </RevealHeading>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-space-300">
+          <RevealStaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-space-300" staggerDelay={0.1}>
             {HOW_IT_WORKS.map((item) => {
               const Icon = item.icon;
               return (
-                <article
+                <RevealStaggerItem
+                  as="article"
                   key={item.step}
                   className="glass-surface glass-card-hover rounded-2xl p-space-300 flex flex-col justify-between gap-space-200"
                 >
@@ -565,10 +576,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     <h3 className="title-2 text-text-primary">{item.title}</h3>
                     <p className="body-6 text-text-secondary">{item.description}</p>
                   </div>
-                </article>
+                </RevealStaggerItem>
               );
             })}
-          </div>
+          </RevealStaggerGrid>
         </div>
       </RevealSection>
 
@@ -581,12 +592,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         <div className="max-w-[1200px] mx-auto flex flex-col gap-space-500">
           <div className="flex flex-col gap-space-200 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-[680px] flex flex-col gap-space-100">
-              <h2 id="pricing-heading" className="heading-3 text-text-primary">
+              <RevealHeading id="pricing-heading" className="heading-3 text-text-primary">
                 Simple, predictable INR pricing
-              </h2>
-              <p className="body-3 text-text-secondary">
+              </RevealHeading>
+              <RevealText delay={0.12} className="body-3 text-text-secondary">
                 Clean datasets under 5 MB free in your browser, or run high volume API jobs with monthly credits.
-              </p>
+              </RevealText>
             </div>
             <AppLink
               to="/pricing"
@@ -598,9 +609,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </AppLink>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-200">
+          <RevealStaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-200" staggerDelay={0.095}>
             {SUBSCRIPTION_PLANS.map((plan) => (
-              <article
+              <RevealStaggerItem
+                as="article"
                 key={plan.id}
                 className={`rounded-2xl p-space-300 flex flex-col justify-between gap-space-300 h-full glass-card-hover ${
                   plan.highlighted ? 'glass-card-pro' : 'glass-surface'
@@ -649,24 +661,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 >
                   {plan.id === 'free' ? 'Start cleaning free' : `Choose ${plan.name}`}
                 </AppLink>
-              </article>
+              </RevealStaggerItem>
             ))}
-          </div>
+          </RevealStaggerGrid>
         </div>
       </RevealSection>
 
       {/* 7. FAQ Accordion (6 Real Questions per A2) */}
       <RevealSection id="faq" aria-labelledby="faq-heading" className="py-space-800 px-space-200 lg:px-space-400">
         <div className="max-w-[780px] mx-auto flex flex-col gap-space-300">
-          <h2 id="faq-heading" className="heading-3 text-text-primary">
+          <RevealHeading id="faq-heading" className="heading-3 text-text-primary">
             Frequently asked questions
-          </h2>
+          </RevealHeading>
 
-          <div className="flex flex-col gap-space-100">
+          <RevealStaggerGrid className="flex flex-col gap-space-100" staggerDelay={0.08}>
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
-                <article
+                <RevealStaggerItem
+                  as="article"
                   key={item.question}
                   className="glass-surface rounded-2xl p-space-200 transition-colors duration-300 hover:border-white/25"
                 >
@@ -689,10 +702,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   {isOpen && (
                     <p className="body-6 text-text-secondary mt-space-100">{item.answer}</p>
                   )}
-                </article>
+                </RevealStaggerItem>
               );
             })}
-          </div>
+          </RevealStaggerGrid>
         </div>
       </RevealSection>
 
@@ -703,12 +716,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         className="py-space-800 px-space-200 lg:px-space-400"
       >
         <div className="max-w-[1000px] mx-auto glass-surface-elevated rounded-2xl py-space-700 px-space-300 sm:px-space-600 text-center flex flex-col items-center gap-space-200">
-          <h2 id="final-cta-heading" className="heading-2 max-w-[680px] text-text-primary">
+          <RevealHeading id="final-cta-heading" className="heading-2 max-w-[680px] text-text-primary">
             Ready to clean your next spreadsheet
-          </h2>
-          <p className="max-w-[580px] body-3 text-text-secondary">
+          </RevealHeading>
+          <RevealText delay={0.12} className="max-w-[580px] body-3 text-text-secondary">
             Upload your first CSV or Excel file and inspect every deterministic rule right inside your browser.
-          </p>
+          </RevealText>
           <ul className="flex flex-wrap items-center justify-center gap-x-space-300 gap-y-space-75 caption-2 text-text-secondary">
             {RISK_REVERSALS.map((line) => (
               <li key={line} className="inline-flex items-center gap-space-50">

@@ -9,6 +9,13 @@ import {
 } from 'lucide-react';
 import { MERCHANT_INFO } from '../config/merchant';
 import { AppLink, type AppRoute } from '../lib/router';
+import { RevealSection } from '../components/motion/RevealSection';
+import {
+  RevealHeading,
+  RevealStaggerGrid,
+  RevealStaggerItem,
+  RevealText,
+} from '../components/motion/ScrollReveal';
 
 interface AboutPageProps {
   onNavigate: (to: AppRoute) => void;
@@ -40,30 +47,34 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
     <div className="mx-auto max-w-4xl space-y-space-400 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
       <header className="space-y-space-100">
         <p className="font-label text-label-sm text-primary">About Us</p>
-        <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
+        <RevealHeading
+          as="h1"
+          immediate
+          className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance"
+        >
           About {MERCHANT_INFO.brandName}
-        </h1>
-        <p className="font-body text-body-md leading-relaxed text-text-secondary">
+        </RevealHeading>
+        <RevealText immediate delay={0.12} className="font-body text-body-md leading-relaxed text-text-secondary">
           {MERCHANT_INFO.brandName} is an independent software workbench and REST API built to help teams inspect, clean, validate, and safely export CSV and Excel datasets before importing them into CRMs, billing tools, or databases.
-        </p>
+        </RevealText>
       </header>
 
-      <section
+      <RevealSection
         aria-labelledby="about-operator-heading"
-        className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400 space-y-space-300"
+        className="glass-surface rounded-md p-space-300 sm:p-space-400 space-y-space-300"
       >
         <div className="flex items-start gap-space-100">
           <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-outline bg-surface-elevated text-primary">
             <UserCheck className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h2
+            <RevealHeading
               id="about-operator-heading"
               className="font-title text-title-lg text-text-primary"
             >
               Ownership &amp; Operator Information
-            </h2>
-            <p className="font-body text-body-sm leading-relaxed text-text-secondary">
+            </RevealHeading>
+            <RevealText delay={0.1} className="font-body text-body-sm leading-relaxed text-text-secondary">
               {MERCHANT_INFO.brandName} (available at{' '}
               <a
                 href={MERCHANT_INFO.websiteUrl}
@@ -73,7 +84,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               </a>
               ) is owned and operated by{' '}
               <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>.
-            </p>
+            </RevealText>
           </div>
         </div>
 
@@ -94,20 +105,21 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </dd>
           </div>
         </dl>
-      </section>
+      </RevealSection>
 
-      <section aria-labelledby="about-what-we-do-heading" className="space-y-space-200">
-        <h2
+      <RevealSection aria-labelledby="about-what-we-do-heading" className="space-y-space-200">
+        <RevealHeading
           id="about-what-we-do-heading"
           className="font-heading text-heading-card text-text-primary"
         >
           What {MERCHANT_INFO.brandName} Provides
-        </h2>
-        <div className="grid grid-cols-1 gap-space-200 md:grid-cols-3">
+        </RevealHeading>
+        <RevealStaggerGrid className="grid grid-cols-1 gap-space-200 md:grid-cols-3" staggerDelay={0.1}>
           {CAPABILITIES.map((item) => {
             const Icon = item.icon;
             return (
-              <article
+              <RevealStaggerItem
+                as="article"
                 key={item.title}
                 className="glass-surface glass-card-hover rounded-md p-space-300 space-y-space-100"
               >
@@ -116,22 +128,22 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 </div>
                 <h3 className="font-title text-title-md text-text-primary">{item.title}</h3>
                 <p className="font-body text-body-sm leading-relaxed text-text-secondary">{item.description}</p>
-              </article>
+              </RevealStaggerItem>
             );
           })}
-        </div>
-      </section>
+        </RevealStaggerGrid>
+      </RevealSection>
 
-      <section
+      <RevealSection
         aria-labelledby="about-standards-heading"
-        className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400 space-y-space-200"
+        className="glass-surface rounded-md p-space-300 sm:p-space-400 space-y-space-200"
       >
-        <h2
+        <RevealHeading
           id="about-standards-heading"
           className="font-title text-title-lg text-text-primary"
         >
           Our Operating Commitments
-        </h2>
+        </RevealHeading>
         <ul className="space-y-space-100 font-body text-body-sm text-text-secondary">
           <li className="flex items-start gap-space-100">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -177,7 +189,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <span>Refund &amp; Cancellation Policy</span>
           </AppLink>
         </div>
-      </section>
+      </RevealSection>
     </div>
   );
 };

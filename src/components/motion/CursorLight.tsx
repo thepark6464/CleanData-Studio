@@ -1,151 +1,152 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
-const OUTER_HALO_RADIUS = 410;
-const INNER_CORE_RADIUS = 170;
-const LERP_SPEED = 18;
+const LERP_SPEED = 16;
 const SETTLE_EPSILON = 0.25;
+const GLASS_CARD_SELECTOR = '.glass-surface, .glass-surface-elevated, .glass-card-pro';
 
 export const CursorLight: React.FC = () => {
-  const outerHaloRef = useRef<HTMLDivElement | null>(null);
-  const innerCoreRef = useRef<HTMLDivElement | null>(null);
-
-  const [isLit, setIsLit] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  const isLitRef = useRef(false);
-  const hasPositionRef = useRef(false);
-  const targetPosRef = useRef({ x: 0, y: 0 });
-  const currentPosRef = useRef({ x: 0, y: 0 });
-  const corePosRef = useRef({ x: 0, y: 0 });
-  const rafIdRef = useRef<number | null>(null);
-  const lastTimeRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('matchMedia' in window)) {
-      return;
-    }
-
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const syncMotion = () => setReducedMotion(motionQuery.matches);
-    syncMotion();
-
-    motionQuery.addEventListener('change', syncMotion);
-    return () => {
-      motionQuery.removeEventListener('change', syncMotion);
-    };
-  }, []);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const beamRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') {
       return;
     }
 
-    const isCoarsePointer =
-      'matchMedia' in window && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const overlayEl = overlayRef.current;
+    const beamEl = beamRef.current;
+    if (!overlayEl || !beamEl) return;
 
-    const applyTransforms = (outerX: number, outerY: number, coreX: number, coreY: number) => {
-      if (outerHaloRef.current) {
-        outerHaloRef.current.style.transform = `translate3d(${outerX - OUTER_HALO_RADIUS}px, ${
-          outerY - OUTER_HALO_RADIUS
-        }px, 0)`;
+    const motionQuery =
+      'matchMedia' in window ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const coarseQuery =
+      'matchMedia' in window ? window.matchMedia('(hover: none) and (pointer: coarse)') : null;
+
+    let reducedMotion = motionQuery?.matches ?? false;
+    let isCoarse = coarseQuery?.matches ?? false;
+    let isLit = false;
+    let hasPosition = false;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let rafId: number | null = null;
+    let lastTime: number | null = null;
+    let activeGlassEl: HTMLElement | null = null;
+
+    const clearGlassReflection = () => {
+      if (activeGlassEl) {
+        activeGlassEl.style.removeProperty('--glass-mx');
+        activeGlassEl.style.removeProperty('--glass-my');
+        activeGlassEl = null;
       }
-      if (innerCoreRef.current) {
-        innerCoreRef.current.style.transform = `translate3d(${coreX - INNER_CORE_RADIUS}px, ${
-          coreY - INNER_CORE_RADIUS
-        }px, 0)`;
+    };
+
+    const updateGlassReflection = (clientX: number, clientY: number, targetEl: EventTarget | null) => {
+      const nextCard =
+        targetEl instanceof Element
+          ? (targetEl.closest(GLASS_CARD_SELECTOR) as HTMLElement | null)
+          : null;
+
+      if (activeGlassEl && activeGlassEl !== nextCard) {
+        activeGlassEl.style.removeProperty('--glass-mx');
+        activeGlassEl.style.removeProperty('--glass-my');
       }
+
+      activeGlassEl = nextCard;
+      if (activeGlassEl && !reducedMotion && !isCoarse) {
+        const rect = activeGlassEl.getBoundingClientRect();
+        activeGlassEl.style.setProperty('--glass-mx', `${clientX - rect.left}px`);
+        activeGlassEl.style.setProperty('--glass-my', `${clientY - rect.top}px`);
+      }
+    };
+
+    const applyBeamVars = (x: number, y: number) => {
+      beamEl.style.setProperty('--flashlight-x', `${x}px`);
+      beamEl.style.setProperty('--flashlight-y', `${y}px`);
     };
 
     const stopLoop = () => {
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
       }
-      lastTimeRef.current = null;
+      lastTime = null;
     };
 
     const tick = (now: number) => {
-      const prevTime = lastTimeRef.current ?? now;
+      const prevTime = lastTime ?? now;
       const dt = Math.min((now - prevTime) / 1000, 0.05);
-      lastTimeRef.current = now;
+      lastTime = now;
 
-      const outerAlpha = 1 - Math.exp(-LERP_SPEED * 0.65 * dt);
-      const coreAlpha = 1 - Math.exp(-LERP_SPEED * 1.45 * dt);
+      const alpha = 1 - Math.exp(-LERP_SPEED * dt);
+      currentX += (targetX - currentX) * alpha;
+      currentY += (targetY - currentY) * alpha;
 
-      const target = targetPosRef.current;
-      const curr = currentPosRef.current;
-      const core = corePosRef.current;
+      applyBeamVars(currentX, currentY);
 
-      curr.x += (target.x - curr.x) * outerAlpha;
-      curr.y += (target.y - curr.y) * outerAlpha;
-      core.x += (target.x - core.x) * coreAlpha;
-      core.y += (target.y - core.y) * coreAlpha;
-
-      applyTransforms(curr.x, curr.y, core.x, core.y);
-
-      const outerSettled =
-        Math.abs(target.x - curr.x) < SETTLE_EPSILON &&
-        Math.abs(target.y - curr.y) < SETTLE_EPSILON;
-      const coreSettled =
-        Math.abs(target.x - core.x) < SETTLE_EPSILON &&
-        Math.abs(target.y - core.y) < SETTLE_EPSILON;
-
-      if (outerSettled && coreSettled) {
-        curr.x = target.x;
-        curr.y = target.y;
-        core.x = target.x;
-        core.y = target.y;
-        applyTransforms(curr.x, curr.y, core.x, core.y);
+      if (
+        Math.abs(targetX - currentX) < SETTLE_EPSILON &&
+        Math.abs(targetY - currentY) < SETTLE_EPSILON
+      ) {
+        currentX = targetX;
+        currentY = targetY;
+        applyBeamVars(currentX, currentY);
         stopLoop();
         return;
       }
 
-      rafIdRef.current = window.requestAnimationFrame(tick);
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    const ensureLoop = () => {
-      if (reducedMotion || rafIdRef.current !== null) return;
-      lastTimeRef.current = null;
-      rafIdRef.current = window.requestAnimationFrame(tick);
-    };
-
-    const turnLightsOn = (clientX: number, clientY: number) => {
-      targetPosRef.current = { x: clientX, y: clientY };
-
-      if (!hasPositionRef.current || reducedMotion) {
-        hasPositionRef.current = true;
-        currentPosRef.current = { x: clientX, y: clientY };
-        corePosRef.current = { x: clientX, y: clientY };
-        applyTransforms(clientX, clientY, clientX, clientY);
-      } else {
-        ensureLoop();
+    const turnLightsOn = (clientX: number, clientY: number, targetEl: EventTarget | null) => {
+      if (reducedMotion || isCoarse) {
+        return;
       }
 
-      if (!isLitRef.current) {
-        isLitRef.current = true;
-        setIsLit(true);
+      targetX = clientX;
+      targetY = clientY;
+
+      if (!hasPosition) {
+        hasPosition = true;
+        currentX = clientX;
+        currentY = clientY;
+        applyBeamVars(clientX, clientY);
+      } else if (rafId === null) {
+        lastTime = null;
+        rafId = window.requestAnimationFrame(tick);
+      }
+
+      updateGlassReflection(clientX, clientY, targetEl);
+
+      if (!isLit) {
+        isLit = true;
+        overlayEl.style.opacity = '1';
+        overlayEl.dataset.lightsActive = 'true';
       }
     };
 
     const turnLightsOff = () => {
-      if (!isLitRef.current) return;
-      isLitRef.current = false;
-      hasPositionRef.current = false;
-      setIsLit(false);
+      clearGlassReflection();
+      if (!isLit) return;
+      isLit = false;
+      hasPosition = false;
+      overlayEl.style.opacity = '0';
+      overlayEl.dataset.lightsActive = 'false';
       stopLoop();
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || isCoarsePointer) {
+      if (e.pointerType === 'touch' || isCoarse) {
         turnLightsOff();
         return;
       }
-      turnLightsOn(e.clientX, e.clientY);
+      turnLightsOn(e.clientX, e.clientY, e.target);
     };
 
     const handlePointerEnter = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || isCoarsePointer) return;
-      turnLightsOn(e.clientX, e.clientY);
+      if (e.pointerType === 'touch' || isCoarse) return;
+      turnLightsOn(e.clientX, e.clientY, e.target);
     };
 
     const handleMouseLeave = (e: MouseEvent) => {
@@ -160,48 +161,44 @@ export const CursorLight: React.FC = () => {
       }
     };
 
+    const handleMediaChange = () => {
+      reducedMotion = motionQuery?.matches ?? false;
+      isCoarse = coarseQuery?.matches ?? false;
+      if (reducedMotion || isCoarse) {
+        turnLightsOff();
+      }
+    };
+
     document.addEventListener('pointermove', handlePointerMove, { passive: true });
     document.documentElement.addEventListener('pointerenter', handlePointerEnter, { passive: true });
     document.documentElement.addEventListener('mouseleave', handleMouseLeave);
     window.addEventListener('blur', turnLightsOff);
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    motionQuery?.addEventListener('change', handleMediaChange);
+    coarseQuery?.addEventListener('change', handleMediaChange);
 
     return () => {
       stopLoop();
+      clearGlassReflection();
       document.removeEventListener('pointermove', handlePointerMove);
       document.documentElement.removeEventListener('pointerenter', handlePointerEnter);
       document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('blur', turnLightsOff);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      motionQuery?.removeEventListener('change', handleMediaChange);
+      coarseQuery?.removeEventListener('change', handleMediaChange);
     };
-  }, [reducedMotion]);
+  }, []);
 
   return (
     <div
+      ref={overlayRef}
       aria-hidden="true"
-      data-lights-active={isLit ? 'true' : 'false'}
-      className={`pointer-events-none fixed inset-0 z-30 overflow-hidden mix-blend-screen transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isLit ? 'opacity-100' : 'opacity-0'
-      }`}
+      data-lights-active="false"
+      className="pointer-events-none fixed inset-0 z-[5] overflow-hidden mix-blend-screen opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
-      {/* Ambient site canopy glow that wakes smoothly when cursor enters the site */}
       <div className="cursor-canopy-glow absolute inset-0" />
-
-      {!reducedMotion && (
-        <>
-          {/* Wide atmospheric aurora halo tracking cursor */}
-          <div
-            ref={outerHaloRef}
-            className="cursor-outer-halo absolute left-0 top-0 h-[820px] w-[820px] rounded-full will-change-transform [transform:translate3d(-9999px,-9999px,0)]"
-          />
-
-          {/* Focused soft inner cursor beam */}
-          <div
-            ref={innerCoreRef}
-            className="cursor-inner-core absolute left-0 top-0 h-[340px] w-[340px] rounded-full will-change-transform [transform:translate3d(-9999px,-9999px,0)]"
-          />
-        </>
-      )}
+      <div ref={beamRef} className="cursor-flashlight-beam absolute inset-0" />
     </div>
   );
 };

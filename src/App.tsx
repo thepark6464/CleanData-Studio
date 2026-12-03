@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { Footer } from './components/Footer';
 import { TopBar } from './components/TopBar';
 import { AuroraBackdrop } from './components/motion/AuroraBackdrop';
@@ -123,8 +124,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppShell />
-    </AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
+    </MotionConfig>
   );
 }

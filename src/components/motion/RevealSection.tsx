@@ -1,71 +1,46 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 
 interface RevealSectionProps {
   children: React.ReactNode;
   className?: string;
   id?: string;
   'aria-labelledby'?: string;
+  delay?: number;
 }
+
+const CINEMATIC_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const RevealSection: React.FC<RevealSectionProps> = ({
   children,
   className = '',
   id,
   'aria-labelledby': ariaLabelledBy,
+  delay = 0,
 }) => {
-  const ref = useRef<HTMLElement | null>(null);
-  const [visible, setVisible] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const prefersReduced = useReducedMotion();
+  const hasObserver =
+    typeof window !== 'undefined' && typeof IntersectionObserver !== 'undefined';
 
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = () => setReducedMotion(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -32px 0px' },
+  if (prefersReduced || !hasObserver) {
+    return (
+      <section id={id} aria-labelledby={ariaLabelledBy} className={className}>
+        {children}
+      </section>
     );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const transformClass = reducedMotion
-    ? 'translate-y-0'
-    : visible
-    ? 'translate-y-0'
-    : 'translate-y-8';
+  }
 
   return (
-    <section
-      ref={ref}
+    <motion.section
       id={id}
       aria-labelledby={ariaLabelledBy}
-      className={`transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        visible ? 'opacity-100' : 'opacity-0'
-      } ${transformClass} ${className}`}
+      className={className}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.06 }}
+      transition={{ duration: 0.72, delay, ease: CINEMATIC_EASE }}
     >
       {children}
-    </section>
+    </motion.section>
   );
 };

@@ -11,6 +11,14 @@ import {
 } from '../config/pricing';
 import { useAuth } from '../lib/auth/AuthContext';
 import { AppLink, type AppRoute } from '../lib/router';
+import { RevealSection } from '../components/motion/RevealSection';
+import {
+  RevealHeading,
+  RevealMedia,
+  RevealStaggerGrid,
+  RevealStaggerItem,
+  RevealText,
+} from '../components/motion/ScrollReveal';
 
 interface PricingPageProps {
   onNavigate: (to: AppRoute) => void;
@@ -29,30 +37,34 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
           <Sparkles className="h-3.5 w-3.5 text-accent-light" aria-hidden="true" />
           <span>Transparent INR Pricing</span>
         </p>
-        <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
+        <RevealHeading
+          as="h1"
+          immediate
+          className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance"
+        >
           Predictable plans and pay-as-you-go credit packs
-        </h1>
-        <p className="font-body text-body-md text-text-secondary leading-relaxed">
+        </RevealHeading>
+        <RevealText immediate delay={0.12} className="font-body text-body-md text-text-secondary leading-relaxed">
           Browser cleaning for files up to 5 MB is free with no registration. Server-side processing and API jobs consume 1 credit per {ROWS_PER_CREDIT.toLocaleString()} rows (rounded up), reserved at job creation and fully refunded if a job fails.
-        </p>
+        </RevealText>
       </div>
 
       {/* Interactive Credit Estimator */}
-      <section
+      <RevealSection
         aria-labelledby="credit-calc-heading"
-        className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400"
+        className="glass-surface rounded-md p-space-300 sm:p-space-400"
       >
         <div className="flex flex-col gap-space-300 md:flex-row md:items-center md:justify-between">
           <div className="space-y-space-75 md:max-w-md">
-            <h2
+            <RevealHeading
               id="credit-calc-heading"
               className="font-title text-title-lg text-text-primary"
             >
               Row-to-Credit Estimator
-            </h2>
-            <p className="font-body text-body-sm text-text-secondary leading-relaxed">
+            </RevealHeading>
+            <RevealText delay={0.1} className="font-body text-body-sm text-text-secondary leading-relaxed">
               1 credit = up to 1,000 rows (<code className="font-mono text-accent-light">ceil(rows / 1000)</code>). Estimate server credit consumption before submitting a file.
-            </p>
+            </RevealText>
           </div>
 
           <div className="flex flex-1 flex-col gap-space-200 sm:flex-row sm:items-center sm:justify-end">
@@ -77,17 +89,17 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
             </div>
           </div>
         </div>
-      </section>
+      </RevealSection>
 
       {/* Subscription Plans */}
-      <section aria-labelledby="plans-heading" className="space-y-space-300">
-        <h2 id="plans-heading" className="font-heading text-heading-card text-text-primary">
+      <RevealSection aria-labelledby="plans-heading" className="space-y-space-300">
+        <RevealHeading id="plans-heading" className="font-heading text-heading-card text-text-primary">
           Monthly Subscription Plans
-        </h2>
+        </RevealHeading>
 
-        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2 lg:grid-cols-4">
+        <RevealStaggerGrid className="grid grid-cols-1 gap-space-200 sm:grid-cols-2 lg:grid-cols-4" staggerDelay={0.095}>
           {SUBSCRIPTION_PLANS.map((plan) => (
-            <div
+            <RevealStaggerItem
               key={plan.id}
               className={`flex flex-col justify-between rounded-md p-space-300 glass-card-hover ${
                 plan.highlighted ? 'glass-card-pro' : 'glass-surface'
@@ -141,18 +153,18 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </AppLink>
               </div>
-            </div>
+            </RevealStaggerItem>
           ))}
-        </div>
-      </section>
+        </RevealStaggerGrid>
+      </RevealSection>
 
       {/* Plan Limits Matrix */}
-      <section aria-labelledby="matrix-heading" className="space-y-space-200">
-        <h2 id="matrix-heading" className="font-heading text-heading-card text-text-primary">
+      <RevealSection aria-labelledby="matrix-heading" className="space-y-space-200">
+        <RevealHeading id="matrix-heading" className="font-heading text-heading-card text-text-primary">
           Plan Limits Matrix
-        </h2>
+        </RevealHeading>
 
-        <div className="glass-table-wrap overflow-x-auto rounded-md">
+        <RevealMedia className="glass-table-wrap overflow-x-auto rounded-md">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="border-b border-outline bg-surface-elevated text-text-secondary">
               <tr>
@@ -215,23 +227,23 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
               </tr>
             </tbody>
           </table>
-        </div>
-      </section>
+        </RevealMedia>
+      </RevealSection>
 
       {/* One-Time Credit Packs */}
-      <section aria-labelledby="packs-heading" className="space-y-space-200">
+      <RevealSection aria-labelledby="packs-heading" className="space-y-space-200">
         <div className="space-y-1">
-          <h2 id="packs-heading" className="font-heading text-heading-card text-text-primary">
+          <RevealHeading id="packs-heading" className="font-heading text-heading-card text-text-primary">
             One-Time Credit Packs
-          </h2>
-          <p className="font-body text-body-sm text-text-secondary">
+          </RevealHeading>
+          <RevealText delay={0.1} className="font-body text-body-sm text-text-secondary">
             Purchased credits remain valid for {PURCHASED_CREDIT_EXPIRY_MONTHS} months and are spent only after monthly subscription credits are used.
-          </p>
+          </RevealText>
         </div>
 
-        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2 lg:grid-cols-4">
+        <RevealStaggerGrid className="grid grid-cols-1 gap-space-200 sm:grid-cols-2 lg:grid-cols-4" staggerDelay={0.095}>
           {CREDIT_PACKS.map((pack) => (
-            <div
+            <RevealStaggerItem
               key={pack.id}
               className="glass-surface glass-card-hover flex flex-col justify-between rounded-md p-space-300"
             >
@@ -256,13 +268,13 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
               >
                 {user ? `Buy ${pack.credits} Credits` : 'Sign In to Buy'}
               </AppLink>
-            </div>
+            </RevealStaggerItem>
           ))}
-        </div>
-      </section>
+        </RevealStaggerGrid>
+      </RevealSection>
 
       {/* Policy & Illustrative Revenue Footnote */}
-      <section className="glass-surface-subtle rounded-md p-space-300 text-xs text-text-secondary space-y-space-100">
+      <RevealSection className="glass-surface-subtle rounded-md p-space-300 text-xs text-text-secondary space-y-space-100">
         <p>
           <strong className="font-semibold text-text-primary">Credit &amp; Expiry Policy:</strong>{' '}
           Subscription credits reset monthly and expire at the end of each billing cycle. Purchased credit packs expire after {PURCHASED_CREDIT_EXPIRY_MONTHS} months. Server credits are reserved on job creation, committed only upon completion, and automatically refunded if processing fails.
@@ -291,7 +303,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
             Contact Us
           </AppLink>
         </p>
-      </section>
+      </RevealSection>
     </div>
   );
 };

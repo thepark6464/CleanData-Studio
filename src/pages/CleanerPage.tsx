@@ -40,6 +40,11 @@ import { OperationsPanel } from '../components/OperationsPanel';
 import { QualityScoreCard } from '../components/QualityScoreCard';
 import { ReviewExportPanel } from '../components/ReviewExportPanel';
 import { Stepper } from '../components/ui/Stepper';
+import {
+  RevealHeading,
+  RevealMedia,
+  RevealText,
+} from '../components/motion/ScrollReveal';
 
 interface CleanerPageProps {
   fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -605,9 +610,9 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             </div>
           ) : (
             <div>
-              <h1 className="font-title text-title-lg text-text-primary">
+              <RevealHeading as="h1" immediate className="font-title text-title-lg text-text-primary">
                 Data cleaner workspace
-              </h1>
+              </RevealHeading>
               <p className="flex items-center gap-1.5 font-caption text-caption text-text-secondary">
                 {processingMode === 'browser' ? (
                   <>
@@ -770,19 +775,23 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       {/* Main Content */}
       {!inspection ? (
         <div className="mx-auto w-full max-w-[1160px] space-y-space-300 p-space-200 lg:p-space-400">
-          <Stepper
-            steps={CLEANER_STEPS}
-            currentStep={step}
-            maxReachableStep={maxReachableStep}
-            onSelectStep={(target) => setStep(target)}
-          />
-          <DropzonePanel
-            fileInputRef={fileInputRef}
-            onFileSelected={handleFileSelected}
-            onLoadSampleFixture={handleLoadSampleFixture}
-            error={error}
-            isLoading={isLoading}
-          />
+          <RevealText as="div" immediate delay={0.08}>
+            <Stepper
+              steps={CLEANER_STEPS}
+              currentStep={step}
+              maxReachableStep={maxReachableStep}
+              onSelectStep={(target) => setStep(target)}
+            />
+          </RevealText>
+          <RevealMedia immediate delay={0.14}>
+            <DropzonePanel
+              fileInputRef={fileInputRef}
+              onFileSelected={handleFileSelected}
+              onLoadSampleFixture={handleLoadSampleFixture}
+              error={error}
+              isLoading={isLoading}
+            />
+          </RevealMedia>
         </div>
       ) : (
         <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 min-h-0">
@@ -835,7 +844,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             )}
 
             {workspaceTab === 'results' && serverJob && serverReport && (
-              <div className="bg-surface border border-outline rounded-md p-space-300 space-y-space-200">
+              <div className="glass-surface rounded-md p-space-300 space-y-space-200">
                 <div className="flex flex-col gap-space-100 border-b border-outline pb-space-200 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="font-title text-title-md text-text-primary">
@@ -940,7 +949,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             className="xl:col-span-4 bg-background-secondary p-space-200 lg:p-space-300 flex flex-col gap-space-200"
           >
             {processingMode === 'server' && (
-              <div className="rounded-md border border-outline bg-surface p-space-200 space-y-space-100 text-xs">
+              <div className="glass-surface rounded-md p-space-200 space-y-space-100 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-text-primary">Server Export &amp; Credits</p>
                   <span className="font-mono text-accent-light tabular-nums">

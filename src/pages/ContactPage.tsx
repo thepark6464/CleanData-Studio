@@ -2,6 +2,13 @@ import React from 'react';
 import { CreditCard, Globe, Settings, ShieldCheck, User } from 'lucide-react';
 import { MERCHANT_INFO } from '../config/merchant';
 import { AppLink, type AppRoute } from '../lib/router';
+import { RevealSection } from '../components/motion/RevealSection';
+import {
+  RevealHeading,
+  RevealStaggerGrid,
+  RevealStaggerItem,
+  RevealText,
+} from '../components/motion/ScrollReveal';
 
 interface ContactPageProps {
   onNavigate: (to: AppRoute) => void;
@@ -12,29 +19,33 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
     <div className="mx-auto max-w-4xl space-y-space-400 px-space-200 py-space-500 sm:px-space-300 sm:py-space-700">
       <header className="space-y-space-100">
         <p className="font-label text-label-sm text-primary">Contact Us</p>
-        <h1 className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance">
+        <RevealHeading
+          as="h1"
+          immediate
+          className="font-heading text-heading-section-mobile sm:text-heading-section hero-heading-gradient text-balance"
+        >
           Contact {MERCHANT_INFO.brandName}
-        </h1>
-        <p className="font-body text-body-md leading-relaxed text-text-secondary">
+        </RevealHeading>
+        <RevealText immediate delay={0.12} className="font-body text-body-md leading-relaxed text-text-secondary">
           Operator information and self-service support resources for billing verification, subscription management, and account settings.
-        </p>
+        </RevealText>
       </header>
 
-      <section
+      <RevealSection
         aria-labelledby="contact-details-heading"
-        className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400 space-y-space-300"
+        className="glass-surface rounded-md p-space-300 sm:p-space-400 space-y-space-300"
       >
         <div className="flex flex-col gap-2 border-b border-outline pb-space-200 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2
+            <RevealHeading
               id="contact-details-heading"
               className="font-title text-title-lg text-text-primary"
             >
               Merchant &amp; Operator Details
-            </h2>
-            <p className="font-caption text-caption text-text-secondary">
+            </RevealHeading>
+            <RevealText delay={0.1} className="font-caption text-caption text-text-secondary">
               Official operator information for {MERCHANT_INFO.brandName}.
-            </p>
+            </RevealText>
           </div>
           <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-on-success-tint">
             <ShieldCheck className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
@@ -42,8 +53,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-space-200 sm:grid-cols-2">
-          <div className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-75">
+        <RevealStaggerGrid className="grid grid-cols-1 gap-space-200 sm:grid-cols-2" staggerDelay={0.1}>
+          <RevealStaggerItem className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-75">
             <div className="flex items-center gap-2 font-caption text-caption text-text-muted">
               <User className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Legal Name</span>
@@ -54,9 +65,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
             <p className="font-caption text-caption text-text-secondary">
               Owner &amp; Operator of {MERCHANT_INFO.brandName}
             </p>
-          </div>
+          </RevealStaggerItem>
 
-          <div className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-75">
+          <RevealStaggerItem className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-75">
             <div className="flex items-center gap-2 font-caption text-caption text-text-muted">
               <Globe className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>Official Website</span>
@@ -70,22 +81,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               </a>
             </p>
             <p className="font-caption text-caption text-text-secondary">Web Workbench &amp; REST API</p>
-          </div>
-        </div>
-      </section>
+          </RevealStaggerItem>
+        </RevealStaggerGrid>
+      </RevealSection>
 
-      <section
+      <RevealSection
         aria-labelledby="contact-support-guide-heading"
-        className="bg-surface border border-outline rounded-md p-space-300 sm:p-space-400 space-y-space-200"
+        className="glass-surface rounded-md p-space-300 sm:p-space-400 space-y-space-200"
       >
-        <h2
+        <RevealHeading
           id="contact-support-guide-heading"
           className="font-title text-title-lg text-text-primary"
         >
           Billing, Account &amp; Policy Resources
-        </h2>
-        <div className="grid grid-cols-1 gap-space-200 md:grid-cols-2 text-sm text-text-secondary">
-          <div className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-100">
+        </RevealHeading>
+        <RevealStaggerGrid className="grid grid-cols-1 gap-space-200 md:grid-cols-2 text-sm text-text-secondary" staggerDelay={0.1}>
+          <RevealStaggerItem className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-100">
             <div className="flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-primary" aria-hidden="true" />
               <h3 className="font-title text-title-md text-text-primary">
@@ -103,9 +114,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               </AppLink>
               .
             </p>
-          </div>
+          </RevealStaggerItem>
 
-          <div className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-100">
+          <RevealStaggerItem className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-100">
             <div className="flex items-center gap-2">
               <Settings className="h-4 w-4 text-primary" aria-hidden="true" />
               <h3 className="font-title text-title-md text-text-primary">
@@ -147,9 +158,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               </AppLink>
               .
             </p>
-          </div>
-        </div>
-      </section>
+          </RevealStaggerItem>
+        </RevealStaggerGrid>
+      </RevealSection>
     </div>
   );
 };
