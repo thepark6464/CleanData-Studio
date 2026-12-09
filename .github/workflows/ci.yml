@@ -25,7 +25,7 @@ jobs:
 
       - name: Verify no server secrets leaked into client bundle
         run: |
-          if grep -rnE 'SUPABASE_SERVICE_ROLE_KEY|SUPABASE_JWT_SECRET|API_KEY_PEPPER|DOWNLOAD_SIGNING_SECRET|PAYMENT_KEY_SECRET|PAYMENT_WEBHOOK_SECRET|VITE_.*SECRET' src/ index.html; then
+          if grep -rnE 'SUPABASE_SERVICE_ROLE_KEY|SUPABASE_JWT_SECRET|API_KEY_PEPPER|DOWNLOAD_SIGNING_SECRET|DODO_PAYMENTS_API_KEY|DODO_PAYMENTS_WEBHOOK_KEY|DODO_API_KEY|DODO_WEBHOOK_SECRET|VITE_.*SECRET' src/ index.html; then
             echo "ERROR: Server-only secret identifier found in frontend source."
             exit 1
           fi

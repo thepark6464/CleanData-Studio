@@ -517,7 +517,6 @@ class InMemoryCreditStore:
         ext_payment_id = (
             str(
                 meta.get("dodo_payment_id")
-                or meta.get("cf_payment_id")
                 or meta.get("provider_reference_id")
                 or ""
             ).strip()
@@ -543,7 +542,7 @@ class InMemoryCreditStore:
                 return {"status": "amount_mismatch"}
 
         prev_status = payment["status"]
-        if prev_status in {"paid", "refunded"} and status == "failed":
+        if prev_status in {"paid", "refunded"} and status in {"failed", "pending"}:
             return {"status": "ignored_stale_failure", "payment_id": payment_id}
 
         payment["status"] = status
@@ -731,7 +730,7 @@ class InMemoryCreditStore:
                 if other["user_id"] == user_id and other_id != subscription_id and other["status"] in {"active", "past_due"}:
                     other["status"] = "canceled"
                     other["cancel_at_period_end"] = True
-                    if other.get("provider") in {"dodo", "cashfree", "test_hmac"}:
+                    if other.get("provider") in {"dodo", "test_hmac"}:
                         superseded_ids.append(other_id)
 
             sub["status"] = "active"
@@ -817,6 +816,102 @@ class InMemoryCreditStore:
                 w.subscription_status = "canceled"
                 w.cancel_at_period_end = True
             return {"status": "processed", "subscription_id": subscription_id, "subscription_status": "canceled"}
+
+        if event_kind == "plan_changed":
+            target_name = str(
+                meta.get("resolved_plan_name") or meta.get("item_name") or sub["plan_name"]
+            ).strip()
+            target_plan = PLAN_CATALOG.get(target_name)
+            if not target_plan or target_plan.monthly_price_paise <= 0:
+                return {"status": "plan_not_found"}
+            if currency and currency.upper() != "INR":
+                return {"status": "currency_mismatch"}
+            if amount_paise is not None and amount_paise > 0 and amount_paise != target_plan.monthly_price_paise:
+                return {"status": "amount_mismatch"}
+
+            is_upgrade = target_plan.monthly_credits > plan.monthly_credits
+            plan_changed = target_plan.name != plan.name
+            should_credit_upgrade = (
+                plan_changed
+                and is_upgrade
+                and (
+                    not provider_payment_id
+                    or sub.get("last_credited_payment_id") != provider_payment_id
+                )
+            )
+
+            sub["plan_name"] = target_plan.name
+            sub["status"] = "active"
+            sub["provider"] = provider
+            if meta.get("provider_plan_id") or meta.get("dodo_product_id"):
+                sub["provider_plan_id"] = meta.get("provider_plan_id") or meta.get("dodo_product_id")
+            if checkout_session_id:
+                sub["checkout_session_id"] = checkout_session_id
+            if dodo_customer_id:
+                sub["dodo_customer_id"] = dodo_customer_id
+            if isinstance(meta.get("cancel_at_next_billing_date"), bool):
+                sub["cancel_at_period_end"] = bool(meta["cancel_at_next_billing_date"])
+            if period_end is not None:
+                sub["current_period_end"] = resolved_end
+            elif sub.get("current_period_end") is None:
+                sub["current_period_end"] = resolved_end
+
+            if should_credit_upgrade:
+                sub["last_credited_at"] = now
+                if provider_payment_id:
+                    sub["last_credited_payment_id"] = provider_payment_id
+                self.grant_subscription_credits(
+                    user_id,
+                    target_plan.name,
+                    target_plan.monthly_credits,
+                    sub["current_period_end"],
+                    provider=provider,
+                    provider_subscription_id=subscription_id,
+                )
+            else:
+                w.plan_name = target_plan.name
+                w.subscription_status = "active"
+                w.subscription_provider = provider
+                w.provider_subscription_id = subscription_id
+                w.cancel_at_period_end = bool(sub["cancel_at_period_end"])
+
+            return {
+                "status": "processed",
+                "subscription_id": subscription_id,
+                "subscription_status": "active",
+                "plan_name": target_plan.name,
+                "credited": should_credit_upgrade,
+            }
+
+        if event_kind == "updated":
+            if meta.get("provider_plan_id") or meta.get("dodo_product_id"):
+                sub["provider_plan_id"] = meta.get("provider_plan_id") or meta.get("dodo_product_id")
+            if checkout_session_id:
+                sub["checkout_session_id"] = checkout_session_id
+            if dodo_customer_id:
+                sub["dodo_customer_id"] = dodo_customer_id
+            if period_end is not None:
+                sub["current_period_end"] = period_end
+                if w.provider_subscription_id == subscription_id:
+                    w.subscription_expires_at = period_end
+            if isinstance(meta.get("cancel_at_next_billing_date"), bool):
+                sub["cancel_at_period_end"] = bool(meta["cancel_at_next_billing_date"])
+                if w.provider_subscription_id == subscription_id:
+                    w.cancel_at_period_end = bool(meta["cancel_at_next_billing_date"])
+            return {
+                "status": "processed",
+                "subscription_id": subscription_id,
+                "subscription_status": sub["status"],
+                "credited": False,
+            }
+
+        if event_kind == "pending":
+            return {
+                "status": "processed",
+                "subscription_id": subscription_id,
+                "subscription_status": sub["status"],
+                "credited": False,
+            }
 
         if event_kind == "expired":
             sub["status"] = "expired"

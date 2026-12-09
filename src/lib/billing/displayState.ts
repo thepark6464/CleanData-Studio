@@ -29,12 +29,19 @@ export interface BillingDisplayState {
 export function getSubscriptionStatusBadge(
   status: string | undefined,
   planName: string,
+  cancelAtPeriodEnd = false,
 ): { label: string; tone: string } {
   if (planName === 'Free') {
     return { label: 'Free Tier', tone: 'border-outline bg-surface-elevated text-text-secondary' };
   }
   switch ((status || '').toLowerCase()) {
     case 'active':
+      if (cancelAtPeriodEnd) {
+        return {
+          label: 'Cancelling at period end',
+          tone: 'border-warning/40 bg-warning-tint text-on-warning-tint',
+        };
+      }
       return {
         label: 'Subscription active',
         tone: 'border-success/40 bg-success-tint text-on-success-tint',
@@ -116,7 +123,11 @@ export function resolveBillingDisplayState(params: {
     };
   }
 
-  const badge = getSubscriptionStatusBadge(activePlan.status, activePlan.name);
+  const badge = getSubscriptionStatusBadge(
+    activePlan.status,
+    activePlan.name,
+    Boolean(activePlan.cancel_at_period_end),
+  );
   const subBalance = wallet?.subscription_balance ?? 0;
   const purBalance = wallet?.purchased_balance ?? 0;
 

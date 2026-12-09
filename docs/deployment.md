@@ -20,15 +20,15 @@
   * `SUPABASE_SERVICE_ROLE_KEY`
   * `SUPABASE_JWT_SECRET` (optional legacy HS256 fallback)
   * `PAYMENT_PROVIDER="dodo"`
-  * `DODO_ENVIRONMENT` (`test_mode` for testing, `live_mode` only after full end-to-end verification)
-  * `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`
-  * Manual INR Product IDs: `DODO_PRODUCT_STARTER`, `DODO_PRODUCT_PRO`, `DODO_PRODUCT_BUSINESS`, `DODO_PRODUCT_PACK_10`, `DODO_PRODUCT_PACK_50`, `DODO_PRODUCT_PACK_150`, `DODO_PRODUCT_PACK_500`
+  * `DODO_PAYMENTS_ENVIRONMENT` (`test_mode` on Preview/local dev, `live_mode` on Production after verification)
+  * `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`
+  * Manual INR Product IDs: `DODO_PRODUCT_STARTER`, `DODO_PRODUCT_PRO`, `DODO_PRODUCT_BUSINESS`, `DODO_PRODUCT_CREDITS_10`, `DODO_PRODUCT_CREDITS_50`, `DODO_PRODUCT_CREDITS_150`, `DODO_PRODUCT_CREDITS_500`
 * Provision private storage (`STORAGE_BUCKET=cleandata-private`) with public access disabled.
 
 ### Dodo Payments Dashboard & Webhook Configuration
-* Full step-by-step setup instructions (API keys, manual INR product creation, Standard Webhooks setup, Test-to-Live promotion): see [`docs/dodo-setup.md`](./dodo-setup.md).
-* **Unified Webhook Endpoint**: Register `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` in **Dodo Dashboard → Developer → Webhooks** and subscribe to `payment.succeeded`, `payment.failed`, `refund.succeeded`, `subscription.active`, `subscription.renewed`, `subscription.on_hold`, `subscription.failed`, `subscription.cancelled`, and `subscription.expired`.
-* Signatures are verified via the `standardwebhooks` library (`webhook-id`, `webhook-timestamp`, `webhook-signature`) over the raw request body using `DODO_WEBHOOK_SECRET` (`whsec_...`). Never place Dodo credentials in `VITE_*` variables.
+* Full step-by-step setup instructions (API keys, manual INR product creation, Standard Webhooks setup, Test-to-Live promotion): see [`docs/dodo-payments-setup.md`](./dodo-payments-setup.md).
+* **Unified Webhook Endpoint**: Register `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` in **Dodo Dashboard → Developer → Webhooks** and subscribe to `payment.succeeded`, `payment.failed`, `payment.processing`, `payment.cancelled`, `refund.succeeded`, `subscription.active`, `subscription.updated`, `subscription.renewed`, `subscription.plan_changed`, `subscription.on_hold`, `subscription.failed`, `subscription.cancelled`, and `subscription.expired`.
+* Signatures are verified via the `standardwebhooks` library (`webhook-id`, `webhook-timestamp`, `webhook-signature`) over the raw request body using `DODO_PAYMENTS_WEBHOOK_KEY` (`whsec_...`). Never place Dodo credentials in `VITE_*` variables.
 
 ### Supabase Auth Dashboard Configuration
 * Under **Authentication → URL Configuration**:
@@ -69,7 +69,7 @@ Schedule an hourly or daily cron job / Supabase pg_cron task to invoke `cleanup_
 - [ ] Browser-local cleaning tested on CSV and XLSX up to 5 MB with zero network file upload.
 - [ ] `npm run lint`, `npm test`, and `npm run build` exit `0`.
 - [ ] `pytest -v` passes all cleaning parity, JWT auth, billing/credit, and API key/security suites.
-- [ ] Supabase migrations `0001`–`0008` applied and `supabase/tests/rls_two_user_test.sql` passes.
-- [ ] Dodo Payments Test/Live INR products mapped (`DODO_PRODUCT_*`) and webhook URL `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` registered for `payment.succeeded`, `payment.failed`, `refund.succeeded`, `subscription.active`, `subscription.renewed`, `subscription.on_hold`, `subscription.failed`, `subscription.cancelled`, `subscription.expired` with `DODO_WEBHOOK_SECRET`.
+- [ ] Supabase migrations `0001`–`0009` applied and `supabase/tests/rls_two_user_test.sql` passes.
+- [ ] Dodo Payments Test/Live INR products mapped (`DODO_PRODUCT_*`) and webhook URL `https://cleandata-studio.vercel.app/api/v1/webhooks/payments` registered for all 13 payment, refund, and subscription lifecycle events with `DODO_PAYMENTS_WEBHOOK_KEY`.
 - [ ] `ENVIRONMENT=production` verified so HSTS, CSP, `Permissions-Policy`, and `nosniff` headers are active.
 - [ ] Retention cleanup cron job active for 24h inputs / 7d outputs.

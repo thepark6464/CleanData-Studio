@@ -365,49 +365,94 @@ def test_dodo_adapter_missing_product_or_api_key_raises_503():
     assert "DODO_PRODUCT_PACK_50" in exc2.value.message
 
 
+def _mock_product_payload(product_id: str) -> dict:
+    catalog = {
+        "pdt_pack_10_test": {
+            "is_recurring": False,
+            "price": {"currency": "INR", "price": 4900, "discount": 0, "purchasing_power_parity": False, "type": "one_time_price"},
+        },
+        "pdt_pack_50_test": {
+            "is_recurring": False,
+            "price": {"currency": "INR", "price": 14900, "discount": 0, "purchasing_power_parity": False, "type": "one_time_price"},
+        },
+        "pdt_pro_test": {
+            "is_recurring": True,
+            "price": {
+                "currency": "INR",
+                "price": 79900,
+                "discount": 0,
+                "payment_frequency_count": 1,
+                "payment_frequency_interval": "Month",
+                "subscription_period_count": 12,
+                "subscription_period_interval": "Year",
+                "purchasing_power_parity": False,
+                "type": "recurring_price",
+            },
+        },
+        "pdt_biz_test": {
+            "is_recurring": True,
+            "price": {
+                "currency": "INR",
+                "price": 199900,
+                "discount": 0,
+                "payment_frequency_count": 1,
+                "payment_frequency_interval": "Month",
+                "subscription_period_count": 12,
+                "subscription_period_interval": "Year",
+                "purchasing_power_parity": False,
+                "type": "recurring_price",
+            },
+        },
+    }
+    entry = catalog.get(product_id, {"is_recurring": False, "price": {"currency": "INR", "price": 14900, "discount": 0, "purchasing_power_parity": False, "type": "one_time_price"}})
+    return {
+        "brand_id": "brand_test",
+        "business_id": "bus_test",
+        "created_at": "2026-06-01T00:00:00Z",
+        "credit_entitlements": [],
+        "entitlements": [],
+        "is_recurring": entry["is_recurring"],
+        "license_key_enabled": False,
+        "metadata": {},
+        "price": entry["price"],
+        "product_id": product_id,
+        "tax_category": "saas",
+        "updated_at": "2026-06-01T00:00:00Z",
+    }
+
+
 def test_dodo_checkout_sessions_and_return_url_payload_and_redacted_logging():
+    import httpx as real_httpx
+
     captured: list[tuple[str, dict]] = []
     logged_events: list[tuple[str, dict]] = []
 
-    class _FakeResp:
-        def __init__(self, status_code: int, body: dict):
-            self.status_code = status_code
-            self._body = body
-            self.content = json.dumps(body).encode("utf-8")
-            self.text = self.content.decode("utf-8")
-
-        def json(self):
-            return self._body
-
-    class _FakeClient:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            return False
-
-        async def post(self, url, **kwargs):
-            payload = kwargs.get("json") or {}
+    def _handler(request: real_httpx.Request) -> real_httpx.Response:
+        url = str(request.url)
+        if request.method == "GET" and "/products/" in url:
+            pid = url.rsplit("/products/", 1)[-1].split("?")[0]
+            return real_httpx.Response(200, json=_mock_product_payload(pid))
+        if request.method == "POST" and url.endswith("/checkouts"):
+            payload = json.loads(request.content.decode("utf-8"))
             captured.append((url, payload))
             if payload.get("metadata", {}).get("item_name") == "Business":
-                return _FakeResp(
+                return real_httpx.Response(
                     400,
-                    {
+                    json={
                         "code": "invalid_product",
                         "message": "Invalid secret_dodo_key_12345 on request",
                         "api_key": "secret_dodo_key_12345",
                     },
                 )
-            return _FakeResp(
+            idx = len(captured)
+            return real_httpx.Response(
                 200,
-                {
-                    "session_id": f"cks_mock_{len(captured)}",
-                    "checkout_url": f"https://test.checkout.dodopayments.com/session/cks_mock_{len(captured)}",
+                json={
+                    "session_id": f"cks_mock_{idx}",
+                    "checkout_url": f"https://test.checkout.dodopayments.com/session/cks_mock_{idx}",
                 },
             )
+        return real_httpx.Response(404, json={"detail": "Not found"})
 
     adapter = DodoPaymentAdapter(
         Settings(
@@ -424,8 +469,20 @@ def test_dodo_checkout_sessions_and_return_url_payload_and_redacted_logging():
     def _capture_log(event: str, request_id: str, **meta):
         logged_events.append((event, {"request_id": request_id, **meta}))
 
+    from dodopayments import AsyncDodoPayments
+
+    def _build_mock_sdk(mode):
+        return AsyncDodoPayments(
+            bearer_token=adapter.api_key,
+            environment=mode,
+            webhook_key=adapter.webhook_secret or None,
+            timeout=20.0,
+            max_retries=0,
+            http_client=real_httpx.AsyncClient(transport=real_httpx.MockTransport(_handler)),
+        )
+
     async def _run():
-        with patch("app.services.payments.httpx.AsyncClient", _FakeClient), patch(
+        with patch.object(adapter, "_build_sdk_client", _build_mock_sdk), patch(
             "app.services.payments.log_event", _capture_log
         ):
             ord_res = await adapter.create_order(
@@ -491,77 +548,150 @@ def test_dodo_checkout_sessions_and_return_url_payload_and_redacted_logging():
 
 
 def test_dodo_fetch_session_payment_subscription_and_cancel():
+    import httpx as real_httpx
+
     calls: list[tuple[str, str, dict | None]] = []
 
-    class _FakeResp:
-        def __init__(self, status_code: int, body: dict):
-            self.status_code = status_code
-            self._body = body
-            self.content = json.dumps(body).encode("utf-8")
-            self.text = self.content.decode("utf-8")
-
-        def json(self):
-            return self._body
-
-    class _FakeClient:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            return False
-
-        async def get(self, url, **kwargs):
-            calls.append(("GET", url, kwargs.get("params")))
-            if url.endswith("/checkouts/cks_ord_1"):
-                return _FakeResp(200, {"session_id": "cks_ord_1", "payment_id": "pay_ord_1"})
-            if url.endswith("/payments/pay_ord_1"):
-                return _FakeResp(
-                    200,
-                    {
-                        "payment_id": "pay_ord_1",
-                        "status": "succeeded",
-                        "total_amount": 14900,
-                        "currency": "INR",
-                        "checkout_session_id": "cks_ord_1",
-                        "product_cart": [{"product_id": "pdt_pack_50_test", "quantity": 1}],
-                        "customer": {"customer_id": "cus_1", "email": "u@example.com"},
-                        "metadata": {"user_id": "u-1", "checkout_ref": "cd_ord_1"},
-                    },
-                )
-            if url.endswith("/checkouts/cks_sub_1"):
-                return _FakeResp(200, {"session_id": "cks_sub_1", "subscription_id": "sub_live_1"})
-            if url.endswith("/subscriptions/sub_live_1"):
-                return _FakeResp(
-                    200,
-                    {
-                        "subscription_id": "sub_live_1",
-                        "status": "active",
-                        "product_id": "pdt_pro_test",
-                        "recurring_pre_tax_amount": 79900,
-                        "currency": "INR",
-                        "next_billing_date": "2026-07-20T00:00:00Z",
-                        "checkout_session_id": "cks_sub_1",
-                        "customer": {"customer_id": "cus_1", "email": "u@example.com"},
-                        "metadata": {"user_id": "u-1", "plan_name": "Pro"},
-                    },
-                )
-            if url.endswith("/payments"):
-                return _FakeResp(200, {"items": [{"payment_id": "pay_sub_1", "status": "succeeded"}]})
-            return _FakeResp(404, {})
-
-        async def patch(self, url, **kwargs):
-            calls.append(("PATCH", url, kwargs.get("json")))
-            return _FakeResp(200, {"subscription_id": "sub_live_1", "status": "cancelled"})
+    def _handler(request: real_httpx.Request) -> real_httpx.Response:
+        url = str(request.url).split("?")[0]
+        body_json = json.loads(request.content.decode("utf-8")) if request.content else None
+        calls.append((request.method, url, body_json))
+        if request.method == "GET" and url.endswith("/checkouts/cks_ord_1"):
+            return real_httpx.Response(
+                200,
+                json={"id": "cks_ord_1", "created_at": "2026-06-01T00:00:00Z", "payment_id": "pay_ord_1"},
+            )
+        if request.method == "GET" and url.endswith("/payments/pay_ord_1"):
+            return real_httpx.Response(
+                200,
+                json={
+                    "payment_id": "pay_ord_1",
+                    "billing": {"country": "IN"},
+                    "brand_id": "brand_1",
+                    "business_id": "bus_1",
+                    "created_at": "2026-06-01T00:00:00Z",
+                    "digital_products_delivered": False,
+                    "disputes": [],
+                    "refunds": [],
+                    "settlement_amount": 14900,
+                    "settlement_currency": "INR",
+                    "status": "succeeded",
+                    "total_amount": 14900,
+                    "currency": "INR",
+                    "checkout_session_id": "cks_ord_1",
+                    "product_cart": [{"product_id": "pdt_pack_50_test", "quantity": 1}],
+                    "customer": {"customer_id": "cus_1", "email": "u@example.com", "name": "U"},
+                    "metadata": {"user_id": "u-1", "checkout_ref": "cd_ord_1"},
+                },
+            )
+        if request.method == "GET" and url.endswith("/checkouts/cks_sub_1"):
+            return real_httpx.Response(
+                200,
+                json={
+                    "id": "cks_sub_1",
+                    "created_at": "2026-06-01T00:00:00Z",
+                    "subscription_id": "sub_live_1",
+                },
+            )
+        if request.method == "GET" and url.endswith("/subscriptions/sub_live_1"):
+            return real_httpx.Response(
+                200,
+                json={
+                    "subscription_id": "sub_live_1",
+                    "status": "active",
+                    "product_id": "pdt_pro_test",
+                    "quantity": 1,
+                    "recurring_pre_tax_amount": 79900,
+                    "currency": "INR",
+                    "next_billing_date": "2026-07-20T00:00:00Z",
+                    "previous_billing_date": "2026-06-20T00:00:00Z",
+                    "created_at": "2026-06-20T00:00:00Z",
+                    "cancel_at_next_billing_date": False,
+                    "on_demand": False,
+                    "payment_frequency_count": 1,
+                    "payment_frequency_interval": "Month",
+                    "subscription_period_count": 12,
+                    "subscription_period_interval": "Year",
+                    "tax_inclusive": True,
+                    "trial_period_days": 0,
+                    "addons": [],
+                    "billing": {"country": "IN"},
+                    "brand_id": "brand_1",
+                    "meters": [],
+                    "checkout_session_id": "cks_sub_1",
+                    "customer": {"customer_id": "cus_1", "email": "u@example.com", "name": "U"},
+                    "metadata": {"user_id": "u-1", "plan_name": "Pro"},
+                },
+            )
+        if request.method == "GET" and url.endswith("/payments"):
+            return real_httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "payment_id": "pay_sub_1",
+                            "status": "succeeded",
+                            "brand_id": "brand_1",
+                            "created_at": "2026-06-20T00:00:00Z",
+                            "currency": "INR",
+                            "customer": {"customer_id": "cus_1", "email": "u@example.com", "name": "U"},
+                            "digital_products_delivered": False,
+                            "has_license_key": False,
+                            "metadata": {},
+                            "total_amount": 79900,
+                        }
+                    ]
+                },
+            )
+        if request.method == "PATCH" and url.endswith("/subscriptions/sub_live_1"):
+            return real_httpx.Response(
+                200,
+                json={
+                    "subscription_id": "sub_live_1",
+                    "status": "cancelled",
+                    "product_id": "pdt_pro_test",
+                    "quantity": 1,
+                    "recurring_pre_tax_amount": 79900,
+                    "currency": "INR",
+                    "next_billing_date": "2026-07-20T00:00:00Z",
+                    "previous_billing_date": "2026-06-20T00:00:00Z",
+                    "created_at": "2026-06-20T00:00:00Z",
+                    "cancel_at_next_billing_date": False,
+                    "on_demand": False,
+                    "payment_frequency_count": 1,
+                    "payment_frequency_interval": "Month",
+                    "subscription_period_count": 12,
+                    "subscription_period_interval": "Year",
+                    "tax_inclusive": True,
+                    "trial_period_days": 0,
+                    "addons": [],
+                    "billing": {"country": "IN"},
+                    "brand_id": "brand_1",
+                    "meters": [],
+                    "customer": {"customer_id": "cus_1", "email": "u@example.com", "name": "U"},
+                    "metadata": {},
+                },
+            )
+        return real_httpx.Response(404, json={})
 
     adapter = DodoPaymentAdapter(
         Settings(dodo_environment="test_mode", dodo_api_key="dodo_key_1234")
     )
 
+    from dodopayments import AsyncDodoPayments
+
+    def _build_mock_sdk(mode):
+        return AsyncDodoPayments(
+            bearer_token=adapter.api_key,
+            environment=mode,
+            webhook_key=adapter.webhook_secret or None,
+            timeout=20.0,
+            max_retries=0,
+            http_client=real_httpx.AsyncClient(transport=real_httpx.MockTransport(_handler)),
+        )
+
     async def _run():
-        with patch("app.services.payments.httpx.AsyncClient", _FakeClient):
+        with patch.object(adapter, "_build_sdk_client", _build_mock_sdk):
             ord_ver = await adapter.fetch_order_status("cd_ord_1", session_id="cks_ord_1")
             sub_ver = await adapter.fetch_subscription_status("cd_sub_1", session_id="cks_sub_1")
             cancel_res = await adapter.cancel_subscription("sub_live_1")
@@ -1310,7 +1440,7 @@ def test_verify_rejects_product_and_amount_mismatch(tmp_path):
     assert bad_amt.json()["error"]["code"] == "PAYMENT_AMOUNT_MISMATCH"
 
 
-def test_dodo_cancel_safely_skips_legacy_cashfree_subscription_id_when_canceling():
+def test_dodo_cancel_safely_skips_legacy_non_dodo_subscription_id_when_canceling():
     from app.routes.billing import _cancel_superseded_paid_subscriptions
     from app.services.credits import InMemoryCreditStore
 
@@ -2043,3 +2173,528 @@ def test_api_keys_route_maps_supabase_failure_to_503():
 
     assert resp.status_code == 503
     assert resp.json()["error"]["code"] == "BILLING_DATABASE_AUTH_ERROR"
+
+
+# ---------------------------------------------------------------------------
+# Comprehensive Dodo Payments Environment, Catalog, Webhook & SQL Hardening Tests
+# ---------------------------------------------------------------------------
+
+
+def test_dodo_environment_var_precedence_conflicts_and_vercel_guardrails(monkeypatch):
+    # 1. Canonical DODO_PAYMENTS_* vars resolve cleanly
+    cfg = Settings(
+        environment="production",
+        dodo_payments_environment="live_mode",
+        dodo_payments_api_key="dodo_live_secret",
+        dodo_payments_webhook_key=TEST_WHSEC_SECRET,
+        dodo_product_starter="pdt_live_starter",
+        dodo_product_pro="pdt_live_pro",
+        dodo_product_business="pdt_live_business",
+        dodo_product_credits_10="pdt_live_c10",
+        dodo_product_credits_50="pdt_live_c50",
+        dodo_product_credits_150="pdt_live_c150",
+        dodo_product_credits_500="pdt_live_c500",
+    )
+    assert cfg.validate_dodo_configuration(require_webhook_key=True) == "live_mode"
+    assert cfg.dodo_base_url == "https://live.dodopayments.com"
+    assert cfg.resolve_dodo_product_id("credit_pack", "50 Credits") == "pdt_live_c50"
+
+    # 2. Invalid DODO_PAYMENTS_ENVIRONMENT fails closed
+    bad_env_cfg = Settings(
+        dodo_payments_environment="staging",
+        dodo_payments_api_key="dodo_key",
+    )
+    with pytest.raises(ApiServiceError) as exc_bad_env:
+        bad_env_cfg.validate_dodo_configuration()
+    assert exc_bad_env.value.status_code == 503
+    assert exc_bad_env.value.code == "INVALID_PAYMENT_ENVIRONMENT"
+
+    # 3. Conflicting canonical + alias environment fails closed
+    conflict_cfg = Settings(
+        dodo_payments_environment="test_mode",
+        dodo_environment="live_mode",
+        dodo_payments_api_key="dodo_key",
+    )
+    with pytest.raises(ApiServiceError) as exc_conflict:
+        conflict_cfg.validate_dodo_configuration()
+    assert exc_conflict.value.status_code == 503
+    assert exc_conflict.value.code == "INVALID_PAYMENT_ENVIRONMENT"
+
+    # 4. Vercel Preview rejects live_mode; accepts test_mode
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    preview_live = Settings(
+        environment="production",
+        dodo_payments_environment="live_mode",
+        dodo_payments_api_key="dodo_key",
+    )
+    with pytest.raises(ApiServiceError) as exc_preview:
+        preview_live.validate_dodo_configuration()
+    assert exc_preview.value.code == "PAYMENT_ENVIRONMENT_MISMATCH"
+
+    preview_test = Settings(
+        environment="production",
+        dodo_payments_environment="test_mode",
+        dodo_payments_api_key="dodo_test_key",
+        dodo_product_credits_10="pdt_0NtPDHlpH3Ns1iPubjar1",
+    )
+    assert preview_test.validate_dodo_configuration() == "test_mode"
+
+    # 5. Vercel Production rejects test_mode & rejects Test Mode product IDs in live_mode
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    prod_test = Settings(
+        environment="production",
+        dodo_payments_environment="test_mode",
+        dodo_payments_api_key="dodo_test_key",
+    )
+    with pytest.raises(ApiServiceError) as exc_prod_test:
+        prod_test.validate_dodo_configuration()
+    assert exc_prod_test.value.code == "PAYMENT_ENVIRONMENT_MISMATCH"
+
+    prod_with_test_pdt = Settings(
+        environment="production",
+        dodo_payments_environment="live_mode",
+        dodo_payments_api_key="dodo_live_key",
+        dodo_product_starter="pdt_0NtPDHi6qgmvg1c5xftc2",
+    )
+    with pytest.raises(ApiServiceError) as exc_test_pdt:
+        prod_with_test_pdt.validate_dodo_configuration()
+    assert exc_test_pdt.value.code == "PAYMENT_PRODUCT_MODE_MISMATCH"
+
+    # 6. Duplicate & placeholder product IDs rejected
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
+    dup_cfg = Settings(
+        dodo_payments_environment="test_mode",
+        dodo_payments_api_key="dodo_test_key",
+        dodo_product_starter="pdt_same_id",
+        dodo_product_pro="pdt_same_id",
+    )
+    with pytest.raises(ApiServiceError) as exc_dup:
+        dup_cfg.validate_dodo_configuration()
+    assert exc_dup.value.code == "DUPLICATE_DODO_PRODUCT_ID"
+
+    placeholder_cfg = Settings(
+        dodo_payments_environment="test_mode",
+        dodo_payments_api_key="dodo_test_key",
+        dodo_product_pro="pdt_pro_id",
+    )
+    with pytest.raises(ApiServiceError) as exc_placeholder:
+        placeholder_cfg.validate_dodo_configuration()
+    assert exc_placeholder.value.code == "PAYMENT_PRODUCT_NOT_CONFIGURED"
+
+    # 7. TestHmacPaymentAdapter is NEVER used on Vercel even if payment_provider="test_hmac"
+    from app.services.payments import get_payment_adapter
+
+    vercel_adapter = get_payment_adapter(
+        Settings(environment="development", payment_provider="test_hmac", dodo_payments_environment="test_mode")
+    )
+    assert isinstance(vercel_adapter, DodoPaymentAdapter)
+
+
+def test_dodo_catalog_product_integrity_checks_and_unauthenticated_checkout(tmp_path):
+    import httpx as real_httpx
+
+    # Unauthenticated checkout returns 401
+    client = _make_client(tmp_path)
+    unauth = client.post(
+        "/api/v1/billing/checkout",
+        json={"kind": "credit_pack", "item_name": "10 Credits"},
+    )
+    assert unauth.status_code == 401
+
+    scenarios = [
+        (
+            "wrong_currency",
+            {"is_recurring": False, "price": {"currency": "USD", "price": 14900, "discount": 0, "purchasing_power_parity": False, "type": "one_time_price"}},
+            "credit_pack",
+            "50 Credits",
+            14900,
+            409,
+            "PAYMENT_PRODUCT_CURRENCY_MISMATCH",
+        ),
+        (
+            "wrong_price",
+            {"is_recurring": False, "price": {"currency": "INR", "price": 99900, "discount": 0, "purchasing_power_parity": False, "type": "one_time_price"}},
+            "credit_pack",
+            "50 Credits",
+            14900,
+            409,
+            "PAYMENT_PRODUCT_AMOUNT_MISMATCH",
+        ),
+        (
+            "recurring_for_pack",
+            {
+                "is_recurring": True,
+                "price": {
+                    "currency": "INR",
+                    "price": 14900,
+                    "discount": 0,
+                    "payment_frequency_count": 1,
+                    "payment_frequency_interval": "Month",
+                    "subscription_period_count": 12,
+                    "subscription_period_interval": "Year",
+                    "purchasing_power_parity": False,
+                    "type": "recurring_price",
+                },
+            },
+            "credit_pack",
+            "50 Credits",
+            14900,
+            409,
+            "PAYMENT_PRODUCT_TYPE_MISMATCH",
+        ),
+        (
+            "one_time_for_subscription",
+            {"is_recurring": False, "price": {"currency": "INR", "price": 79900, "discount": 0, "purchasing_power_parity": False, "type": "one_time_price"}},
+            "subscription",
+            "Pro",
+            79900,
+            409,
+            "PAYMENT_PRODUCT_TYPE_MISMATCH",
+        ),
+        (
+            "weekly_instead_of_monthly",
+            {
+                "is_recurring": True,
+                "price": {
+                    "currency": "INR",
+                    "price": 79900,
+                    "discount": 0,
+                    "payment_frequency_count": 1,
+                    "payment_frequency_interval": "Week",
+                    "subscription_period_count": 12,
+                    "subscription_period_interval": "Year",
+                    "purchasing_power_parity": False,
+                    "type": "recurring_price",
+                },
+            },
+            "subscription",
+            "Pro",
+            79900,
+            409,
+            "PAYMENT_PRODUCT_INTERVAL_MISMATCH",
+        ),
+    ]
+
+    for tag, spec, kind, item_name, expected_paise, expected_http, expected_code in scenarios:
+        adapter = DodoPaymentAdapter(
+            Settings(
+                dodo_payments_environment="test_mode",
+                dodo_payments_api_key="dodo_key_check",
+                dodo_product_credits_50=f"pdt_50_{tag}",
+                dodo_product_pro=f"pdt_pro_{tag}",
+            )
+        )
+
+        from dodopayments import AsyncDodoPayments
+
+        def _build_mock_sdk(mode, s=spec, a=adapter):
+            def _h(req: real_httpx.Request) -> real_httpx.Response:
+                pid = str(req.url).rsplit("/products/", 1)[-1].split("?")[0]
+                return real_httpx.Response(
+                    200,
+                    json={
+                        "brand_id": "b1",
+                        "business_id": "bus1",
+                        "created_at": "2026-06-01T00:00:00Z",
+                        "credit_entitlements": [],
+                        "entitlements": [],
+                        "is_recurring": s["is_recurring"],
+                        "license_key_enabled": False,
+                        "metadata": {},
+                        "price": s["price"],
+                        "product_id": pid,
+                        "tax_category": "saas",
+                        "updated_at": "2026-06-01T00:00:00Z",
+                    },
+                )
+
+            return AsyncDodoPayments(
+                bearer_token=a.api_key,
+                environment=mode,
+                timeout=20.0,
+                max_retries=0,
+                http_client=real_httpx.AsyncClient(transport=real_httpx.MockTransport(_h)),
+            )
+
+        with patch.object(adapter, "_build_sdk_client", _build_mock_sdk):
+            with pytest.raises(ApiServiceError) as exc_info:
+                if kind == "credit_pack":
+                    asyncio.run(
+                        adapter.create_order(
+                            user_id="u1",
+                            user_email="u1@example.com",
+                            customer_phone=None,
+                            item_name=item_name,
+                            amount_paise=expected_paise,
+                            currency="INR",
+                            receipt_id=f"r_{tag}",
+                        )
+                    )
+                else:
+                    asyncio.run(
+                        adapter.create_subscription(
+                            user_id="u1",
+                            user_email="u1@example.com",
+                            customer_phone=None,
+                            plan_name=item_name,
+                            amount_paise=expected_paise,
+                            currency="INR",
+                            receipt_id=f"r_{tag}",
+                        )
+                    )
+        assert exc_info.value.status_code == expected_http, tag
+        assert exc_info.value.code == expected_code, tag
+
+    # 404 product from Dodo maps to 502 PAYMENT_PRODUCT_NOT_FOUND
+    from dodopayments import AsyncDodoPayments
+
+    adapter_404 = DodoPaymentAdapter(
+        Settings(
+            dodo_payments_environment="test_mode",
+            dodo_payments_api_key="dodo_key_404",
+            dodo_product_credits_50="pdt_missing_404",
+        )
+    )
+    with patch.object(
+        adapter_404,
+        "_build_sdk_client",
+        lambda mode: AsyncDodoPayments(
+            bearer_token=adapter_404.api_key,
+            environment=mode,
+            timeout=20.0,
+            max_retries=0,
+            http_client=real_httpx.AsyncClient(
+                transport=real_httpx.MockTransport(lambda req: real_httpx.Response(404, json={"detail": "Not found"}))
+            ),
+        ),
+    ):
+        with pytest.raises(ApiServiceError) as exc_404:
+            asyncio.run(
+                adapter_404.create_order(
+                    user_id="u1",
+                    user_email="u1@example.com",
+                    customer_phone=None,
+                    item_name="50 Credits",
+                    amount_paise=14900,
+                    currency="INR",
+                    receipt_id="r_404",
+                )
+            )
+    assert exc_404.value.status_code == 502
+    assert exc_404.value.code == "PAYMENT_PRODUCT_NOT_FOUND"
+
+
+def test_webhook_processing_cancelled_plan_changed_and_cancel_at_period_end(tmp_path):
+    client = _make_client(tmp_path)
+    uid = "user-dodo-events-1"
+    headers = {"Authorization": f"Bearer {_make_jwt(uid, 'events@example.com')}"}
+
+    # 1. Credit pack checkout -> payment.processing (no credits) -> payment.succeeded (50 credits) -> stale payment.processing (stays paid)
+    pack_co = client.post(
+        "/api/v1/billing/checkout",
+        json={"kind": "credit_pack", "item_name": "50 Credits"},
+        headers=headers,
+    ).json()
+    pack_ref = pack_co["order_id"]
+    pack_sess = pack_co["checkout_session_id"]
+
+    proc_body = json.dumps(
+        {
+            "type": "payment.processing",
+            "event_id": "evt_pack_proc_1",
+            "data": {
+                "payment_id": "pay_proc_1",
+                "checkout_session_id": pack_sess,
+                "total_amount": 14900,
+                "currency": "INR",
+                "status": "processing",
+                "metadata": {"checkout_ref": pack_ref, "user_id": uid},
+            },
+        }
+    ).encode("utf-8")
+    r_proc = client.post("/api/v1/webhooks/payments", content=proc_body, headers=_sign_dodo_webhook(proc_body))
+    assert r_proc.status_code == 200
+    assert r_proc.json()["result"]["status"] == "processed"
+    proc_summary = client.get("/api/v1/billing/summary", headers=headers).json()
+    assert proc_summary["wallet"]["purchased_balance"] == 0
+    assert proc_summary["payments"][0]["status"] == "pending"
+
+    paid_body = json.dumps(
+        {
+            "type": "payment.succeeded",
+            "event_id": "evt_pack_paid_1",
+            "data": {
+                "payment_id": "pay_proc_1",
+                "checkout_session_id": pack_sess,
+                "total_amount": 14900,
+                "currency": "INR",
+                "status": "succeeded",
+                "metadata": {"checkout_ref": pack_ref, "user_id": uid},
+            },
+        }
+    ).encode("utf-8")
+    r_paid = client.post("/api/v1/webhooks/payments", content=paid_body, headers=_sign_dodo_webhook(paid_body))
+    assert r_paid.status_code == 200
+    assert r_paid.json()["result"]["status"] == "processed"
+    assert client.get("/api/v1/billing/summary", headers=headers).json()["wallet"]["purchased_balance"] == 50
+
+    stale_proc = json.dumps(
+        {
+            "type": "payment.processing",
+            "event_id": "evt_pack_proc_stale",
+            "data": {
+                "payment_id": "pay_proc_1",
+                "checkout_session_id": pack_sess,
+                "total_amount": 14900,
+                "currency": "INR",
+                "status": "processing",
+                "metadata": {"checkout_ref": pack_ref, "user_id": uid},
+            },
+        }
+    ).encode("utf-8")
+    r_stale = client.post("/api/v1/webhooks/payments", content=stale_proc, headers=_sign_dodo_webhook(stale_proc))
+    assert r_stale.status_code == 200
+    assert r_stale.json()["result"]["status"] == "ignored_stale_failure"
+    after_stale = client.get("/api/v1/billing/summary", headers=headers).json()
+    assert after_stale["payments"][0]["status"] == "paid"
+    assert after_stale["wallet"]["purchased_balance"] == 50
+
+    # 2. payment.cancelled on a separate order marks failed with 0 extra credits
+    cancel_co = client.post(
+        "/api/v1/billing/checkout",
+        json={"kind": "credit_pack", "item_name": "10 Credits"},
+        headers=headers,
+    ).json()
+    canc_body = json.dumps(
+        {
+            "type": "payment.cancelled",
+            "event_id": "evt_pack_cancelled_1",
+            "data": {
+                "payment_id": "pay_canc_1",
+                "checkout_session_id": cancel_co["checkout_session_id"],
+                "status": "cancelled",
+                "metadata": {"checkout_ref": cancel_co["order_id"], "user_id": uid},
+            },
+        }
+    ).encode("utf-8")
+    r_canc = client.post("/api/v1/webhooks/payments", content=canc_body, headers=_sign_dodo_webhook(canc_body))
+    assert r_canc.status_code == 200
+    assert r_canc.json()["result"]["status"] == "processed"
+    after_canc = client.get("/api/v1/billing/summary", headers=headers).json()
+    assert after_canc["wallet"]["purchased_balance"] == 50
+    assert any(p["status"] == "failed" for p in after_canc["payments"])
+
+    # 3. Starter subscription -> subscription.plan_changed (Pro) -> subscription.updated (cancel_at_next_billing_date=True)
+    starter_co = client.post(
+        "/api/v1/billing/checkout",
+        json={"kind": "subscription", "item_name": "Starter"},
+        headers=headers,
+    ).json()
+    sub_id = starter_co["subscription_id"]
+    act_body = json.dumps(
+        {
+            "type": "subscription.active",
+            "event_id": "evt_sub_act_plan",
+            "data": {
+                "subscription_id": sub_id,
+                "checkout_session_id": starter_co["checkout_session_id"],
+                "product_id": "pdt_starter_test",
+                "recurring_pre_tax_amount": 29900,
+                "currency": "INR",
+                "status": "active",
+            },
+        }
+    ).encode("utf-8")
+    client.post("/api/v1/webhooks/payments", content=act_body, headers=_sign_dodo_webhook(act_body))
+
+    # Simulate subscription.plan_changed upgrade Starter -> Pro
+    plan_chg_body = json.dumps(
+        {
+            "type": "subscription.plan_changed",
+            "event_id": "evt_sub_plan_changed_pro",
+            "data": {
+                "subscription_id": sub_id,
+                "product_id": "pdt_pro_test",
+                "recurring_pre_tax_amount": 79900,
+                "currency": "INR",
+                "status": "active",
+                "next_billing_date": "2026-08-01T00:00:00Z",
+            },
+        }
+    ).encode("utf-8")
+    r_chg = client.post("/api/v1/webhooks/payments", content=plan_chg_body, headers=_sign_dodo_webhook(plan_chg_body))
+    assert r_chg.status_code == 200
+    assert r_chg.json()["result"]["plan_name"] == "Pro"
+    assert r_chg.json()["result"]["credited"] is True
+    after_upgrade = client.get("/api/v1/billing/summary", headers=headers).json()
+    assert after_upgrade["subscription"]["plan_name"] == "Pro"
+    assert after_upgrade["wallet"]["subscription_balance"] == 500
+
+    # Co-firing payment.succeeded using subscription_ids array must NOT double credit
+    sub_arr_pay = json.dumps(
+        {
+            "type": "payment.succeeded",
+            "event_id": "evt_sub_arr_pay_1",
+            "data": {
+                "payment_id": "pay_upgrade_1",
+                "subscription_ids": [sub_id],
+                "total_amount": 79900,
+                "currency": "INR",
+                "status": "succeeded",
+            },
+        }
+    ).encode("utf-8")
+    r_sub_pay = client.post("/api/v1/webhooks/payments", content=sub_arr_pay, headers=_sign_dodo_webhook(sub_arr_pay))
+    assert r_sub_pay.status_code == 200
+    assert r_sub_pay.json()["result"]["credited"] is False
+
+    # subscription.updated with cancel_at_next_billing_date=True sets cancel_at_period_end without double crediting
+    upd_body = json.dumps(
+        {
+            "type": "subscription.updated",
+            "event_id": "evt_sub_upd_cancel_next",
+            "data": {
+                "subscription_id": sub_id,
+                "product_id": "pdt_pro_test",
+                "status": "active",
+                "cancel_at_next_billing_date": True,
+                "next_billing_date": "2026-08-01T00:00:00Z",
+            },
+        }
+    ).encode("utf-8")
+    r_upd = client.post("/api/v1/webhooks/payments", content=upd_body, headers=_sign_dodo_webhook(upd_body))
+    assert r_upd.status_code == 200
+    assert r_upd.json()["result"]["credited"] is False
+    after_upd = client.get("/api/v1/billing/summary", headers=headers).json()
+    assert after_upd["subscription"]["cancel_at_period_end"] is True
+    assert after_upd["subscription"]["status"] == "active"
+
+
+def test_sql_migration_0009_and_schema_hardening_integrity():
+    root = Path(__file__).resolve().parents[2]
+    mig_0009 = (root / "supabase" / "migrations" / "0009_dodo_payments_hardening.sql").read_text(encoding="utf-8")
+    schema_sql = (root / "database" / "schema.sql").read_text(encoding="utf-8")
+
+    # Migration 0009 defines hardened payment and subscription webhook RPCs with strict service_role permissions
+    assert "create or replace function public.process_payment_event(" in mig_0009
+    assert "create or replace function public.process_subscription_event(" in mig_0009
+    assert "security definer" in mig_0009.lower()
+    assert "revoke all on function public.process_payment_event" in mig_0009
+    assert "grant execute on function public.process_subscription_event" in mig_0009
+    assert "to service_role;" in mig_0009
+
+    # Zero runtime cf_payment_id or cashfree provider branches in 0009 RPCs
+    assert "cf_payment_id" not in mig_0009
+    assert "'cashfree'" not in mig_0009
+    assert "plan_changed" in mig_0009
+    assert "'updated'" in mig_0009
+    assert "cancel_at_next_billing_date" in mig_0009
+    assert "idx_subscriptions_dodo_customer" in mig_0009
+
+    # Historical compatibility column stays in schema snapshot alongside new Dodo columns & index
+    assert "cf_subscription_id" in schema_sql
+    assert "dodo_customer_id" in schema_sql
+    assert "checkout_session_id" in schema_sql
+    assert "idx_subscriptions_dodo_customer" in schema_sql
+

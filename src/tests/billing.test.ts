@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CREDIT_PACKS, SUBSCRIPTION_PLANS } from '../config/pricing';
 import { CleanDataApiClient } from '../lib/api/client';
-import { resolveBillingDisplayState } from '../lib/billing/displayState';
+import { getSubscriptionStatusBadge, resolveBillingDisplayState } from '../lib/billing/displayState';
 
 describe('Pricing catalog & Dodo Payments billing API client', () => {
   afterEach(() => {
@@ -369,6 +369,43 @@ describe('Pricing catalog & Dodo Payments billing API client', () => {
     expect(recoveredProState.subscriptionCreditsText).toBe('500');
     expect(recoveredProState.purchasedCreditsText).toBe('50');
     expect(recoveredProState.totalCreditsText).toBe('550');
+
+    const cancellingProState = resolveBillingDisplayState({
+      billingStatus: 'loaded',
+      isDataLoading: false,
+      billingError: null,
+      billingErrorDetail: null,
+      activePlan: {
+        name: 'Pro',
+        monthly_price: 79900,
+        monthly_credits: 500,
+        max_file_size_mb: 100,
+        daily_job_limit: null,
+        api_access: true,
+        api_rate_limit_per_min: 60,
+        status: 'active',
+        provider: 'dodo',
+        provider_subscription_id: 'sub_dodo_1',
+        cancel_at_period_end: true,
+        current_period_end: '2026-07-01T00:00:00Z',
+      },
+      wallet: {
+        user_id: 'u1',
+        subscription_balance: 500,
+        purchased_balance: 50,
+        subscription_expires_at: '2026-07-01T00:00:00Z',
+        purchased_expires_at: '2027-06-01T00:00:00Z',
+        updated_at: '2026-06-01T00:00:00Z',
+      },
+      transactions: [],
+      payments: [],
+    });
+
+    expect(cancellingProState.badgeLabel).toBe('Cancelling at period end');
+    expect(getSubscriptionStatusBadge('past_due', 'Starter').label).toBe('Payment due');
+    expect(getSubscriptionStatusBadge('canceled', 'Starter').label).toBe('Cancelled');
+    expect(getSubscriptionStatusBadge('expired', 'Starter').label).toBe('Subscription expired');
+    expect(getSubscriptionStatusBadge('free', 'Free').label).toBe('Free Tier');
   });
 
   it('routes extension-less SPA paths to /index.html while preserving /api and static assets in vercel.json', () => {

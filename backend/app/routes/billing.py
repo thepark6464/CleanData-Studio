@@ -1425,8 +1425,19 @@ def _clean_redirect_param(value: Any) -> str | None:
     return text
 
 
-@router.api_route("/billing/return", methods=["GET", "POST"])
-async def handle_payment_return(request: Request) -> RedirectResponse:
+@router.get("/billing/return")
+async def handle_payment_return_get(request: Request) -> RedirectResponse:
+    """Redirect Dodo Payments GET return query parameters to /dashboard/billing."""
+    return await _build_billing_return_redirect(request)
+
+
+@router.post("/billing/return", include_in_schema=False)
+async def handle_payment_return_post(request: Request) -> RedirectResponse:
+    """Redirect Dodo Payments POST return parameters to /dashboard/billing."""
+    return await _build_billing_return_redirect(request)
+
+
+async def _build_billing_return_redirect(request: Request) -> RedirectResponse:
     """
     Compatibility redirect endpoint that forwards Dodo Payments return query/form
     parameters cleanly to the Vite SPA /dashboard/billing page where authenticated verify runs.
@@ -1502,6 +1513,13 @@ async def handle_payment_webhook(request: Request) -> dict:
     request_id = request.state.request_id
     adapter = _resolve_adapter(request)
     db = _require_billing_db(request)
+    settings: Settings = request.app.state.settings
+    if adapter.provider_name == "dodo":
+        settings.validate_dodo_configuration(
+            require_api_key=False,
+            require_webhook_key=True,
+            check_products=True,
+        )
 
     raw_body = await request.body()
     webhook_id = request.headers.get("webhook-id") or ""
@@ -1509,7 +1527,6 @@ async def handle_payment_webhook(request: Request) -> dict:
     timestamp = request.headers.get("webhook-timestamp") or ""
 
     if not adapter.verify_webhook_signature(raw_body, signature, timestamp, webhook_id):
-        settings = request.app.state.settings
         log_event(
             "webhook_signature_rejected",
             request_id,
@@ -1534,6 +1551,11 @@ async def handle_payment_webhook(request: Request) -> dict:
         ) from exc
 
     parsed = adapter.parse_webhook_event(payload, event_id_fallback=webhook_id or None)
+    webhook_meta = dict(parsed.payload_meta)
+    if parsed.dodo_product_id:
+        mapped_product = settings.resolve_catalog_from_dodo_product_id(parsed.dodo_product_id)
+        if mapped_product and mapped_product[0] == "subscription":
+            webhook_meta["resolved_plan_name"] = mapped_product[1]
 
     if parsed.domain == "subscription":
         if not parsed.subscription_id:
@@ -1552,7 +1574,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                             "p_amount_paise": parsed.amount_paise,
                             "p_currency": parsed.currency,
                             "p_period_end": parsed.next_schedule_date,
-                            "p_payload_meta": parsed.payload_meta,
+                            "p_payload_meta": webhook_meta,
                         },
                     )
                 except (SupabaseOperationError, httpx.HTTPError, ValueError, TypeError) as exc:
@@ -1571,7 +1593,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                     provider_payment_id=parsed.dodo_payment_id,
                     amount_paise=parsed.amount_paise,
                     currency=parsed.currency,
-                    payload_meta=parsed.payload_meta,
+                    payload_meta=webhook_meta,
                 )
 
             # Secure webhook reconciliation if pending DB records were missing
@@ -1585,7 +1607,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                     )
                     tags = dodo_sub.subscription_tags or {}
                     resolved_uid = (
-                        str(tags.get("user_id") or parsed.payload_meta.get("tag_user_id") or "").strip()
+                        str(tags.get("user_id") or webhook_meta.get("tag_user_id") or "").strip()
                         or None
                     )
                     resolved_email = dodo_sub.customer_email or parsed.customer_email
@@ -1615,7 +1637,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                                     "p_amount_paise": parsed.amount_paise or dodo_sub.amount_paise,
                                     "p_currency": parsed.currency,
                                     "p_period_end": parsed.next_schedule_date or dodo_sub.next_schedule_date,
-                                    "p_payload_meta": parsed.payload_meta,
+                                    "p_payload_meta": webhook_meta,
                                 },
                             )
                         else:
@@ -1627,7 +1649,7 @@ async def handle_payment_webhook(request: Request) -> dict:
                                 provider_payment_id=parsed.dodo_payment_id or dodo_sub.dodo_payment_id,
                                 amount_paise=parsed.amount_paise or dodo_sub.amount_paise,
                                 currency=parsed.currency,
-                                payload_meta=parsed.payload_meta,
+                                payload_meta=webhook_meta,
                             )
                 except ApiServiceError:
                     log_event(

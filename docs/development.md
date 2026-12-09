@@ -8,7 +8,7 @@ This guide covers running **CleanData Studio** (React + Vite), **CleanData API**
 
 * **Node.js** 20+ and `npm`
 * **Python** 3.11+ and `pip`
-* Optional for persistent accounts & billing: **Supabase** project (PostgreSQL + Auth + Storage) and **Dodo Payments** Test Mode credentials (`DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `DODO_PRODUCT_*`)
+* Optional for persistent accounts & billing: **Supabase** project (PostgreSQL + Auth + Storage) and **Dodo Payments** Test Mode credentials (`DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`, `DODO_PAYMENTS_ENVIRONMENT="test_mode"`, `DODO_PRODUCT_*`)
 
 ---
 
@@ -31,7 +31,7 @@ npm run dev
 ```
 
 * Keep `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL` in `.env`.
-* **Never** place `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `API_KEY_PEPPER`, or Dodo Payments credentials (`DODO_API_KEY`, `DODO_WEBHOOK_SECRET`) into `VITE_*` variables.
+* **Never** place `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `API_KEY_PEPPER`, or Dodo Payments credentials (`DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY`) into `VITE_*` variables.
 
 ---
 
@@ -67,6 +67,7 @@ Apply the ordered SQL migrations inside `/supabase/migrations/`:
 6. `0006_billing_reconciliation_and_wallets.sql` (Reconciliation & wallet improvements)
 7. `0007_billing_cycle1_payment_dedup_and_expiry_guard.sql` (Cycle-1 deduplication & expiry guards)
 8. `0008_dodo_payments.sql` (Dodo `checkout_session_id`, `dodo_customer_id`, and updated payment/subscription webhook RPCs)
+9. `0009_dodo_payments_hardening.sql` (Pure Dodo payment/subscription RPCs with `plan_changed`, `updated`, and `payment.processing` support)
 
 Consolidated snapshots are also maintained in `/database/schema.sql` and `/database/policies.sql`.
 

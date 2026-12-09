@@ -489,7 +489,6 @@ class SupabaseServiceClient:
         plan_id: str,
         provider: str,
         provider_subscription_id: str,
-        cf_subscription_id: str | None = None,
         provider_plan_id: str | None = None,
         checkout_session_id: str | None = None,
         dodo_customer_id: str | None = None,
@@ -501,7 +500,6 @@ class SupabaseServiceClient:
             "status": "pending",
             "provider": provider,
             "provider_subscription_id": provider_subscription_id,
-            "cf_subscription_id": cf_subscription_id,
             "provider_plan_id": provider_plan_id,
         }
         if checkout_session_id:
@@ -650,7 +648,7 @@ class SupabaseServiceClient:
                     params={
                         "select": "id,provider,provider_subscription_id,status",
                         "user_id": f"eq.{user_id}",
-                        "provider": "in.(dodo,cashfree,test_hmac)",
+                        "provider": "in.(dodo,test_hmac)",
                         "status": "in.(active,past_due)",
                         "provider_subscription_id": f"neq.{exclude_subscription_id}",
                     },
@@ -675,7 +673,7 @@ class SupabaseServiceClient:
                     params={
                         "select": "id,provider,provider_subscription_id,status,plans(name)",
                         "user_id": f"eq.{user_id}",
-                        "provider": "in.(dodo,cashfree,test_hmac)",
+                        "provider": "in.(dodo,test_hmac)",
                         "status": "in.(active,past_due)",
                         "order": "created_at.desc",
                         "limit": "1",
@@ -1113,7 +1111,7 @@ def map_billing_db_error(
         return ApiServiceError(
             503,
             "BILLING_MIGRATION_MISSING",
-            "Billing database tables or RPC functions are missing or outdated. Verify Supabase migrations 0001-0008 and retry.",
+            "Billing database tables or RPC functions are missing or outdated. Verify Supabase migrations 0001-0009 and retry.",
         )
     if is_auth_error:
         return ApiServiceError(

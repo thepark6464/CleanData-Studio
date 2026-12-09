@@ -1,14 +1,13 @@
-import base64
 import datetime as dt
-import hashlib
-import hmac
 import re
+import time
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import httpx
+from dodopayments import APIConnectionError, APIError, APIStatusError, AsyncDodoPayments
 from standardwebhooks import Webhook
 
 from app.config import Settings
@@ -19,6 +18,7 @@ _SENSITIVE_KEY_RE = re.compile(
     r"(secret|token|key|password|authorization|credential|signature|passphrase|client_id|app_id)",
     re.I,
 )
+_PRODUCT_VALIDATION_CACHE_TTL_SECONDS = 300.0
 
 
 def _scrub_secret_values(text: str, secret_values: tuple[str, ...]) -> str:
@@ -46,13 +46,28 @@ def _redact_sensitive(value: Any, secret_values: tuple[str, ...] = ()) -> Any:
     return value
 
 
-def _safe_dodo_body(resp: httpx.Response, secret_values: tuple[str, ...] = ()) -> Any:
+def _safe_dodo_body(resp: httpx.Response | None, secret_values: tuple[str, ...] = ()) -> Any:
+    if resp is None:
+        return "<no-response>"
     try:
         parsed = resp.json()
         return _redact_sensitive(parsed, secret_values)
     except Exception:
         text = (resp.text or "").strip()
         return _scrub_secret_values(text, secret_values) if text else "<empty>"
+
+
+def _as_dict(model_or_dict: Any) -> dict[str, Any]:
+    if model_or_dict is None:
+        return {}
+    if isinstance(model_or_dict, dict):
+        return model_or_dict
+    model_dump = getattr(model_or_dict, "model_dump", None)
+    if callable(model_dump):
+        dumped = model_dump(mode="python")
+        if isinstance(dumped, dict):
+            return dumped
+    return {}
 
 
 def _to_int_paise(value: Any) -> int | None:
@@ -78,6 +93,19 @@ def _extract_product_id(payload: dict[str, Any]) -> str | None:
         cart_pid = str(cart[0].get("product_id") or "").strip()
         if cart_pid:
             return cart_pid
+    return None
+
+
+def _extract_subscription_id(payload: dict[str, Any]) -> str | None:
+    direct = str(payload.get("subscription_id") or "").strip()
+    if direct:
+        return direct
+    sub_ids = payload.get("subscription_ids")
+    if isinstance(sub_ids, list):
+        for item in sub_ids:
+            cleaned = str(item or "").strip()
+            if cleaned:
+                return cleaned
     return None
 
 
@@ -123,6 +151,7 @@ class SubscriptionVerificationResult:
     customer_email: str | None = None
     customer_id: str | None = None
     subscription_tags: dict[str, Any] | None = None
+    cancel_at_period_end: bool = False
 
 
 @dataclass(frozen=True)
@@ -131,7 +160,7 @@ class ParsedWebhookEvent:
     event_type: str
     event_id: str
     provider_payment_id: str
-    status: str  # 'paid' | 'failed' | 'refunded' | 'activated' | 'renewal_paid' | 'payment_failed' | 'canceled' | 'expired' | 'pending'
+    status: str  # 'paid' | 'failed' | 'refunded' | 'activated' | 'renewal_paid' | 'plan_changed' | 'updated' | 'payment_failed' | 'canceled' | 'expired' | 'pending'
     payload_meta: dict[str, Any]
     subscription_id: str | None = None
     dodo_payment_id: str | None = None
@@ -255,7 +284,7 @@ def _map_dodo_subscription_status(raw_status: str) -> str:
         return "CANCELLED"
     if norm == "expired":
         return "EXPIRED"
-    if norm == "on_hold":
+    if norm in {"on_hold", "past_due"}:
         return "ON_HOLD"
     if norm == "failed":
         return "BANK_APPROVAL_FAILED"
@@ -264,10 +293,11 @@ def _map_dodo_subscription_status(raw_status: str) -> str:
 
 class DodoPaymentAdapter(PaymentProviderAdapter):
     """
-    Dodo Payments adapter:
-      - Hosted Checkout Sessions (POST /checkouts) for both one-time credit packs and monthly subscriptions
-      - Pre-configured dashboard products mapped via DODO_PRODUCT_* env vars (never auto-created)
-      - Standard Webhooks verification using webhook-id, webhook-timestamp, webhook-signature
+    Official Dodo Payments SDK adapter:
+      - Explicit Test Mode (https://test.dodopayments.com) and Live Mode (https://live.dodopayments.com)
+      - Hosted Checkout Sessions (client.checkout_sessions.create) for credit packs & monthly subscriptions
+      - Server-side product catalog integrity validation (client.products.retrieve)
+      - Raw-body Standard Webhooks verification (webhook-id, webhook-timestamp, webhook-signature)
     """
 
     provider_name = "dodo"
@@ -279,39 +309,160 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
         self.env = settings.resolved_dodo_environment
         self.base_url = settings.dodo_base_url
         self.frontend_origin = settings.resolved_frontend_origin
+        self._verified_products: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
 
-    def _ensure_configured(self) -> None:
-        if not self.api_key:
-            raise ApiServiceError(
-                503,
-                "PAYMENT_PROVIDER_NOT_CONFIGURED",
-                "Dodo Payments API key (DODO_API_KEY) is not configured on the server.",
-            )
+    def _ensure_configured(self, *, require_webhook_key: bool = False) -> Literal["test_mode", "live_mode"]:
+        mode = self.settings.validate_dodo_configuration(
+            require_api_key=True,
+            require_webhook_key=require_webhook_key,
+            check_products=True,
+        )
+        self.api_key = self.settings.resolved_dodo_api_key
+        self.webhook_secret = self.settings.resolved_dodo_webhook_secret
+        self.env = mode
+        self.base_url = (
+            "https://live.dodopayments.com" if mode == "live_mode" else "https://test.dodopayments.com"
+        )
+        return "live_mode" if mode == "live_mode" else "test_mode"
 
-    def _headers(self) -> dict[str, str]:
-        return {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.api_key}",
-        }
+    def _build_sdk_client(self, mode: Literal["test_mode", "live_mode"]) -> AsyncDodoPayments:
+        return AsyncDodoPayments(
+            bearer_token=self.api_key,
+            environment=mode,
+            webhook_key=self.webhook_secret or None,
+            timeout=20.0,
+            max_retries=2,
+            http_client=httpx.AsyncClient(timeout=20.0),
+        )
 
-    def _log_dodo_http_error(
+    def _log_dodo_api_error(
         self,
         *,
         method: str,
         endpoint: str,
-        resp: httpx.Response,
+        status_code: int | None,
+        resp: httpx.Response | None = None,
+        detail: str | None = None,
         request_id: str | None = None,
     ) -> None:
         secret_values = (self.api_key, self.webhook_secret)
+        body_payload: Any = (
+            _safe_dodo_body(resp, secret_values=secret_values)
+            if resp is not None
+            else _scrub_secret_values(detail or "connection_error", secret_values)
+        )
         log_event(
             "dodo_api_error",
             request_id or "dodo",
             method=method,
             endpoint=endpoint,
-            status_code=resp.status_code,
+            status_code=status_code,
             dodo_environment=self.env,
-            response_body=_safe_dodo_body(resp, secret_values=secret_values),
+            response_body=body_payload,
         )
+
+    async def _validate_dodo_catalog_product(
+        self,
+        client: AsyncDodoPayments,
+        *,
+        mode: Literal["test_mode", "live_mode"],
+        product_id: str,
+        kind: str,
+        item_name: str,
+        expected_paise: int,
+        expected_currency: str,
+        request_id: str | None = None,
+    ) -> None:
+        cache_key = (mode, product_id)
+        cached = self._verified_products.get(cache_key)
+        now_mono = time.monotonic()
+        if cached and (now_mono - cached[0]) < _PRODUCT_VALIDATION_CACHE_TTL_SECONDS:
+            prod_data = cached[1]
+        else:
+            endpoint = f"{self.base_url}/products/{product_id}"
+            try:
+                prod_obj = await client.products.retrieve(product_id)
+                prod_data = _as_dict(prod_obj)
+            except APIStatusError as exc:
+                self._log_dodo_api_error(
+                    method="GET",
+                    endpoint=endpoint,
+                    status_code=exc.status_code,
+                    resp=exc.response,
+                    request_id=request_id,
+                )
+                if exc.status_code == 404:
+                    raise ApiServiceError(
+                        502,
+                        "PAYMENT_PRODUCT_NOT_FOUND",
+                        f"Dodo product '{product_id}' for '{item_name}' does not exist in {mode}. Verify DODO_PRODUCT_* and DODO_PAYMENTS_ENVIRONMENT.",
+                    ) from exc
+                raise ApiServiceError(
+                    502,
+                    "PAYMENT_GATEWAY_ERROR",
+                    f"Unable to validate Dodo Payments product '{item_name}'.",
+                ) from exc
+            except (APIConnectionError, APIError, httpx.HTTPError) as exc:
+                self._log_dodo_api_error(
+                    method="GET",
+                    endpoint=endpoint,
+                    status_code=None,
+                    detail=str(exc),
+                    request_id=request_id,
+                )
+                raise ApiServiceError(
+                    502,
+                    "PAYMENT_GATEWAY_ERROR",
+                    f"Unable to connect to Dodo Payments to validate product '{item_name}'.",
+                ) from exc
+
+            self._verified_products[cache_key] = (now_mono, prod_data)
+
+        is_recurring = bool(prod_data.get("is_recurring", False))
+        expected_recurring = kind == "subscription"
+        if is_recurring != expected_recurring:
+            raise ApiServiceError(
+                409,
+                "PAYMENT_PRODUCT_TYPE_MISMATCH",
+                f"Dodo product '{product_id}' for '{item_name}' is configured as "
+                f"{'recurring' if is_recurring else 'one-time'}, expected "
+                f"{'recurring' if expected_recurring else 'one-time'}.",
+            )
+
+        price_data = prod_data.get("price") if isinstance(prod_data.get("price"), dict) else {}
+        prod_currency = str(price_data.get("currency") or "").upper()
+        if prod_currency and prod_currency != expected_currency.upper():
+            raise ApiServiceError(
+                409,
+                "PAYMENT_PRODUCT_CURRENCY_MISMATCH",
+                f"Dodo product '{product_id}' currency ({prod_currency}) does not match {expected_currency.upper()}.",
+            )
+
+        prod_price_paise = _to_int_paise(
+            price_data.get("price") if price_data.get("price") is not None else price_data.get("fixed_price")
+        )
+        if prod_price_paise is not None and prod_price_paise != expected_paise:
+            raise ApiServiceError(
+                409,
+                "PAYMENT_PRODUCT_AMOUNT_MISMATCH",
+                f"Dodo product '{product_id}' price ({prod_price_paise} paise) does not match catalog price ({expected_paise} paise).",
+            )
+
+        if expected_recurring:
+            interval = str(price_data.get("payment_frequency_interval") or "").strip().lower()
+            count = price_data.get("payment_frequency_count")
+            if interval and interval != "month":
+                raise ApiServiceError(
+                    409,
+                    "PAYMENT_PRODUCT_INTERVAL_MISMATCH",
+                    f"Dodo subscription product '{product_id}' must bill monthly.",
+                )
+            if count is not None and int(count) != 1:
+                raise ApiServiceError(
+                    409,
+                    "PAYMENT_PRODUCT_INTERVAL_MISMATCH",
+                    f"Dodo subscription product '{product_id}' must bill every 1 month.",
+                )
 
     async def _create_checkout_session(
         self,
@@ -325,7 +476,7 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
         checkout_ref: str,
         request_id: str | None = None,
     ) -> CheckoutSessionResult:
-        self._ensure_configured()
+        mode = self._ensure_configured()
 
         product_id = self.settings.resolve_dodo_product_id(kind, item_name)
         if not product_id:
@@ -350,7 +501,7 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
         if kind == "subscription":
             metadata["plan_name"] = item_name
 
-        payload: dict[str, Any] = {
+        create_kwargs: dict[str, Any] = {
             "product_cart": [{"product_id": product_id, "quantity": 1}],
             "billing_currency": currency.upper(),
             "return_url": return_url,
@@ -358,60 +509,83 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
         }
         if user_email and user_email.strip():
             cleaned_email = user_email.strip()
-            payload["customer"] = {
+            create_kwargs["customer"] = {
                 "email": cleaned_email,
                 "name": (cleaned_email.split("@")[0] or "CleanData User")[:60],
             }
 
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            endpoint = f"{self.base_url}/checkouts"
-            resp = await client.post(
-                endpoint,
-                headers=self._headers(),
-                json=payload,
+        endpoint = f"{self.base_url}/checkouts"
+        async with self._build_sdk_client(mode) as client:
+            await self._validate_dodo_catalog_product(
+                client,
+                mode=mode,
+                product_id=product_id,
+                kind=kind,
+                item_name=item_name,
+                expected_paise=amount_paise,
+                expected_currency=currency,
+                request_id=request_id,
             )
-            if resp.status_code >= 400:
-                self._log_dodo_http_error(
+
+            try:
+                resp_model = await client.checkout_sessions.create(**create_kwargs)
+            except APIStatusError as exc:
+                self._log_dodo_api_error(
                     method="POST",
                     endpoint=endpoint,
-                    resp=resp,
+                    status_code=exc.status_code,
+                    resp=exc.response,
                     request_id=request_id,
                 )
                 raise ApiServiceError(
                     502,
                     "PAYMENT_GATEWAY_ERROR",
                     "Unable to initialize Dodo Payments hosted checkout session.",
-                )
-
-            data = resp.json()
-            session_id = str(data.get("session_id") or "").strip()
-            checkout_url = str(data.get("checkout_url") or "").strip()
-            if not session_id or not checkout_url.startswith(("https://", "http://")):
-                self._log_dodo_http_error(
+                ) from exc
+            except (APIConnectionError, APIError, httpx.HTTPError) as exc:
+                self._log_dodo_api_error(
                     method="POST",
                     endpoint=endpoint,
-                    resp=resp,
+                    status_code=None,
+                    detail=str(exc),
                     request_id=request_id,
                 )
                 raise ApiServiceError(
                     502,
                     "PAYMENT_GATEWAY_ERROR",
-                    "Dodo Payments did not return a valid checkout_url and session_id.",
-                )
+                    "Unable to connect to Dodo Payments hosted checkout.",
+                ) from exc
 
-            dodo_sub_id = str(data.get("subscription_id") or "").strip() or None
-            return CheckoutSessionResult(
-                provider=self.provider_name,
-                kind=kind,
-                order_id=checkout_ref,
-                amount_paise=amount_paise,
-                currency=currency.upper(),
-                checkout_url=checkout_url,
-                checkout_session_id=session_id,
-                dodo_environment=self.env,
-                subscription_id=dodo_sub_id,
-                provider_plan_id=product_id,
+        data = _as_dict(resp_model)
+        session_id = str(data.get("session_id") or "").strip()
+        checkout_url = str(data.get("checkout_url") or "").strip()
+        if not session_id or not checkout_url.startswith(("https://", "http://")):
+            self._log_dodo_api_error(
+                method="POST",
+                endpoint=endpoint,
+                status_code=200,
+                detail="Missing session_id or checkout_url in Dodo response",
+                request_id=request_id,
             )
+            raise ApiServiceError(
+                502,
+                "PAYMENT_GATEWAY_ERROR",
+                "Dodo Payments did not return a valid checkout_url and session_id.",
+            )
+
+        dodo_sub_id = str(data.get("subscription_id") or "").strip() or None
+        return CheckoutSessionResult(
+            provider=self.provider_name,
+            kind=kind,
+            order_id=checkout_ref,
+            amount_paise=amount_paise,
+            currency=currency.upper(),
+            checkout_url=checkout_url,
+            checkout_session_id=session_id,
+            dodo_environment=mode,
+            subscription_id=dodo_sub_id,
+            provider_plan_id=product_id,
+        )
 
     async def create_order(
         self,
@@ -463,35 +637,39 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
             request_id=request_id,
         )
 
-    async def _fetch_json(
+    async def _sdk_retrieve(
         self,
-        client: httpx.AsyncClient,
-        endpoint: str,
+        coro: Any,
         *,
+        endpoint: str,
         not_found_code: str,
         not_found_msg: str,
         err_msg: str,
         request_id: str | None = None,
     ) -> dict[str, Any]:
-        resp = await client.get(endpoint, headers=self._headers())
-        if resp.status_code == 404:
-            self._log_dodo_http_error(
+        try:
+            model = await coro
+            return _as_dict(model)
+        except APIStatusError as exc:
+            self._log_dodo_api_error(
                 method="GET",
                 endpoint=endpoint,
-                resp=resp,
+                status_code=exc.status_code,
+                resp=exc.response,
                 request_id=request_id,
             )
-            raise ApiServiceError(404, not_found_code, not_found_msg)
-        if resp.status_code >= 400:
-            self._log_dodo_http_error(
+            if exc.status_code == 404:
+                raise ApiServiceError(404, not_found_code, not_found_msg) from exc
+            raise ApiServiceError(502, "PAYMENT_GATEWAY_ERROR", err_msg) from exc
+        except (APIConnectionError, APIError, httpx.HTTPError) as exc:
+            self._log_dodo_api_error(
                 method="GET",
                 endpoint=endpoint,
-                resp=resp,
+                status_code=None,
+                detail=str(exc),
                 request_id=request_id,
             )
-            raise ApiServiceError(502, "PAYMENT_GATEWAY_ERROR", err_msg)
-        data = resp.json()
-        return data if isinstance(data, dict) else {}
+            raise ApiServiceError(502, "PAYMENT_GATEWAY_ERROR", err_msg) from exc
 
     async def fetch_order_status(
         self,
@@ -501,7 +679,7 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
         dodo_payment_id: str | None = None,
         request_id: str | None = None,
     ) -> OrderVerificationResult:
-        self._ensure_configured()
+        mode = self._ensure_configured()
 
         pay_id = (
             (dodo_payment_id or "").strip()
@@ -512,12 +690,12 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
             or (order_id.strip() if order_id.strip().startswith("cks_") else "")
         )
 
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with self._build_sdk_client(mode) as client:
             sess_data: dict[str, Any] = {}
             if not pay_id and sess_id:
-                sess_data = await self._fetch_json(
-                    client,
-                    f"{self.base_url}/checkouts/{sess_id}",
+                sess_data = await self._sdk_retrieve(
+                    client.checkout_sessions.retrieve(sess_id),
+                    endpoint=f"{self.base_url}/checkouts/{sess_id}",
                     not_found_code="ORDER_NOT_FOUND",
                     not_found_msg="Dodo checkout session not found.",
                     err_msg="Unable to fetch Dodo checkout session status.",
@@ -543,9 +721,9 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
                     "Dodo payment or checkout session identifier not found for this order.",
                 )
 
-            pay_data = await self._fetch_json(
-                client,
-                f"{self.base_url}/payments/{pay_id}",
+            pay_data = await self._sdk_retrieve(
+                client.payments.retrieve(pay_id),
+                endpoint=f"{self.base_url}/payments/{pay_id}",
                 not_found_code="ORDER_NOT_FOUND",
                 not_found_msg="Dodo payment record not found.",
                 err_msg="Unable to verify Dodo payment status.",
@@ -596,7 +774,7 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
         dodo_payment_id: str | None = None,
         request_id: str | None = None,
     ) -> SubscriptionVerificationResult:
-        self._ensure_configured()
+        mode = self._ensure_configured()
 
         raw_id = subscription_id.strip()
         resolved_sub_id = raw_id if raw_id.startswith("sub_") else ""
@@ -609,33 +787,33 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
             or (raw_id if raw_id.startswith("pay_") else "")
         )
 
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with self._build_sdk_client(mode) as client:
             sess_data: dict[str, Any] = {}
             pay_data: dict[str, Any] = {}
 
             if not resolved_sub_id and sess_id:
-                sess_data = await self._fetch_json(
-                    client,
-                    f"{self.base_url}/checkouts/{sess_id}",
+                sess_data = await self._sdk_retrieve(
+                    client.checkout_sessions.retrieve(sess_id),
+                    endpoint=f"{self.base_url}/checkouts/{sess_id}",
                     not_found_code="SUBSCRIPTION_NOT_FOUND",
                     not_found_msg="Dodo checkout session not found.",
                     err_msg="Unable to fetch Dodo checkout session status.",
                     request_id=request_id,
                 )
-                resolved_sub_id = str(sess_data.get("subscription_id") or "").strip()
+                resolved_sub_id = _extract_subscription_id(sess_data) or ""
                 if not pay_id:
                     pay_id = str(sess_data.get("payment_id") or "").strip()
 
             if not resolved_sub_id and pay_id:
-                pay_data = await self._fetch_json(
-                    client,
-                    f"{self.base_url}/payments/{pay_id}",
+                pay_data = await self._sdk_retrieve(
+                    client.payments.retrieve(pay_id),
+                    endpoint=f"{self.base_url}/payments/{pay_id}",
                     not_found_code="SUBSCRIPTION_NOT_FOUND",
                     not_found_msg="Dodo payment record not found.",
                     err_msg="Unable to fetch Dodo payment for subscription.",
                     request_id=request_id,
                 )
-                resolved_sub_id = str(pay_data.get("subscription_id") or "").strip()
+                resolved_sub_id = _extract_subscription_id(pay_data) or ""
 
             if not resolved_sub_id:
                 pay_status_raw = str(
@@ -663,9 +841,9 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
                     subscription_tags=pay_meta or None,
                 )
 
-            sub_data = await self._fetch_json(
-                client,
-                f"{self.base_url}/subscriptions/{resolved_sub_id}",
+            sub_data = await self._sdk_retrieve(
+                client.subscriptions.retrieve(resolved_sub_id),
+                endpoint=f"{self.base_url}/subscriptions/{resolved_sub_id}",
                 not_found_code="SUBSCRIPTION_NOT_FOUND",
                 not_found_msg="Dodo subscription not found.",
                 err_msg="Unable to verify Dodo subscription status.",
@@ -678,20 +856,15 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
 
             if not pay_id and mapped_status == "ACTIVE":
                 try:
-                    list_resp = await client.get(
-                        f"{self.base_url}/payments",
-                        headers=self._headers(),
-                        params={"subscription_id": resolved_sub_id, "page_size": "5"},
-                    )
-                    if list_resp.status_code == 200:
-                        body = list_resp.json()
-                        rows = body.get("items") if isinstance(body, dict) else (body if isinstance(body, list) else [])
-                        if isinstance(rows, list):
-                            for row in rows:
-                                if isinstance(row, dict) and str(row.get("status") or "").lower() == "succeeded":
-                                    pay_id = str(row.get("payment_id") or "").strip()
-                                    break
-                except httpx.HTTPError:
+                    page = await client.payments.list(subscription_id=resolved_sub_id, page_size=5)
+                    items = getattr(page, "items", None) or []
+                    for item in items:
+                        row = _as_dict(item)
+                        if str(row.get("status") or "").lower() == "succeeded":
+                            pay_id = str(row.get("payment_id") or "").strip()
+                            if pay_id:
+                                break
+                except (APIError, httpx.HTTPError):
                     pass
 
             amount_paise = _to_int_paise(
@@ -700,6 +873,12 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
                 else pay_data.get("total_amount")
             )
             dodo_cust_id = str(customer.get("customer_id") or "").strip() or None
+            next_billing = sub_data.get("next_billing_date")
+            next_schedule_date = (
+                next_billing.isoformat()
+                if isinstance(next_billing, dt.datetime)
+                else (str(next_billing or "").strip() or None)
+            )
 
             return SubscriptionVerificationResult(
                 subscription_id=str(sub_data.get("subscription_id") or resolved_sub_id),
@@ -707,7 +886,7 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
                 plan_id=_extract_product_id(sub_data),
                 amount_paise=amount_paise,
                 currency=str(sub_data.get("currency") or "INR").upper(),
-                next_schedule_date=str(sub_data.get("next_billing_date") or "").strip() or None,
+                next_schedule_date=next_schedule_date,
                 dodo_payment_id=pay_id or None,
                 checkout_session_id=str(
                     sub_data.get("checkout_session_id") or sess_id or ""
@@ -718,32 +897,47 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
                 ).strip() or None,
                 customer_id=dodo_cust_id,
                 subscription_tags=metadata or None,
+                cancel_at_period_end=bool(sub_data.get("cancel_at_next_billing_date", False)),
             )
 
     async def cancel_subscription(
         self, subscription_id: str, *, request_id: str | None = None
     ) -> dict[str, Any]:
-        self._ensure_configured()
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            endpoint = f"{self.base_url}/subscriptions/{subscription_id}"
-            resp = await client.patch(
-                endpoint,
-                headers=self._headers(),
-                json={"status": "cancelled"},
-            )
-            if resp.status_code >= 400:
-                self._log_dodo_http_error(
+        mode = self._ensure_configured()
+        endpoint = f"{self.base_url}/subscriptions/{subscription_id}"
+        async with self._build_sdk_client(mode) as client:
+            try:
+                updated = await client.subscriptions.update(
+                    subscription_id,
+                    status="cancelled",
+                )
+                return _as_dict(updated) or {"subscription_id": subscription_id, "status": "cancelled"}
+            except APIStatusError as exc:
+                self._log_dodo_api_error(
                     method="PATCH",
                     endpoint=endpoint,
-                    resp=resp,
+                    status_code=exc.status_code,
+                    resp=exc.response,
                     request_id=request_id,
                 )
                 raise ApiServiceError(
                     502,
                     "PAYMENT_GATEWAY_ERROR",
                     "Unable to cancel subscription on Dodo Payments.",
+                ) from exc
+            except (APIConnectionError, APIError, httpx.HTTPError) as exc:
+                self._log_dodo_api_error(
+                    method="PATCH",
+                    endpoint=endpoint,
+                    status_code=None,
+                    detail=str(exc),
+                    request_id=request_id,
                 )
-            return resp.json() if resp.content else {"subscription_id": subscription_id, "status": "cancelled"}
+                raise ApiServiceError(
+                    502,
+                    "PAYMENT_GATEWAY_ERROR",
+                    "Unable to connect to Dodo Payments to cancel subscription.",
+                ) from exc
 
     def verify_webhook_signature(
         self,
@@ -777,10 +971,11 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
         checkout_session_id = str(data.get("checkout_session_id") or "").strip() or None
         checkout_ref = str(metadata.get("checkout_ref") or metadata.get("order_id") or "").strip() or None
         dodo_payment_id = str(data.get("payment_id") or "").strip() or None
-        subscription_id = str(data.get("subscription_id") or "").strip() or None
+        subscription_id = _extract_subscription_id(data)
         refund_id = str(data.get("refund_id") or "").strip() or None
         currency = str(data.get("currency") or "INR").upper()
         next_schedule_date = str(data.get("next_billing_date") or "").strip() or None
+        raw_status = str(data.get("status") or "").strip().lower()
 
         amount_paise = _to_int_paise(
             data.get("total_amount")
@@ -810,10 +1005,13 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
             "tag_user_id": str(metadata.get("user_id") or "").strip() or None,
             "item_name": str(metadata.get("item_name") or metadata.get("plan_name") or "").strip() or None,
         }
+        if isinstance(data.get("cancel_at_next_billing_date"), bool):
+            base_meta["cancel_at_next_billing_date"] = data["cancel_at_next_billing_date"]
+        if raw_status:
+            base_meta["dodo_status"] = raw_status
 
         # 1. Refund events (credit packs refunded)
         if event_type.startswith("refund.") or payload_type == "refund":
-            raw_status = str(data.get("status") or "").strip().lower()
             status = "refunded" if (event_type == "refund.succeeded" or raw_status == "succeeded") else "pending"
             event_id = str(
                 explicit_id
@@ -838,12 +1036,23 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
 
         # 2. Subscription events (includes subscription.* AND payment.* that belong to a subscription)
         if event_type.startswith("subscription.") or payload_type == "subscription" or bool(subscription_id):
-            raw_status = str(data.get("status") or "").strip().lower()
             if event_type == "subscription.active":
                 normalized_kind = "activated"
+            elif event_type == "subscription.plan_changed":
+                normalized_kind = "plan_changed"
+            elif event_type == "subscription.updated":
+                normalized_kind = "updated"
             elif event_type in {"subscription.renewed", "payment.succeeded"}:
                 normalized_kind = "renewal_paid"
-            elif event_type in {"subscription.on_hold", "subscription.failed", "payment.failed"}:
+            elif event_type == "payment.processing":
+                normalized_kind = "pending"
+            elif event_type in {
+                "subscription.on_hold",
+                "subscription.failed",
+                "subscription.past_due",
+                "payment.failed",
+                "payment.cancelled",
+            }:
                 normalized_kind = "payment_failed"
             elif event_type == "subscription.cancelled":
                 normalized_kind = "canceled"
@@ -855,7 +1064,7 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
                 normalized_kind = "canceled"
             elif raw_status == "expired":
                 normalized_kind = "expired"
-            elif raw_status in {"on_hold", "failed"}:
+            elif raw_status in {"on_hold", "failed", "past_due"}:
                 normalized_kind = "payment_failed"
             else:
                 normalized_kind = "pending"
@@ -885,9 +1094,10 @@ class DodoPaymentAdapter(PaymentProviderAdapter):
 
         # 3. One-time payment events
         if event_type.startswith("payment.") or payload_type == "payment":
-            raw_status = str(data.get("status") or "").strip().lower()
             if event_type == "payment.succeeded" or raw_status == "succeeded":
                 status = "paid"
+            elif event_type == "payment.processing" or raw_status == "processing":
+                status = "pending"
             elif event_type in {"payment.failed", "payment.cancelled"} or raw_status in {"failed", "cancelled"}:
                 status = "failed"
             else:
@@ -1141,6 +1351,10 @@ def sign_standard_webhook(
 
 
 def get_payment_adapter(settings: Settings) -> PaymentProviderAdapter:
-    if settings.payment_provider == "test_hmac" and settings.environment in {"test", "development"}:
+    if (
+        settings.payment_provider == "test_hmac"
+        and not settings.is_vercel_runtime
+        and settings.environment in {"test", "development"}
+    ):
         return TestHmacPaymentAdapter(settings)
     return DodoPaymentAdapter(settings)

@@ -174,3 +174,4 @@ create index if not exists idx_payments_checkout_session on public.payments(chec
 create index if not exists idx_payments_provider_reference on public.payments(provider_reference_id) where provider_reference_id is not null;
 create index if not exists idx_subscriptions_user on public.subscriptions(user_id, created_at desc);
 create index if not exists idx_subscriptions_checkout_session on public.subscriptions(checkout_session_id) where checkout_session_id is not null;
+create index if not exists idx_subscriptions_dodo_customer on public.subscriptions(dodo_customer_id) where dodo_customer_id is not null;

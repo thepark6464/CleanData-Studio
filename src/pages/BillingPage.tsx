@@ -492,6 +492,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
     displayState.phase === 'loaded' &&
     currentPlanName !== 'Free' &&
     activePlan?.status === 'active' &&
+    !activePlan?.cancel_at_period_end &&
     Boolean(activePlan?.provider_subscription_id);
   const pendingCheckTarget =
     lastVerifiedTarget ??
@@ -566,7 +567,9 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
               </p>
               {currentPlanName !== 'Free' && activePlan?.current_period_end && (
                 <p className="font-mono text-[11px] text-text-muted tabular-nums">
-                  {activePlan.status === 'canceled' ? 'Ended / expires: ' : 'Next cycle: '}
+                  {activePlan.status === 'canceled' || activePlan.cancel_at_period_end
+                    ? 'Ends on: '
+                    : 'Next cycle: '}
                   {formatDate(activePlan.current_period_end)}
                 </p>
               )}
