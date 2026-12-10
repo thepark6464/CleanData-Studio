@@ -72,7 +72,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       {/* Persistent Left Sidebar (240px on Desktop) */}
       <aside
         aria-label="Application navigation"
-        className="hidden lg:flex w-[240px] shrink-0 glass-surface border-y-0 border-l-0 border-r border-white/12 p-space-200 flex-col justify-between sticky top-0 h-screen"
+        className="hidden lg:flex w-[240px] shrink-0 bg-surface border-r border-outline p-space-200 flex-col justify-between sticky top-0 h-screen"
       >
         <div className="flex flex-col gap-space-300">
           <AppLink
@@ -83,6 +83,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <img
               src="/favicon.svg"
               alt="CleanData Studio logo"
+              width={32}
+              height={32}
               className="w-8 h-8 rounded object-cover"
             />
             <span className="font-title text-title-md text-text-primary truncate">
@@ -102,7 +104,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   aria-current={active ? 'page' : undefined}
                   className={`flex items-center gap-space-100 px-space-100 py-space-75 rounded font-label text-label-md transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active
-                      ? 'bg-accent-dark/30 text-accent-light'
+                      ? 'bg-accent-dark/70 text-accent-light'
                       : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
                   }`}
                 >
@@ -163,6 +165,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           <img
             src="/favicon.svg"
             alt="CleanData Studio logo"
+            width={32}
+            height={32}
             className="w-8 h-8 rounded object-cover"
           />
           <span className="font-title text-title-md text-text-primary">
@@ -197,6 +201,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <img
                 src="/favicon.svg"
                 alt="CleanData Studio logo"
+                width={32}
+                height={32}
                 className="w-8 h-8 rounded object-cover"
               />
               <span className="font-title text-title-md text-text-primary">CleanData Studio</span>
@@ -226,7 +232,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   aria-current={active ? 'page' : undefined}
                   className={`flex items-center gap-space-100 px-space-200 py-space-100 rounded-md border font-title text-title-md ${
                     active
-                      ? 'border-primary/50 bg-accent-dark/25 text-accent-light'
+                      ? 'border-primary/40 bg-accent-dark/60 text-accent-light'
                       : 'border-outline bg-surface text-text-primary'
                   }`}
                 >

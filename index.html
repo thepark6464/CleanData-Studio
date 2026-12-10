@@ -1,97 +1,120 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="Gfh4VdN9O51e-2q6U8_HP4AQgKBZAtzdEZeb26JY9Ms" />
-    <title>CleanData Studio | Clean messy spreadsheets before import</title>
+    <meta name="robots" content="index,follow" />
+    <title>CleanData Studio | Online CSV &amp; Excel Data Cleaning Tool</title>
     <meta
       name="description"
-      content="Inspect messy CSV and Excel files, resolve ambiguous dates, verify emails and phones, and export safe datasets in your browser or via REST API."
+      content="Clean messy CSV and Excel files before import. Deduplicate rows, fix ambiguous dates, verify emails and phones locally up to 5 MB or via API."
     />
-    <meta property="og:title" content="CleanData Studio | Clean messy spreadsheets before import" />
+    <link rel="canonical" href="https://cleandata-studio.vercel.app/" />
+    <meta property="og:title" content="CleanData Studio | Online CSV &amp; Excel Data Cleaning Tool" />
     <meta
       property="og:description"
-      content="Inspect messy CSV and Excel files, resolve ambiguous dates, verify emails and phones, and export safe datasets in your browser or via REST API."
+      content="Clean messy CSV and Excel files before import. Deduplicate rows, fix ambiguous dates, verify emails and phones locally up to 5 MB or via API."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cleandata-studio.vercel.app/" />
     <meta property="og:site_name" content="CleanData Studio" />
-    <meta property="og:image" content="/og-card.svg" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:image" content="https://cleandata-studio.vercel.app/og-card.svg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="CleanData Studio deterministic CSV and Excel data cleaning workbench"
+    />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="CleanData Studio | Clean messy spreadsheets before import" />
+    <meta name="twitter:title" content="CleanData Studio | Online CSV &amp; Excel Data Cleaning Tool" />
     <meta
       name="twitter:description"
-      content="Inspect messy CSV and Excel files, resolve ambiguous dates, verify emails and phones, and export safe datasets in your browser or via REST API."
+      content="Clean messy CSV and Excel files before import. Deduplicate rows, fix ambiguous dates, verify emails and phones locally up to 5 MB or via API."
     />
-    <meta name="twitter:image" content="/og-card.svg" />
+    <meta name="twitter:image" content="https://cleandata-studio.vercel.app/og-card.svg" />
+    <meta
+      name="twitter:image:alt"
+      content="CleanData Studio deterministic CSV and Excel data cleaning workbench"
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <script type="application/ld+json">
+    <script id="cleandata-base-jsonld" type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "CleanData Studio",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "All",
-        "description": "Deterministic spreadsheet and CSV data cleaning workbench with local browser execution up to 5 MB and a shared REST API.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "INR"
-        }
-      }
-    </script>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
+        "@graph": [
           {
-            "@type": "Question",
-            "name": "Do files under 5 MB leave my browser?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. In Studio mode, files up to 5 MB are parsed, cleaned, scored, and exported entirely in browser memory with zero network upload."
+            "@type": "Organization",
+            "@id": "https://cleandata-studio.vercel.app/#organization",
+            "name": "CleanData Studio",
+            "legalName": "PATHAN RAYYAN KHAN",
+            "url": "https://cleandata-studio.vercel.app/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://cleandata-studio.vercel.app/favicon.svg",
+              "width": 32,
+              "height": 32
             }
           },
           {
-            "@type": "Question",
-            "name": "How are ambiguous dates like 03/04/2025 handled?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Ambiguous numeric dates are never guessed silently. You choose day first or month first explicitly before normalization runs."
-            }
+            "@type": "WebSite",
+            "@id": "https://cleandata-studio.vercel.app/#website",
+            "name": "CleanData Studio",
+            "url": "https://cleandata-studio.vercel.app/",
+            "publisher": {
+              "@id": "https://cleandata-studio.vercel.app/#organization"
+            },
+            "inLanguage": "en"
           },
           {
-            "@type": "Question",
-            "name": "What protects exported files from spreadsheet formula injection?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Formula protection is enabled by default and neutralizes leading equals, plus, minus, at, tab, and carriage return triggers across CSV and XLSX exports."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How are API credits calculated and spent?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "One credit covers up to 1,000 rows processed on the server API. Monthly subscription credits are always deducted before purchased credit packs, which remain valid for 12 months."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How long are uploaded files kept on CleanData servers?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Raw server uploads expire and delete after 24 hours. Cleaned server download artifacts expire after 7 days."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Does CleanData train AI models on customer spreadsheets?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Cleaning runs through deterministic parsing and validation rules with zero AI model training on customer files."
-            }
+            "@type": "SoftwareApplication",
+            "@id": "https://cleandata-studio.vercel.app/#software",
+            "name": "CleanData Studio",
+            "url": "https://cleandata-studio.vercel.app/cleaner",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web browser, REST API",
+            "description": "Deterministic spreadsheet and CSV data cleaning workbench with local browser execution up to 5 MB and a FastAPI REST API for larger batches.",
+            "publisher": {
+              "@id": "https://cleandata-studio.vercel.app/#organization"
+            },
+            "featureList": [
+              "In-browser CSV, TSV, TXT, and XLSX inspection and cleaning up to 5 MB",
+              "Deterministic exact and key-based row deduplication",
+              "Explicit day-first or month-first numeric date normalization to ISO 8601",
+              "Email syntax validation and +91/E.164 phone number normalization",
+              "Default spreadsheet formula-injection protection across CSV and XLSX exports",
+              "FastAPI REST API v1 with idempotency keys and credit metering"
+            ],
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Free Browser Cleaner",
+                "price": "0",
+                "priceCurrency": "INR",
+                "url": "https://cleandata-studio.vercel.app/cleaner"
+              },
+              {
+                "@type": "Offer",
+                "name": "Starter Plan",
+                "price": "299",
+                "priceCurrency": "INR",
+                "url": "https://cleandata-studio.vercel.app/pricing"
+              },
+              {
+                "@type": "Offer",
+                "name": "Pro Plan",
+                "price": "799",
+                "priceCurrency": "INR",
+                "url": "https://cleandata-studio.vercel.app/pricing"
+              },
+              {
+                "@type": "Offer",
+                "name": "Business Plan",
+                "price": "1999",
+                "priceCurrency": "INR",
+                "url": "https://cleandata-studio.vercel.app/pricing"
+              }
+            ]
           }
         ]
       }
@@ -99,12 +122,32 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body class="bg-background text-text-primary font-body antialiased selection:bg-accent-dark selection:text-text-primary">
-    <div id="root"></div>
+    <div id="root">
+      <header class="mx-auto max-w-[1160px] px-4 py-6">
+        <a href="/" class="font-semibold text-text-primary">CleanData Studio</a>
+        <nav aria-label="Primary navigation" class="mt-3 flex flex-wrap gap-4 text-sm text-text-secondary">
+          <a href="/cleaner">Cleaner</a>
+          <a href="/pricing">Pricing</a>
+          <a href="/developers">Developers</a>
+          <a href="/about">About</a>
+          <a href="/contact">Contact</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms &amp; Conditions</a>
+          <a href="/refund-policy">Refund Policy</a>
+        </nav>
+      </header>
+      <main class="mx-auto max-w-[1160px] px-4 py-8">
+        <h1>Clean messy spreadsheets before they break imports</h1>
+        <p>
+          CleanData Studio is a deterministic CSV, TSV, and Excel data cleaning workbench and REST API operated by PATHAN RAYYAN KHAN. Datasets up to 5 MB run directly in your browser without uploading files to any server, while larger files run via FastAPI using INR credits.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

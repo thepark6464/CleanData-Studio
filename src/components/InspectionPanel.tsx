@@ -325,14 +325,14 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
 
           <div className="flex flex-wrap items-center gap-space-100 shrink-0">
             {(onUndo || onRedo) && (
-              <div className="inline-flex items-center gap-1 rounded border border-outline bg-background-secondary p-1">
+              <div className="inline-flex items-center gap-1 rounded-md border border-outline bg-background-secondary p-1">
                 <button
                   type="button"
                   disabled={!canUndo}
                   onClick={onUndo}
-                  title="Undo last grid edit"
-                  aria-label="Undo last grid edit"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded text-text-secondary hover:bg-surface-elevated hover:text-text-primary disabled:opacity-35 cursor-pointer"
+                  title="Undo last cell or row edit"
+                  aria-label="Undo last cell or row edit"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded text-text-secondary hover:bg-surface hover:text-text-primary disabled:opacity-35 cursor-pointer"
                 >
                   <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -340,9 +340,9 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                   type="button"
                   disabled={!canRedo}
                   onClick={onRedo}
-                  title="Redo grid edit"
-                  aria-label="Redo grid edit"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded text-text-secondary hover:bg-surface-elevated hover:text-text-primary disabled:opacity-35 cursor-pointer"
+                  title="Redo cell or row edit"
+                  aria-label="Redo cell or row edit"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded text-text-secondary hover:bg-surface hover:text-text-primary disabled:opacity-35 cursor-pointer"
                 >
                   <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -361,7 +361,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                   id="sheet-select"
                   value={inspection.selectedSheet ?? inspection.sheetNames[0]}
                   onChange={(e) => onSheetChange(e.target.value)}
-                  className="glass-input min-h-[36px] rounded px-space-100 py-1 text-xs font-medium"
+                  className="glass-input min-h-[36px] rounded-md px-space-100 py-1 text-xs font-medium"
                 >
                   {inspection.sheetNames.map((sheet) => (
                     <option key={sheet} value={sheet}>
@@ -381,7 +381,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                   onChange={(e) =>
                     onDelimiterOverride(e.target.value as ',' | ';' | '\t' | '|')
                   }
-                  className="glass-input min-h-[36px] rounded px-space-100 py-1 text-xs font-medium"
+                  className="glass-input min-h-[36px] rounded-md px-space-100 py-1 text-xs font-medium"
                 >
                   {([',', ';', '\t', '|'] as const).map((delim) => (
                     <option key={delim} value={delim}>
@@ -401,9 +401,9 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
               {detectedIssues.map((issue) => (
                 <div
                   key={issue.label}
-                  className="rounded border border-warning/35 bg-warning-tint px-space-100 py-space-75"
+                  className="rounded-md border border-warning/35 bg-warning-tint px-space-100 py-space-75"
                 >
-                  <p className="font-caption text-caption text-on-warning-tint">{issue.label}</p>
+                  <p className="font-caption text-caption font-medium text-on-warning-tint">{issue.label}</p>
                   <p className="mt-0.5 font-mono text-title-md font-semibold tabular-nums text-text-primary">
                     {issue.count.toLocaleString()}
                   </p>
@@ -411,7 +411,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
               ))}
             </div>
           ) : (
-            <div className="flex items-center gap-space-100 rounded border border-success/40 bg-success-tint px-space-200 py-space-100 text-xs text-on-success-tint">
+            <div className="flex items-center gap-space-100 rounded-md border border-success/35 bg-success-tint px-space-200 py-space-100 text-xs text-on-success-tint">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>No structural anomalies, blanks, or duplicate rows detected in this file.</span>
             </div>
@@ -424,9 +424,9 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
             {inspection.warnings.map((w, idx) => (
               <li
                 key={`${w.code}-${idx}`}
-                className={`flex items-start gap-space-100 rounded border px-space-100 py-space-75 text-xs ${
+                className={`flex items-start gap-space-100 rounded-md border px-space-100 py-space-75 text-xs ${
                   w.severity === 'warning'
-                    ? 'border-warning/40 bg-warning-tint text-on-warning-tint'
+                    ? 'border-warning/35 bg-warning-tint text-on-warning-tint'
                     : 'border-outline bg-surface-elevated text-text-secondary'
                 }`}
               >
@@ -443,15 +443,15 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-space-100 border-b border-outline pb-space-100">
-          <div className="glass-segmented inline-flex rounded p-1" role="tablist">
+          <div className="glass-segmented inline-flex rounded-lg p-1" role="tablist">
             <button
               type="button"
               role="tab"
               aria-selected={viewTab === 'preview'}
               onClick={() => setViewTab('preview')}
-              className={`rounded px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`rounded-md px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewTab === 'preview'
-                  ? 'bg-primary text-on-primary'
+                  ? 'bg-primary text-on-primary shadow-xs'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -462,13 +462,13 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
               role="tab"
               aria-selected={viewTab === 'columns'}
               onClick={() => setViewTab('columns')}
-              className={`rounded px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`rounded-md px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 viewTab === 'columns'
-                  ? 'bg-primary text-on-primary'
+                  ? 'bg-primary text-on-primary shadow-xs'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              Column Schema ({inspection.columnCount})
+              Column Overview ({inspection.columnCount})
             </button>
           </div>
 
@@ -485,7 +485,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter rows..."
                   aria-label="Filter preview rows"
-                  className="glass-input h-9 w-44 sm:w-52 rounded pl-8 pr-3 text-xs"
+                  className="glass-input h-9 w-44 sm:w-52 rounded-md pl-8 pr-3 text-xs"
                 />
               </div>
 
@@ -493,10 +493,10 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                 type="button"
                 aria-pressed={issueOnlyFilter}
                 onClick={() => setIssueOnlyFilter((prev) => !prev)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded border px-space-100 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-space-100 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   issueOnlyFilter
                     ? 'border-warning/60 bg-warning-tint text-on-warning-tint'
-                    : 'border-outline bg-surface-elevated text-text-secondary hover:text-text-primary'
+                    : 'border-outline bg-surface text-text-secondary hover:text-text-primary'
                 }`}
               >
                 <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
@@ -508,7 +508,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
 
         {/* Bulk selection bar */}
         {viewTab === 'preview' && selectedRows.size > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-space-100 rounded border border-primary/40 bg-accent-dark/25 px-space-200 py-space-100 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-space-100 rounded-md border border-primary/35 bg-info-tint px-space-200 py-space-100 text-xs">
             <span className="font-mono font-semibold text-accent-light tabular-nums">
               {selectedRows.size} row{selectedRows.size === 1 ? '' : 's'} selected
             </span>
@@ -550,16 +550,16 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-space-100 text-[11px] text-text-muted">
             <div className="flex flex-wrap items-center gap-space-200">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-error-tint border border-error/60" />
-                <span>Invalid / Formula</span>
+                <span className="h-2.5 w-2.5 rounded-sm bg-error-tint border border-error/50" />
+                <span>Invalid / Risky formula</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-warning-tint border border-warning/60" />
-                <span>Missing / Ambiguous</span>
+                <span className="h-2.5 w-2.5 rounded-sm bg-warning-tint border border-warning/50" />
+                <span>Needs review / Blank</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-accent-dark/40 border border-primary/60" />
-                <span>Whitespace / Format hint</span>
+                <span className="h-2.5 w-2.5 rounded-sm bg-info-tint border border-primary/40" />
+                <span>Formatting cleanup suggested</span>
               </span>
             </div>
             {onEditCell && (
@@ -571,9 +571,9 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
           </div>
         )}
 
-        {/* Spreadsheet Grid or Column Schema */}
+        {/* Spreadsheet Grid or Column Overview */}
         {viewTab === 'preview' ? (
-          <div className="glass-table-wrap overflow-x-auto rounded">
+          <div className="glass-table-wrap overflow-x-auto rounded-lg">
             {analyzedRows.length === 0 ? (
               <div className="p-space-400 text-center text-sm text-text-secondary">
                 Headers loaded ({inspection.headers.join(', ')}), with 0 data rows.
@@ -584,7 +584,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
               </div>
             ) : (
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="bg-surface-elevated text-text-secondary border-b border-outline">
+                <thead className="bg-background-secondary text-text-secondary border-b border-outline">
                   <tr>
                     <th scope="col" className="w-9 px-2.5 py-2.5 text-center border-r border-outline">
                       <input
@@ -597,7 +597,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                     </th>
                     <th
                       scope="col"
-                      className="sticky left-0 z-10 bg-surface-elevated px-3 py-2.5 font-mono font-medium text-text-muted border-r border-outline w-12 text-right"
+                      className="sticky left-0 z-10 bg-background-secondary px-3 py-2.5 font-mono font-medium text-text-muted border-r border-outline w-12 text-right"
                     >
                       #
                     </th>
@@ -625,12 +625,12 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                         key={rowIdx}
                         className={
                           isSelected
-                            ? 'bg-accent-dark/25'
+                            ? 'bg-info-tint'
                             : isBlank
-                            ? 'bg-warning-tint/40'
+                            ? 'bg-warning-tint/60'
                             : isDuplicate
-                            ? 'bg-info-tint/40'
-                            : 'hover:bg-surface-elevated/40'
+                            ? 'bg-info-tint/50'
+                            : 'hover:bg-surface-elevated'
                         }
                       >
                         <td className="px-2.5 py-2 text-center border-r border-outline">
@@ -661,11 +661,11 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
 
                           const cellTone =
                             diag.severity === 'error'
-                              ? 'bg-error-tint text-on-error-tint shadow-[inset_0_0_0_1px_rgba(184,84,80,0.4)]'
+                              ? 'bg-error-tint text-on-error-tint shadow-[inset_0_0_0_1px_rgba(244,63,94,0.35)]'
                               : diag.severity === 'warning'
-                              ? 'bg-warning-tint text-on-warning-tint shadow-[inset_0_0_0_1px_rgba(196,138,58,0.4)]'
+                              ? 'bg-warning-tint text-on-warning-tint shadow-[inset_0_0_0_1px_rgba(245,158,11,0.35)]'
                               : diag.severity === 'info'
-                              ? 'bg-accent-dark/25 text-accent-light shadow-[inset_0_0_0_1px_rgba(163,167,122,0.35)]'
+                              ? 'bg-info-tint text-accent-light shadow-[inset_0_0_0_1px_rgba(79,70,229,0.28)]'
                               : 'text-text-primary';
 
                           const tooltipText =
@@ -709,7 +709,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                                       setEditingCell(null);
                                     }
                                   }}
-                                  className="w-full min-w-[110px] rounded border border-primary bg-surface-elevated px-2 py-1 font-mono text-xs text-text-primary focus:outline-none"
+                                  className="w-full min-w-[110px] rounded border border-primary bg-surface px-2 py-1 font-mono text-xs text-text-primary focus:outline-none"
                                 />
                               ) : cell === '' ? (
                                 <span className="italic text-text-muted">empty</span>
@@ -727,53 +727,57 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
             )}
           </div>
         ) : (
-          <div className="glass-table-wrap overflow-x-auto rounded">
+          <div className="glass-table-wrap overflow-x-auto rounded-lg">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="bg-surface-elevated text-text-secondary border-b border-outline">
+              <thead className="bg-background-secondary text-text-secondary border-b border-outline">
                 <tr>
                   <th scope="col" className="px-3 py-2.5 font-semibold">Column</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">Detected Type</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold text-right">Non-empty</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold text-right">Missing</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold text-right">Blank</th>
                   <th scope="col" className="px-3 py-2.5 font-semibold text-right">Invalid</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold text-right">Whitespace</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold text-right">Unique</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">Samples</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold text-right">Extra Spaces</th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">What Needs Fixing</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {inspection.columnProfiles.map((col) => (
-                  <tr key={col.name} className="hover:bg-surface-elevated/40">
-                    <td className="px-3 py-2.5 font-medium text-text-primary whitespace-nowrap">
-                      {col.name}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono text-accent-light whitespace-nowrap">
-                      {col.detectedType}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">
-                      {col.nonEmptyCount}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">
-                      {col.missingCount}
-                    </td>
-                    <td
-                      className={`px-3 py-2.5 text-right font-mono tabular-nums ${
-                        col.invalidCount > 0 ? 'font-semibold text-on-error-tint' : 'text-text-secondary'
-                      }`}
-                    >
-                      {col.invalidCount}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">
-                      {col.whitespaceIssueCount}
-                    </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">
-                      {col.uniqueCount}
-                    </td>
-                    <td className="max-w-[240px] truncate px-3 py-2.5 font-mono text-text-muted">
-                      {col.sampleValues.join(' · ') || '—'}
-                    </td>
-                  </tr>
-                ))}
+                {inspection.columnProfiles.map((col) => {
+                  const notes: string[] = [];
+                  if (col.invalidCount > 0) notes.push(`${col.invalidCount} invalid value(s)`);
+                  if (col.ambiguousDateCount > 0) notes.push(`${col.ambiguousDateCount} ambiguous date(s)`);
+                  if (col.whitespaceIssueCount > 0) notes.push(`${col.whitespaceIssueCount} space issue(s)`);
+                  if (col.missingCount > 0) notes.push(`${col.missingCount} blank`);
+                  if (col.formulaTriggerCount > 0) notes.push(`${col.formulaTriggerCount} formula risk`);
+                  return (
+                    <tr key={col.name} className="hover:bg-surface-elevated">
+                      <td className="px-3 py-2.5 font-medium text-text-primary whitespace-nowrap">
+                        {col.name}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-accent-light whitespace-nowrap">
+                        {col.detectedType}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">
+                        {col.missingCount}
+                      </td>
+                      <td
+                        className={`px-3 py-2.5 text-right font-mono tabular-nums ${
+                          col.invalidCount > 0 ? 'font-semibold text-on-error-tint' : 'text-text-secondary'
+                        }`}
+                      >
+                        {col.invalidCount}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-text-secondary">
+                        {col.whitespaceIssueCount}
+                      </td>
+                      <td className="px-3 py-2.5 text-text-secondary">
+                        {notes.length > 0 ? (
+                          <span>{notes.join(' · ')}</span>
+                        ) : (
+                          <span className="text-on-success-tint font-medium">Clean</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -782,3 +786,4 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
     </section>
   );
 };
+

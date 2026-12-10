@@ -118,6 +118,9 @@ export function exportIssuesToCsv(
   );
 }
 
+const CODE_OR_IDENTIFIER_HEADER_RE =
+  /(pin|pincode|pin_code|zip|zipcode|zip_code|postal|sku|barcode|upc|ean|hsn|gst|code|^id$|_id$)/i;
+
 export async function exportRowsToXlsxBlob(
   headers: string[],
   rows: string[][],
@@ -134,9 +137,17 @@ export async function exportRowsToXlsxBlob(
       const colType = options.columnTypes?.[colName];
       const isNumeric = colType === 'integer' || colType === 'decimal';
       const isPhone = colType === 'phone';
+      const trimmed = cell.trim();
+      const hasLeadingZeroDigits = /^-?0\d+$/.test(trimmed);
+      const isIdentifierOrCodeColumn = CODE_OR_IDENTIFIER_HEADER_RE.test(colName);
 
-      if (isNumeric && /^-?\d+(?:\.\d+)?$/.test(cell.trim())) {
-        const num = Number(cell.trim());
+      if (
+        isNumeric &&
+        !hasLeadingZeroDigits &&
+        !isIdentifierOrCodeColumn &&
+        /^-?\d+(?:\.\d+)?$/.test(trimmed)
+      ) {
+        const num = Number(trimmed);
         if (Number.isFinite(num)) {
           return { value: num, type: Number };
         }
@@ -157,3 +168,71 @@ export async function exportRowsToXlsxBlob(
 export function exportReportToJson(report: CleaningReport): string {
   return JSON.stringify(report, null, 2);
 }
+
+export function formatRowsAsTsv(
+  headers: string[],
+  rows: string[][],
+  options: Pick<ExportCsvOptions, 'formulaProtection' | 'columnTypes'> = {
+    formulaProtection: true,
+  },
+): string {
+  return exportRowsToCsv(headers, rows, {
+    delimiter: '\t',
+    formulaProtection: options.formulaProtection,
+    columnTypes: options.columnTypes,
+  }).csvOutput;
+}
+
+export async function copyTableToClipboard(
+  headers: string[],
+  rows: string[][],
+  options: Pick<ExportCsvOptions, 'formulaProtection' | 'columnTypes'> = {
+    formulaProtection: true,
+  },
+): Promise<{ ok: boolean; rowCount: number; message: string }> {
+  const tsv = formatRowsAsTsv(headers, rows, options);
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(tsv);
+      return {
+        ok: true,
+        rowCount: rows.length,
+        message: `Copied ${rows.length.toLocaleString()} cleaned row${rows.length === 1 ? '' : 's'} to clipboard.`,
+      };
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+
+  if (typeof document !== 'undefined' && typeof document.execCommand === 'function') {
+    const textarea = document.createElement('textarea');
+    textarea.value = tsv;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    textarea.style.top = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (copied) {
+        return {
+          ok: true,
+          rowCount: rows.length,
+          message: `Copied ${rows.length.toLocaleString()} cleaned row${rows.length === 1 ? '' : 's'} to clipboard.`,
+        };
+      }
+    } catch {
+      document.body.removeChild(textarea);
+    }
+  }
+
+  return {
+    ok: false,
+    rowCount: 0,
+    message: 'Clipboard access was blocked by your browser. Use Download CSV or XLSX instead.',
+  };
+}
+

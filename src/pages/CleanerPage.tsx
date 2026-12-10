@@ -31,7 +31,7 @@ import {
 import { estimateCreditsForRows } from '../config/pricing';
 import { useAuth } from '../lib/auth/AuthContext';
 import type { JobStatusResponse, ServerCleaningReport } from '../lib/api/types';
-import type { AppRoute } from '../lib/router';
+import { AppLink, type AppRoute } from '../lib/router';
 import messyCustomersFixture from '../../fixtures/messy_customers.csv?raw';
 import { DashboardShell } from '../components/DashboardShell';
 import { DropzonePanel } from '../components/DropzonePanel';
@@ -43,7 +43,6 @@ import { Stepper } from '../components/ui/Stepper';
 import {
   RevealHeading,
   RevealMedia,
-  RevealText,
 } from '../components/motion/ScrollReveal';
 
 interface CleanerPageProps {
@@ -54,10 +53,9 @@ interface CleanerPageProps {
 }
 
 const CLEANER_STEPS = [
-  { id: 1, label: 'Upload File' },
-  { id: 2, label: 'Inspect & Edit' },
-  { id: 3, label: 'Configure Rules' },
-  { id: 4, label: 'Compare & Export' },
+  { id: 1, label: 'Step 1: Upload', subtitle: 'CSV, TSV, TXT, or XLSX' },
+  { id: 2, label: 'Step 2: Review & Fix', subtitle: 'Pick preset & check rows' },
+  { id: 3, label: 'Step 3: Preview & Download', subtitle: 'Compare & export file' },
 ];
 
 function formatBytes(bytes: number): string {
@@ -162,6 +160,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     setInspection(rebuilt);
     setCleaningResult(null);
     setWorkspaceTab('inspect');
+    setStep(2);
   };
 
   const commitRowMutation = (nextRows: string[][]) => {
@@ -339,7 +338,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
         setServerJob(null);
         setServerReport(null);
         setWorkspaceTab('inspect');
-        setStep(3);
+        setStep(2);
         return;
       }
 
@@ -423,7 +422,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
         setServerReport(reportRes.report);
         setCleaningResult(null);
         setWorkspaceTab('results');
-        setStep(4);
+        setStep(3);
         if (session?.access_token) {
           void refreshAccountData();
         }
@@ -457,7 +456,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       setDestructiveApproved(false);
       setWorkspaceTab('results');
       setIsBrowserCleaning(false);
-      setStep(4);
+      setStep(3);
     });
   };
 
@@ -483,11 +482,20 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     }
   };
 
-  const maxReachableStep = !inspection
-    ? 1
-    : cleaningResult || serverJob
-    ? 4
-    : 3;
+  const hasResults = Boolean(cleaningResult || (serverJob && serverReport));
+  const maxReachableStep = !inspection ? 1 : hasResults ? 3 : 2;
+
+  const handleSelectStep = (targetStep: number) => {
+    if (targetStep === 1) {
+      setStep(1);
+    } else if (targetStep === 2 && inspection) {
+      setWorkspaceTab('inspect');
+      setStep(2);
+    } else if (targetStep === 3 && hasResults) {
+      setWorkspaceTab('results');
+      setStep(3);
+    }
+  };
 
   const summaryStats = useMemo(() => {
     if (!inspection) return null;
@@ -497,14 +505,14 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       return {
         rowsProcessed: cleaningResult.report.rowsAfter.toLocaleString(),
         rowsSub: `of ${cleaningResult.report.rowsBefore.toLocaleString()}`,
-        secondLabel: 'Rows modified',
+        secondLabel: 'Rows changed',
         secondValue: modifiedRows.toLocaleString(),
         duplicatesValue: cleaningResult.report.duplicatesRemoved.toLocaleString(),
         duplicatesSub: 'removed / merged',
         missingValue: cleaningResult.report.missingValuesHandled.toLocaleString(),
         missingSub: 'cells handled',
         issuesValue: issuesCount.toLocaleString(),
-        issuesSub: 'audit events',
+        issuesSub: 'fixes & checks',
         scoreValue: `${cleaningResult.report.qualityAfter.score}/100`,
         scoreSub: `was ${cleaningResult.report.qualityBefore.score}/100`,
       };
@@ -538,11 +546,11 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       duplicatesValue: inspection.problems.duplicateRows.toLocaleString(),
       duplicatesSub: 'exact duplicates',
       missingValue: inspection.problems.missingCells.toLocaleString(),
-      missingSub: 'missing cells',
+      missingSub: 'blank / placeholder',
       issuesValue: invalidTotal.toLocaleString(),
-      issuesSub: 'validation flags',
+      issuesSub: 'needs attention',
       scoreValue: `${inspection.qualityBefore.score}/100`,
-      scoreSub: 'input score',
+      scoreSub: 'input health',
     };
   }, [inspection, cleaningResult, serverReport, serverJob]);
 
@@ -550,6 +558,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     if (!cleaningResult) return;
     if (cleaningResult.report.recordsRemoved > 0 && !destructiveApproved) {
       setWorkspaceTab('results');
+      setStep(3);
       document.getElementById('quality-score')?.scrollIntoView({ behavior: 'smooth' });
       return;
     }
@@ -594,7 +603,8 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
         <div className="flex flex-wrap items-center gap-space-200 min-w-0">
           {inspection ? (
             <div className="flex flex-wrap items-center gap-space-100">
-              <div className="inline-flex items-center gap-space-75 rounded border border-outline bg-surface-elevated px-space-100 py-1 font-mono text-mono-sm text-text-primary">
+              <h1 className="sr-only">Online CSV and Excel Data Cleaner</h1>
+              <div className="inline-flex items-center gap-space-75 rounded-md border border-outline bg-surface-elevated px-space-100 py-1 font-mono text-mono-sm text-text-primary">
                 <FileSpreadsheet className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
                 <span className="truncate max-w-[200px]">{inspection.filename}</span>
                 <span className="text-text-muted">({formatBytes(inspection.byteSize)})</span>
@@ -602,7 +612,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="glass-btn-secondary inline-flex items-center gap-1.5 rounded px-space-100 py-1 font-label text-label-sm cursor-pointer"
+                className="glass-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-space-100 py-1 font-label text-label-sm cursor-pointer"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Replace file</span>
@@ -611,42 +621,41 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
           ) : (
             <div>
               <RevealHeading as="h1" immediate className="font-title text-title-lg text-text-primary">
-                Data cleaner workspace
+                Online CSV and Excel Data Cleaner
               </RevealHeading>
-              <p className="flex items-center gap-1.5 font-caption text-caption text-text-secondary">
-                {processingMode === 'browser' ? (
-                  <>
-                    <ShieldCheck className="h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />
-                    <span>Browser Local (≤5 MB) · Data stays in device memory</span>
-                  </>
-                ) : (
-                  <>
-                    <Server className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
-                    <span>
-                      Server API (FastAPI) ·{' '}
-                      <code className="font-mono text-accent-light">
-                        {apiBaseUrl || 'VITE_API_BASE_URL (not set)'}
-                      </code>
-                    </span>
-                  </>
-                )}
-              </p>
             </div>
           )}
+
+          {/* Explicit Processing Privacy Indicator */}
+          <p className="flex items-center gap-1.5 font-caption text-caption text-text-secondary">
+            {processingMode === 'browser' ? (
+              <>
+                <ShieldCheck className="h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />
+                <span>Your file is processed locally in your browser.</span>
+              </>
+            ) : (
+              <>
+                <Server className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span>
+                  Your file is processed securely through CleanData Studio&apos;s server processing workflow.
+                </span>
+              </>
+            )}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-space-100 shrink-0">
           <div
-            className="glass-segmented inline-flex rounded p-1"
+            className="glass-segmented inline-flex rounded-lg p-1"
             role="group"
             aria-label="Processing path"
           >
             <button
               type="button"
               onClick={() => setProcessingMode('browser')}
-              className={`rounded px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`rounded-md px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 processingMode === 'browser'
-                  ? 'bg-primary text-on-primary'
+                  ? 'bg-primary text-on-primary shadow-xs'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -655,9 +664,9 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             <button
               type="button"
               onClick={() => setProcessingMode('server')}
-              className={`rounded px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`rounded-md px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 processingMode === 'server'
-                  ? 'bg-primary text-on-primary'
+                  ? 'bg-primary text-on-primary shadow-xs'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -669,7 +678,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             <button
               type="button"
               onClick={handleQuickExportCsv}
-              className="glass-btn-primary inline-flex items-center gap-1.5 rounded px-space-200 py-1.5 font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+              className="glass-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-space-200 py-1.5 font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Export CSV</span>
@@ -678,13 +687,25 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
         </div>
       </header>
 
+      {/* Always-Visible 3-Step Workflow Stepper */}
+      <div className="bg-background-secondary border-b border-outline px-space-200 lg:px-space-300 py-space-100">
+        <div className="mx-auto max-w-[1400px]">
+          <Stepper
+            steps={CLEANER_STEPS}
+            currentStep={step}
+            maxReachableStep={maxReachableStep}
+            onSelectStep={handleSelectStep}
+          />
+        </div>
+      </div>
+
       {/* Alerts */}
       {processingMode === 'server' && !apiBaseUrl && (
-        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-start gap-space-100 rounded border border-warning/40 bg-warning-tint p-space-200 text-xs text-on-warning-tint">
+        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-start gap-space-100 rounded-lg border border-warning/40 bg-warning-tint p-space-200 text-xs text-on-warning-tint">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <strong>Server API endpoint not configured:</strong> Set{' '}
-            <code className="font-mono">VITE_API_BASE_URL</code> and start the FastAPI backend to execute server-side Pandas jobs. Switch to <strong>Browser Local</strong> to clean files directly in browser memory.
+            <code className="font-mono">VITE_API_BASE_URL</code> and start the FastAPI backend to execute server-side Pandas jobs. Switch to <strong>Browser Local</strong> to clean files directly in your browser.
           </div>
         </div>
       )}
@@ -692,7 +713,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       {error && inspection && (
         <div
           role="alert"
-          className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-start gap-space-100 rounded border border-error/40 bg-error-tint p-space-200 text-sm text-on-error-tint"
+          className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-start gap-space-100 rounded-lg border border-error/40 bg-error-tint p-space-200 text-sm text-on-error-tint"
         >
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div className="space-y-0.5">
@@ -703,21 +724,21 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       )}
 
       {(isBrowserCleaning || isServerSubmitting) && (
-        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-center gap-space-100 rounded border border-primary/40 bg-accent-dark/25 px-space-200 py-space-100 text-xs font-medium text-accent-light">
+        <div className="mx-space-200 lg:mx-space-300 mt-space-200 flex items-center gap-space-100 rounded-lg border border-primary/30 bg-info-tint px-space-200 py-space-100 text-xs font-medium text-accent-light">
           <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
           <span>
             {isServerSubmitting
-              ? 'Submitting dataset to FastAPI cleaning pipeline...'
-              : 'Executing deterministic cleaning rules and scoring dataset...'}
+              ? 'Submitting dataset to FastAPI cleaning workflow...'
+              : 'Applying cleaning rules and preparing before/after preview...'}
           </span>
         </div>
       )}
 
-      {/* Results Summary Strip (Screen 1) */}
-      {inspection && summaryStats && (
-        <div className="bg-background-secondary border-b border-outline px-space-200 lg:px-space-300 py-space-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-space-200">
+      {/* Results Summary Strip */}
+      {inspection && summaryStats && step !== 1 && (
+        <div className="bg-surface border-b border-outline px-space-200 lg:px-space-300 py-space-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-space-200">
           <div className="flex flex-col">
-            <span className="font-caption text-caption text-text-secondary">Rows processed</span>
+            <span className="font-caption text-caption text-text-secondary">Rows</span>
             <span className="font-mono text-title-md text-text-primary tabular-nums">
               {summaryStats.rowsProcessed}
               <span className="ml-1.5 font-caption text-caption text-text-muted">
@@ -752,7 +773,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="font-caption text-caption text-text-secondary">Validation</span>
+            <span className="font-caption text-caption text-text-secondary">Checks</span>
             <span className="font-mono text-title-md text-text-primary tabular-nums">
               {summaryStats.issuesValue}
               <span className="ml-1.5 font-caption text-caption text-text-muted">
@@ -761,7 +782,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="font-caption text-caption text-text-secondary">Quality score</span>
+            <span className="font-caption text-caption text-text-secondary">Health score</span>
             <span className="font-mono text-title-md text-primary tabular-nums">
               {summaryStats.scoreValue}
               <span className="ml-1.5 font-caption text-caption text-text-muted">
@@ -773,63 +794,109 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       )}
 
       {/* Main Content */}
-      {!inspection ? (
+      {!inspection || step === 1 ? (
         <div className="mx-auto w-full max-w-[1160px] space-y-space-300 p-space-200 lg:p-space-400">
-          <RevealText as="div" immediate delay={0.08}>
-            <Stepper
-              steps={CLEANER_STEPS}
-              currentStep={step}
-              maxReachableStep={maxReachableStep}
-              onSelectStep={(target) => setStep(target)}
-            />
-          </RevealText>
-          <RevealMedia immediate delay={0.14}>
+          <RevealMedia immediate delay={0.1}>
             <DropzonePanel
               fileInputRef={fileInputRef}
               onFileSelected={handleFileSelected}
               onLoadSampleFixture={handleLoadSampleFixture}
               error={error}
               isLoading={isLoading}
+              processingMode={processingMode}
+              hasExistingDataset={Boolean(inspection)}
+              existingFilename={inspection?.filename}
+              onResumeExisting={() => {
+                setStep(hasResults && workspaceTab === 'results' ? 3 : 2);
+              }}
             />
           </RevealMedia>
+
+          <section
+            aria-labelledby="cleaner-guide-heading"
+            className="glass-surface rounded-xl p-space-300 space-y-space-200 text-xs text-text-secondary"
+          >
+            <div className="space-y-1">
+              <h2 id="cleaner-guide-heading" className="font-title text-title-md text-text-primary">
+                How CleanData Studio keeps your spreadsheets safe
+              </h2>
+              <p className="leading-relaxed">
+                Select Browser Local mode to clean CSV, TSV, TXT, or XLSX files up to 5 MB inside your browser without uploading files to any server. Need to clean huge spreadsheets up to 250 MB or automate via REST API? Switch to Server API mode.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-space-200 md:grid-cols-3 pt-space-100 border-t border-outline">
+              <div className="space-y-1">
+                <h3 className="font-label text-label-sm text-text-primary">Browser Local Mode (Free)</h3>
+                <p className="leading-relaxed">
+                  Your file is processed locally in your browser. Includes inline grid edits, smart presets, saved presets, before/after comparison, and clipboard/CSV/XLSX export.
+                </p>
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-label text-label-sm text-text-primary">Server API Mode (FastAPI)</h3>
+                <p className="leading-relaxed">
+                  Your file is processed securely through CleanData Studio&apos;s server processing workflow for large batches up to 250 MB (1 credit per 1,000 rows, 24-hour input deletion).
+                </p>
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-label text-label-sm text-text-primary">Related Resources</h3>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                  <AppLink to="/pricing" onNavigate={onNavigate} className="text-primary hover:underline">
+                    View INR Pricing
+                  </AppLink>
+                  <AppLink to="/developers" onNavigate={onNavigate} className="text-primary hover:underline">
+                    REST API v1 Docs
+                  </AppLink>
+                  <AppLink to="/privacy" onNavigate={onNavigate} className="text-primary hover:underline">
+                    Privacy Policy
+                  </AppLink>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       ) : (
         <div className="flex-1 grid grid-cols-1 xl:grid-cols-12 min-h-0">
-          {/* Left 8 columns: Interactive Grid or Cleaned Results */}
+          {/* Left 8 columns: Interactive Grid (Step 2) or Comparison & Receipt (Step 3) */}
           <div className="xl:col-span-8 flex flex-col min-w-0 bg-background border-b xl:border-b-0 xl:border-r border-outline p-space-200 lg:p-space-300 gap-space-200">
-            {/* View switcher bar between Input Grid and Cleaned Results */}
             {(cleaningResult || (serverJob && serverReport)) && (
               <div className="flex flex-wrap items-center justify-between gap-space-100">
-                <div className="glass-segmented inline-flex rounded p-1" role="tablist">
+                <div className="glass-segmented inline-flex rounded-lg p-1" role="tablist">
                   <button
                     type="button"
                     role="tab"
                     aria-selected={workspaceTab === 'results'}
-                    onClick={() => setWorkspaceTab('results')}
-                    className={`rounded px-space-200 py-1 font-label text-label-sm transition-colors cursor-pointer ${
+                    onClick={() => {
+                      setWorkspaceTab('results');
+                      setStep(3);
+                    }}
+                    className={`rounded-md px-space-200 py-1 font-label text-label-sm transition-colors cursor-pointer ${
                       workspaceTab === 'results'
-                        ? 'bg-primary text-on-primary'
+                        ? 'bg-primary text-on-primary shadow-xs'
                         : 'text-text-secondary hover:text-text-primary'
                     }`}
                   >
-                    Cleaned Results &amp; Diff
+                    Step 3: Preview &amp; Download
                   </button>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={workspaceTab === 'inspect'}
-                    onClick={() => setWorkspaceTab('inspect')}
-                    className={`rounded px-space-200 py-1 font-label text-label-sm transition-colors cursor-pointer ${
+                    onClick={() => {
+                      setWorkspaceTab('inspect');
+                      setStep(2);
+                    }}
+                    className={`rounded-md px-space-200 py-1 font-label text-label-sm transition-colors cursor-pointer ${
                       workspaceTab === 'inspect'
-                        ? 'bg-primary text-on-primary'
+                        ? 'bg-primary text-on-primary shadow-xs'
                         : 'text-text-secondary hover:text-text-primary'
                     }`}
                   >
-                    Raw Grid &amp; Inline Edit
+                    Step 2: Raw Grid &amp; Edit
                   </button>
                 </div>
                 <span className="font-caption text-caption text-text-muted">
-                  Adjust rules on the right and click Apply to recompute cleanly
+                  Tweak presets or rules on the right anytime to re-preview
                 </span>
               </div>
             )}
@@ -844,11 +911,11 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             )}
 
             {workspaceTab === 'results' && serverJob && serverReport && (
-              <div className="glass-surface rounded-md p-space-300 space-y-space-200">
+              <div className="glass-surface rounded-lg p-space-300 space-y-space-200">
                 <div className="flex flex-col gap-space-100 border-b border-outline pb-space-200 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h2 className="font-title text-title-md text-text-primary">
-                      Server job completed ({serverJob.job_id})
+                      Your spreadsheet is ready ({serverJob.job_id})
                     </h2>
                     <p className="mt-0.5 font-mono text-mono-sm text-text-secondary tabular-nums">
                       Rows: {serverReport.rowsBefore} → {serverReport.rowsAfter} · Removed:{' '}
@@ -875,21 +942,21 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
                           document.body.removeChild(link);
                           URL.revokeObjectURL(url);
                         }}
-                        className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-100 py-1.5 font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
+                        className="glass-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-space-100 py-1.5 font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <ListChecks className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                        <span>Download Issues CSV ({serverReport.issues.length})</span>
+                        <span>Issues CSV ({serverReport.issues.length})</span>
                       </button>
                     )}
                     {serverJob.download_url && (
                       <a
                         href={serverJob.download_url}
                         download
-                        className="glass-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded px-space-200 py-1.5 font-label text-label-md whitespace-nowrap shrink-0"
+                        className="glass-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-md px-space-200 py-1.5 font-label text-label-md whitespace-nowrap shrink-0"
                       >
                         <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>
-                          Download Cleaned {serverJob.output_format.toUpperCase()} (Signed URL)
+                          Download Cleaned {serverJob.output_format.toUpperCase()}
                         </span>
                       </a>
                     )}
@@ -898,11 +965,11 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
 
                 <div className="grid grid-cols-1 gap-space-200 lg:grid-cols-2">
                   <QualityScoreCard
-                    title="Input Quality Score (Server)"
+                    title="Before Cleaning (Server)"
                     breakdown={serverReport.qualityBefore}
                   />
                   <QualityScoreCard
-                    title="Cleaned Quality Score (Server)"
+                    title="After Cleaning (Server)"
                     breakdown={serverReport.qualityAfter}
                     comparisonScore={serverReport.qualityBefore.score}
                   />
@@ -943,16 +1010,16 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             )}
           </div>
 
-          {/* Right 4 columns: Docked Cleaning Operations Panel */}
+          {/* Right 4 columns: Smart Presets, Saved Presets & Beginner Rules */}
           <aside
-            aria-label="Cleaning operations"
+            aria-label="Cleaning rules and presets"
             className="xl:col-span-4 bg-background-secondary p-space-200 lg:p-space-300 flex flex-col gap-space-200"
           >
             {processingMode === 'server' && (
-              <div className="glass-surface rounded-md p-space-200 space-y-space-100 text-xs">
+              <div className="glass-surface rounded-lg p-space-200 space-y-space-100 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-text-primary">Server Export &amp; Credits</p>
-                  <span className="font-mono text-accent-light tabular-nums">
+                  <span className="font-mono font-semibold text-accent-light tabular-nums">
                     {estimateCreditsForRows(inspection.rowCount)} cr
                   </span>
                 </div>
@@ -997,10 +1064,11 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
               onChangeIncludeCleaningFlags={handleIncludeCleaningFlagsChange}
               onRunCleaning={() => void handleRunCleaning()}
               isBusy={isBrowserCleaning || isServerSubmitting}
+              preferences={preferences}
               submitLabel={
                 processingMode === 'server'
                   ? 'Run server cleaning job'
-                  : 'Apply cleaning rules'
+                  : 'Clean spreadsheet'
               }
             />
           </aside>

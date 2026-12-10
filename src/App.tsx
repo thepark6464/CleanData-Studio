@@ -7,6 +7,7 @@ import { CursorLight } from './components/motion/CursorLight';
 import { AuthProvider, useAuth } from './lib/auth/AuthContext';
 import { useAppRouter } from './lib/router';
 import { clearManagedSeoMetadata, syncRouteSeoMetadata } from './lib/seo/routeMeta';
+import messyCustomersFixture from '../fixtures/messy_customers.csv?raw';
 import { AboutPage } from './pages/AboutPage';
 import { ApiKeysPage } from './pages/ApiKeysPage';
 import { AuthPage } from './pages/AuthPage';
@@ -51,6 +52,14 @@ function AppShell() {
     } else {
       navigate('/');
     }
+  };
+
+  const handleTrySampleFile = () => {
+    const sampleFile = new File([messyCustomersFixture], 'messy_customers.csv', {
+      type: 'text/csv',
+    });
+    setPendingQuickFile(sampleFile);
+    navigate('/cleaner');
   };
 
   const isAppShellRoute = route === '/cleaner' || route.startsWith('/dashboard');
@@ -103,7 +112,9 @@ function AppShell() {
           />
 
           <main id="main-content" className="relative z-10 flex-1">
-            {route === '/' && <LandingPage onNavigate={navigate} />}
+            {route === '/' && (
+              <LandingPage onNavigate={navigate} onTrySampleFile={handleTrySampleFile} />
+            )}
             {route === '/pricing' && <PricingPage onNavigate={navigate} />}
             {route === '/developers' && <DevelopersPage onNavigate={navigate} />}
             {route === '/about' && <AboutPage onNavigate={navigate} />}

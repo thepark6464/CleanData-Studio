@@ -5,3 +5,5 @@ export * from './xlsxParser';
 export * from './operations';
 export * from './exporter';
 export * from './engine';
+export * from './presets';
+export * from './savedPresets';

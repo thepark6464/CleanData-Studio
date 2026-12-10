@@ -89,14 +89,14 @@ export const DataCleaningBackground: React.FC = () => {
             }}
             className={`clean-bg-track absolute left-0 flex items-center gap-3 whitespace-nowrap ${track.topClass}`}
           >
-            <div className="flex items-center gap-2 rounded-lg border border-error/35 bg-error-tint px-3 py-1 backdrop-blur-md font-mono text-mono-sm text-on-error-tint">
+            <div className="flex items-center gap-2 rounded-lg border border-error/25 bg-error-tint px-3 py-1 font-mono text-mono-sm text-on-error-tint">
               <span>{track.messy}</span>
             </div>
 
             <ArrowRight size={13} weight="bold" className="text-text-muted" />
 
-            <div className="flex items-center gap-2 rounded-lg border border-white/15 bg-surface/75 px-3 py-1 backdrop-blur-md font-mono text-mono-sm text-accent-light">
-              <Check size={12} weight="bold" className="text-primary" />
+            <div className="flex items-center gap-2 rounded-lg border border-outline bg-surface px-3 py-1 shadow-xs font-mono text-mono-sm text-accent-light">
+              <Check size={12} weight="bold" className="text-success" />
               <span>{track.clean}</span>
               <span className="font-sans text-caption text-text-muted">· {track.rule}</span>
             </div>
@@ -104,12 +104,12 @@ export const DataCleaningBackground: React.FC = () => {
         ))}
       </div>
 
-      {/* Soft translucent edge vignette preserving crystal contrast while letting aurora glass glow through */}
+      {/* Soft translucent edge vignette preserving crystal contrast on light SaaS canvas */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 38%, rgba(5, 7, 17, 0.56) 0%, rgba(5, 7, 17, 0.78) 62%, rgba(5, 7, 17, 0.94) 100%)',
+            'radial-gradient(circle at 50% 35%, rgba(248, 250, 252, 0.55) 0%, rgba(248, 250, 252, 0.86) 62%, rgba(248, 250, 252, 0.98) 100%)',
         }}
       />
     </div>

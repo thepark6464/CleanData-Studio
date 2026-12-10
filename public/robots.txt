@@ -8,8 +8,12 @@ Allow: /contact
 Allow: /privacy
 Allow: /terms
 Allow: /refund-policy
+Allow: /assets/
+Allow: /favicon.svg
+Allow: /og-card.svg
 Disallow: /auth
 Disallow: /dashboard
 Disallow: /dashboard/
+Disallow: /api/
 
 Sitemap: https://cleandata-studio.vercel.app/sitemap.xml

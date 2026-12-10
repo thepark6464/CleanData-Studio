@@ -421,7 +421,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <div className="w-full h-full flex items-end">
                       <div
                         className={`w-full rounded-t-sm transition-colors ${
-                          isLatest ? 'bg-primary' : 'bg-accent-dark/60 hover:bg-accent-dark'
+                          isLatest ? 'bg-primary' : 'bg-primary/35 hover:bg-primary/65'
                         }`}
                         style={{ height: `${Math.max(12, score)}%` }}
                       />

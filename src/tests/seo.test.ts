@@ -2,10 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  buildRouteJsonLd,
   clearManagedSeoMetadata,
+  DEFAULT_SOCIAL_IMAGE,
   getCanonicalUrl,
   isNoIndexRoute,
   PRODUCTION_ORIGIN,
+  ROUTE_JSONLD_SCRIPT_ID,
+  ROUTE_METADATA,
   syncRouteSeoMetadata,
 } from '../lib/seo/routeMeta';
 import type { AppRoute } from '../lib/router';
@@ -22,6 +26,7 @@ const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 interface MockElement {
   tagName: string;
   attributes: Map<string, string>;
+  textContent: string | null;
   setAttribute: (name: string, value: string) => void;
   getAttribute: (name: string) => string | null;
   remove: () => void;
@@ -35,6 +40,7 @@ function createMockDocument() {
     const el: MockElement = {
       tagName: tagName.toLowerCase(),
       attributes,
+      textContent: null,
       setAttribute(name: string, value: string) {
         attributes.set(name, value);
       },
@@ -61,6 +67,11 @@ function createMockDocument() {
           (el) => el.tagName === 'link' && el.getAttribute('rel') === 'canonical',
         );
       }
+      if (selector === `script#${ROUTE_JSONLD_SCRIPT_ID}`) {
+        return children.filter(
+          (el) => el.tagName === 'script' && el.getAttribute('id') === ROUTE_JSONLD_SCRIPT_ID,
+        );
+      }
       const metaMatch = /^meta\[(name|property)="([^"]+)"\]$/.exec(selector);
       if (metaMatch) {
         const [, attr, val] = metaMatch;
@@ -73,28 +84,43 @@ function createMockDocument() {
   };
 
   const doc = {
+    title: '',
     head,
     createElement: createEl,
   };
   head.ownerDocument = doc;
 
+  const getMeta = (attr: 'name' | 'property', val: string) =>
+    children
+      .find((el) => el.tagName === 'meta' && el.getAttribute(attr) === val)
+      ?.getAttribute('content') ?? null;
+
   return {
     doc: doc as unknown as Document,
+    getTitle: () => doc.title,
     getCanonical: () =>
-      children.find((el) => el.tagName === 'link' && el.getAttribute('rel') === 'canonical')?.getAttribute('href') ??
-      null,
+      children
+        .find((el) => el.tagName === 'link' && el.getAttribute('rel') === 'canonical')
+        ?.getAttribute('href') ?? null,
     getCanonicalCount: () =>
       children.filter((el) => el.tagName === 'link' && el.getAttribute('rel') === 'canonical').length,
-    getOgUrl: () =>
-      children.find((el) => el.tagName === 'meta' && el.getAttribute('property') === 'og:url')?.getAttribute('content') ??
-      null,
-    getRobots: () =>
-      children.find((el) => el.tagName === 'meta' && el.getAttribute('name') === 'robots')?.getAttribute('content') ??
-      null,
+    getMeta,
+    getOgUrl: () => getMeta('property', 'og:url'),
+    getRobots: () => getMeta('name', 'robots'),
+    getRouteJsonLd: () => {
+      const script = children.find(
+        (el) => el.tagName === 'script' && el.getAttribute('id') === ROUTE_JSONLD_SCRIPT_ID,
+      );
+      return script?.textContent ? JSON.parse(script.textContent) : null;
+    },
+    getRouteJsonLdCount: () =>
+      children.filter(
+        (el) => el.tagName === 'script' && el.getAttribute('id') === ROUTE_JSONLD_SCRIPT_ID,
+      ).length,
   };
 }
 
-describe('Step 1 Technical SEO Foundations', () => {
+describe('Technical SEO, GEO & AEO Foundations', () => {
   it('sitemap.xml contains valid absolute production URLs for all public pages and real lastmod dates', () => {
     const sitemapXml = fs.readFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), 'utf8');
     expect(sitemapXml).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>/);
@@ -127,7 +153,7 @@ describe('Step 1 Technical SEO Foundations', () => {
     }
   });
 
-  it('robots.txt uses absolute Sitemap URL, allows public pages, and disallows auth/dashboard only', () => {
+  it('robots.txt allows public pages and render assets while disallowing /auth, /dashboard, and /api/', () => {
     const robotsTxt = fs.readFileSync(path.join(PUBLIC_DIR, 'robots.txt'), 'utf8');
     const lines = robotsTxt.split(/\r?\n/).map((line) => line.trim());
 
@@ -144,6 +170,9 @@ describe('Step 1 Technical SEO Foundations', () => {
       '/privacy',
       '/terms',
       '/refund-policy',
+      '/assets/',
+      '/favicon.svg',
+      '/og-card.svg',
     ]) {
       expect(lines).toContain(`Allow: ${pathItem}`);
     }
@@ -151,12 +180,11 @@ describe('Step 1 Technical SEO Foundations', () => {
     expect(lines).toContain('Disallow: /auth');
     expect(lines).toContain('Disallow: /dashboard');
     expect(lines).toContain('Disallow: /dashboard/');
-    expect(lines.some((l) => l.startsWith('Disallow: /assets') || l.startsWith('Disallow: /api'))).toBe(
-      false,
-    );
+    expect(lines).toContain('Disallow: /api/');
+    expect(lines.some((l) => l.startsWith('Disallow: /assets'))).toBe(false);
   });
 
-  it('computes canonical URLs and noindex classification cleanly across all routes', () => {
+  it('provides unique titles, descriptions, index/noindex directives, and schemas across all routes', () => {
     const publicRoutes: AppRoute[] = [
       '/',
       '/cleaner',
@@ -169,12 +197,30 @@ describe('Step 1 Technical SEO Foundations', () => {
       '/refund-policy',
     ];
 
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+
     for (const route of publicRoutes) {
       expect(isNoIndexRoute(route)).toBe(false);
       expect(getCanonicalUrl(route)).toBe(
         route === '/' ? `${PRODUCTION_ORIGIN}/` : `${PRODUCTION_ORIGIN}${route}`,
       );
+      const meta = ROUTE_METADATA[route];
+      expect(meta.robots).toBe('index,follow');
+      expect(meta.title.length).toBeGreaterThanOrEqual(45);
+      expect(meta.title.length).toBeLessThanOrEqual(65);
+      expect(meta.description.length).toBeGreaterThanOrEqual(120);
+      expect(meta.description.length).toBeLessThanOrEqual(165);
+      titles.add(meta.title);
+      descriptions.add(meta.description);
+
+      const schema = buildRouteJsonLd(route) as { '@graph': Array<{ '@type': string }> } | null;
+      expect(schema).not.toBeNull();
+      expect(schema?.['@graph'].some((item) => item['@type'] === 'BreadcrumbList')).toBe(true);
     }
+
+    expect(titles.size).toBe(publicRoutes.length);
+    expect(descriptions.size).toBe(publicRoutes.length);
 
     const noIndexRoutes: AppRoute[] = [
       '/auth',
@@ -187,35 +233,39 @@ describe('Step 1 Technical SEO Foundations', () => {
 
     for (const route of noIndexRoutes) {
       expect(isNoIndexRoute(route)).toBe(true);
+      expect(ROUTE_METADATA[route].robots).toBe('noindex,nofollow');
+      expect(buildRouteJsonLd(route)).toBeNull();
     }
     expect(isNoIndexRoute('/dashboard/custom-subroute')).toBe(true);
     expect(getCanonicalUrl('/404')).toBeNull();
   });
 
-  it('updates canonical URL and noindex metadata dynamically on navigation and cleans up properly', () => {
+  it('updates titles, social cards, canonicals, robots, and JSON-LD dynamically on navigation cleanly', () => {
     const mock = createMockDocument();
 
     syncRouteSeoMetadata('/cleaner', mock.doc);
+    expect(mock.getTitle()).toBe(ROUTE_METADATA['/cleaner'].title);
     expect(mock.getCanonical()).toBe(`${PRODUCTION_ORIGIN}/cleaner`);
     expect(mock.getOgUrl()).toBe(`${PRODUCTION_ORIGIN}/cleaner`);
-    expect(mock.getRobots()).toBeNull();
+    expect(mock.getMeta('property', 'og:image')).toBe(DEFAULT_SOCIAL_IMAGE);
+    expect(mock.getMeta('name', 'twitter:image')).toBe(DEFAULT_SOCIAL_IMAGE);
+    expect(mock.getRobots()).toBe('index,follow');
+    expect(mock.getRouteJsonLdCount()).toBe(1);
 
-    // Navigate to /auth -> must add noindex,nofollow
+    // Navigate to /auth -> must set noindex,nofollow and remove route JSON-LD
     syncRouteSeoMetadata('/auth', mock.doc);
     expect(mock.getCanonical()).toBe(`${PRODUCTION_ORIGIN}/auth`);
     expect(mock.getRobots()).toBe('noindex,nofollow');
+    expect(mock.getRouteJsonLd()).toBeNull();
 
-    // Navigate to /dashboard/billing -> keeps noindex,nofollow
-    syncRouteSeoMetadata('/dashboard/billing', mock.doc);
-    expect(mock.getCanonical()).toBe(`${PRODUCTION_ORIGIN}/dashboard/billing`);
-    expect(mock.getRobots()).toBe('noindex,nofollow');
-
-    // Navigate back to /pricing -> removes noindex, updates canonical without duplicate tags
+    // Navigate back to /pricing -> restores index,follow, updates title/canonical without duplicate tags
     syncRouteSeoMetadata('/pricing', mock.doc);
+    expect(mock.getTitle()).toBe(ROUTE_METADATA['/pricing'].title);
     expect(mock.getCanonical()).toBe(`${PRODUCTION_ORIGIN}/pricing`);
     expect(mock.getCanonicalCount()).toBe(1);
     expect(mock.getOgUrl()).toBe(`${PRODUCTION_ORIGIN}/pricing`);
-    expect(mock.getRobots()).toBeNull();
+    expect(mock.getRobots()).toBe('index,follow');
+    expect(mock.getRouteJsonLdCount()).toBe(1);
 
     // Navigate to /404 -> removes canonical & og:url, applies noindex,nofollow
     syncRouteSeoMetadata('/404', mock.doc);
@@ -223,18 +273,43 @@ describe('Step 1 Technical SEO Foundations', () => {
     expect(mock.getOgUrl()).toBeNull();
     expect(mock.getRobots()).toBe('noindex,nofollow');
 
-    // Unmount cleanup removes managed tags
     clearManagedSeoMetadata(mock.doc);
     expect(mock.getCanonical()).toBeNull();
     expect(mock.getOgUrl()).toBeNull();
     expect(mock.getRobots()).toBeNull();
+    expect(mock.getRouteJsonLd()).toBeNull();
+  });
+
+  it('index.html has verified Google tag, absolute social image URLs, and valid factual JSON-LD without FAQ/review spam', () => {
+    const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+    expect(html).toContain(
+      '<meta name="google-site-verification" content="Gfh4VdN9O51e-2q6U8_HP4AQgKBZAtzdEZeb26JY9Ms" />',
+    );
+    expect(
+      fs.existsSync(path.join(PUBLIC_DIR, 'googled2b7f603a3d8a520.html')),
+    ).toBe(true);
+    expect(html).toContain(`content="${DEFAULT_SOCIAL_IMAGE}"`);
+    expect(html).not.toContain('FAQPage');
+    expect(html).not.toContain('aggregateRating');
+
+    const jsonLdMatch = /<script id="cleandata-base-jsonld" type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(
+      html,
+    );
+    expect(jsonLdMatch).not.toBeNull();
+    const parsed = JSON.parse(jsonLdMatch![1]) as {
+      '@context': string;
+      '@graph': Array<{ '@type': string }>;
+    };
+    const types = parsed['@graph'].map((n) => n['@type']);
+    expect(types).toContain('Organization');
+    expect(types).toContain('WebSite');
+    expect(types).toContain('SoftwareApplication');
   });
 
   it('IndexNow key file matches submission helper, stays out of src/ client bundle, and rejects private URLs', () => {
     const resolvedKey = resolveIndexNowKey(PUBLIC_DIR, {});
     expect(resolvedKey).toMatch(/^[a-f0-9]{32}$/);
 
-    // Verify key is served via vercel.json static app rewrite (because filename contains a dot)
     const vercelConfig = JSON.parse(
       fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'),
     ) as { rewrites: Array<{ source: string; destination: unknown }> };
@@ -243,7 +318,6 @@ describe('Step 1 Technical SEO Foundations', () => {
     );
     expect(matched?.destination).toEqual({ service: 'app' });
 
-    // Never expose IndexNow key in client-side src/ files
     const srcFiles: string[] = [];
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -257,7 +331,6 @@ describe('Step 1 Technical SEO Foundations', () => {
       expect(fs.readFileSync(file, 'utf8')).not.toContain(resolvedKey);
     }
 
-    // Public URLs pass and deduplicate; private/non-prod URLs are blocked
     expect(isAllowedPublicUrl(`${PRODUCTION_ORIGIN}/cleaner`)).toBe(true);
     expect(isAllowedPublicUrl(`${PRODUCTION_ORIGIN}/auth`)).toBe(false);
     expect(isAllowedPublicUrl(`${PRODUCTION_ORIGIN}/dashboard/billing`)).toBe(false);

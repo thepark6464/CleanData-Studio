@@ -112,6 +112,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             <img
               src="/favicon.svg"
               alt="CleanData Studio logo"
+              width={32}
+              height={32}
               className="h-8 w-8 rounded object-cover"
             />
             <span className="font-title text-title-md text-text-primary whitespace-nowrap">
@@ -132,7 +134,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   aria-current={active ? 'page' : undefined}
                   className={`font-label text-label-md whitespace-nowrap shrink-0 rounded-sm px-space-75 py-space-50 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     active
-                      ? 'text-accent-light bg-accent-dark/25'
+                      ? 'text-accent-light bg-accent-dark/60'
                       : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -257,7 +259,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="lg:hidden relative inline-flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 border border-white/15 text-text-primary hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+              className="lg:hidden relative inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-elevated border border-outline text-text-primary hover:bg-surface-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
             >
               <List
                 size={20}
@@ -296,6 +298,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             <img
               src="/favicon.svg"
               alt="CleanData Studio logo"
+              width={32}
+              height={32}
               className="w-8 h-8 rounded object-cover"
             />
             <span className="font-title text-title-md text-text-primary">CleanData Studio</span>
@@ -342,8 +346,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                   mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
                 } ${
                   active
-                    ? 'border-primary/50 bg-sky-500/20 text-accent-light'
-                    : 'border-white/15 bg-white/5 text-text-primary hover:bg-white/10'
+                    ? 'border-primary/40 bg-accent-dark/60 text-accent-light'
+                    : 'border-outline bg-surface text-text-primary hover:bg-surface-elevated'
                 }`}
               >
                 {link.label}

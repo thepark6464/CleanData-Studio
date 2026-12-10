@@ -1,21 +1,28 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Briefcase,
   CalendarCheck,
   CaretDown,
+  ChartBar,
   CheckCircle,
+  Code,
   Copy,
   DownloadSimple,
   EnvelopeSimple,
   Eraser,
+  LockKey,
+  Receipt,
   ShieldCheck,
   SlidersHorizontal,
   Sparkle,
+  Storefront,
   TextAa,
   UploadSimple,
+  UsersThree,
 } from '@phosphor-icons/react';
 import {
-  buildDefaultOperations,
+  applyBuiltInPreset,
   parseCsvBuffer,
   runCleaningPipeline,
 } from '../lib/cleaner';
@@ -30,41 +37,55 @@ import {
   RevealStaggerItem,
   RevealText,
 } from '../components/motion/ScrollReveal';
-import { TaglineReveal } from '../components/motion/TaglineReveal';
 import { DataCleaningBackground } from '../components/motion/DataCleaningBackground';
 
 interface LandingPageProps {
   onNavigate: (to: AppRoute) => void;
+  onTrySampleFile?: () => void;
 }
 
-const BENEFITS = [
-  {
-    icon: Eraser,
-    accentClass: 'bg-sky-500/15 border-sky-400/30 text-accent-light',
-    title: 'Zero silent data loss',
-    description:
-      'Flag empty cells and sentinel markers, apply deterministic fills, or drop incomplete rows with a complete change log.',
-  },
+const FEATURES = [
   {
     icon: Copy,
-    accentClass: 'bg-indigo-500/15 border-indigo-400/30 text-indigo-300',
-    title: 'Exact and key deduplication',
+    toneClass: 'bg-info-tint border-primary/25 text-primary',
+    title: 'Exact & Key Deduplication',
     description:
-      'Merge duplicate records deterministically across email or order keys and review every dropped row before exporting.',
+      'Remove duplicate rows safely or merge near-duplicates by email or order ID while keeping a clear conflict audit trail.',
   },
   {
-    icon: EnvelopeSimple,
-    accentClass: 'bg-violet-500/15 border-violet-400/30 text-violet-300',
-    title: 'Verified contacts ready for CRM',
+    icon: TextAa,
+    toneClass: 'bg-accent-dark border-primary/25 text-accent-light',
+    title: 'Spaces & Smart Capitalization',
     description:
-      'Validate email syntax, normalize casing, and format mobile numbers while preserving +91 international codes.',
+      'Trim trailing spaces, collapse extra whitespace, and fix inconsistent casing across names and cities while keeping IDs untouched.',
   },
   {
     icon: CalendarCheck,
-    accentClass: 'bg-emerald-500/15 border-emerald-400/30 text-on-success-tint',
-    title: 'Explicit date and injection safety',
+    toneClass: 'bg-success-tint border-success/30 text-on-success-tint',
+    title: 'Explicit Date Standardization',
     description:
-      'Confirm day or month order before converting to ISO dates and guard leading spreadsheet formulas automatically.',
+      'Choose Day-first (DD/MM) or Month-first (MM/DD) explicitly so ambiguous dates convert accurately to clean YYYY-MM-DD format.',
+  },
+  {
+    icon: EnvelopeSimple,
+    toneClass: 'bg-info-tint border-primary/25 text-primary',
+    title: 'Email & Phone Verification',
+    description:
+      'Validate email syntax, lowercase addresses, and format mobile numbers with +91 or global region rules.',
+  },
+  {
+    icon: Eraser,
+    toneClass: 'bg-warning-tint border-warning/30 text-on-warning-tint',
+    title: 'Placeholder & Number Checks',
+    description:
+      'Convert "N/A", "null", and "??" markers to clean blanks and validate quantities or prices against clear numeric bounds.',
+  },
+  {
+    icon: ShieldCheck,
+    toneClass: 'bg-success-tint border-success/30 text-on-success-tint',
+    title: 'Safe Exports & Audit Receipts',
+    description:
+      'Preserve leading zeros in ZIP/PIN and SKU codes, block formula injection automatically, and copy or download CSV & XLSX.',
   },
 ];
 
@@ -72,26 +93,51 @@ const HOW_IT_WORKS = [
   {
     step: '01',
     icon: UploadSimple,
-    accentText: 'text-accent-light',
-    title: 'Drop your spreadsheet',
+    title: 'Upload your spreadsheet',
     description:
-      'Load CSV, TSV, or Excel files up to 5 MB right inside browser memory to inspect delimiters, encoding, and column issues.',
+      'Drop any CSV, TSV, TXT, or XLSX file—or click Try Sample File to test immediately with messy data.',
   },
   {
     step: '02',
     icon: SlidersHorizontal,
-    accentText: 'text-indigo-300',
-    title: 'Configure deterministic rules',
+    title: 'Pick a preset or toggle plain rules',
     description:
-      'Pick deduplication keys, date parsing order, contact formatting, and missing value behavior with live cell previews.',
+      'Start with Customer/CRM, Sales & Orders, Inventory, or Quick Tidy, and see exact before-to-after rule previews.',
   },
   {
     step: '03',
     icon: DownloadSimple,
-    accentText: 'text-violet-300',
-    title: 'Export or scale via API',
+    title: 'Review changes and export',
     description:
-      'Download formula guarded CSV or Excel outputs locally, or run larger batches through the identical FastAPI engine.',
+      'Inspect highlighted fixes row by row, check your completion receipt, copy to clipboard, or download CSV & XLSX.',
+  },
+];
+
+const WHO_IT_HELPS = [
+  {
+    icon: UsersThree,
+    role: 'CRM & Marketing Teams',
+    useCase: 'Clean subscriber lists, standardize customer names, and catch bad emails before HubSpot or Mailchimp imports.',
+  },
+  {
+    icon: Storefront,
+    role: 'E-commerce & Operations',
+    useCase: 'Tidy SKU catalogs, protect leading-zero PIN/postal codes, uppercase coupons, and validate order quantities.',
+  },
+  {
+    icon: Receipt,
+    role: 'Finance & Accounting',
+    useCase: 'Align mixed invoice dates to ISO format, strip sentinel placeholders, and prevent spreadsheet formula risks.',
+  },
+  {
+    icon: Briefcase,
+    role: 'Sales & RevOps',
+    useCase: 'Merge duplicate lead exports by email or customer ID without overwriting populated fields silently.',
+  },
+  {
+    icon: Code,
+    role: 'Developers & Analysts',
+    useCase: 'Use identical deterministic cleaning rules locally in browser or automate up to 250 MB batches via REST API.',
   },
 ];
 
@@ -99,57 +145,56 @@ const FAQ_ITEMS = [
   {
     question: 'Do files under 5 MB leave my browser?',
     answer:
-      'No. In Studio mode, files up to 5 MB are parsed, cleaned, scored, and exported entirely inside browser memory with zero network upload.',
+      'No. In Browser Local mode, files up to 5 MB are parsed, cleaned, scored, and exported entirely inside your browser with zero network upload.',
   },
   {
     question: 'How does the deterministic cleaning engine work?',
     answer:
-      'Every rule applies predictable, repeatable logic to your columns. Running the same rule set on the same dataset always yields identical outputs across browser and FastAPI modes.',
+      'Every rule applies predictable, repeatable logic to your columns—no random AI rewrites. Running the same preset on the same spreadsheet always yields the exact same output.',
   },
   {
-    question: 'Can I review and edit cells before downloading?',
+    question: 'Can I preview every change and save my own presets?',
     answer:
-      'Yes. Modified cells highlight in crisp cyan glass so you can compare original and cleaned values, edit individual cells inline, or undo rules before export.',
+      'Yes. Side-by-Side Compare and Changed Rows views mark fixed cells in emerald green, warnings in amber, and removed or invalid entries in rose. You can also save custom rule combinations to reuse later.',
   },
   {
     question: 'How do you handle ambiguous numeric dates like 03/04/2025?',
     answer:
-      'Ambiguous dates are never guessed silently. You confirm day first or month first explicitly before normalization converts valid dates to ISO format.',
+      'Ambiguous dates are never guessed silently. You confirm Day-first (DD/MM) or Month-first (MM/DD) explicitly before converting valid dates to YYYY-MM-DD.',
   },
   {
-    question: 'What protects exports from spreadsheet formula injection?',
+    question: 'Does CleanData Studio protect leading zeros and spreadsheet formulas?',
     answer:
-      'Formula protection stays active by default and guards leading equals, plus, minus, at, tab, and carriage return characters across CSV and XLSX files without corrupting valid +91 numbers.',
+      'Yes. Identifier columns like PIN/ZIP codes and SKUs preserve leading zeros in XLSX and CSV exports, and formula-injection protection shields unsafe leading characters (=, +, -, @) while keeping valid +91 phone numbers intact.',
   },
   {
-    question: 'How are billing and API credits calculated?',
+    question: 'When should I use Server Processing & how are credits billed?',
     answer:
-      'Subscriptions and credit packs are processed securely via Dodo Payments. One credit covers up to 1,000 server rows; monthly subscription credits are used before purchased credit packs valid for 12 months.',
+      'Use Server mode via FastAPI for large files over 5 MB or automated REST API workflows. 1 credit covers up to 1,000 rows, processed through Dodo Payments subscriptions or 12-month credit packs.',
   },
 ];
 
-const RISK_REVERSALS = [
-  'Free browser tier with no credit card required',
-  'Datasets under 5 MB stay strictly on your device',
-  'Cancel monthly plans anytime with 12 month credit packs',
+const TRUST_SIGNALS = [
+  'CSV · TSV · TXT · XLSX supported',
+  'Zero sign-up needed for browser files up to 5 MB',
+  'Leading zeros & +91 phone numbers preserved',
+  'Formula-injection protection enabled by default',
 ];
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onNavigate,
+  onTrySampleFile,
+}) => {
   const [previewMode, setPreviewMode] = useState<'after' | 'before'>('after');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Real deterministic computation on the golden fixture
   const samplePreview = useMemo(() => {
     const bytes = new TextEncoder().encode(messyCustomersFixture);
     const inspection = parseCsvBuffer(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
       'messy_customers.csv',
     );
-    const ops = buildDefaultOperations(inspection).map((op) =>
-      op.id === 'trim_whitespace'
-        ? { ...op, enabled: true, params: { columns: [], collapseInternal: true } }
-        : op,
-    );
+    const ops = applyBuiltInPreset('sales_orders', inspection);
     const result = runCleaningPipeline(inspection, ops, { formulaProtection: true });
     return { inspection, result };
   }, []);
@@ -173,7 +218,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
     () =>
       samplePreview.result.report.operationsApplied
         .filter((op) => op.recordsAffected > 0)
-        .slice(0, 3),
+        .slice(0, 4),
     [samplePreview],
   );
 
@@ -181,7 +226,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
     () =>
       samplePreview.inspection.rows.slice(0, 3).map((r, idx) => ({
         rowNumber: idx + 1,
-        text: r.slice(0, 4).map((c) => (c === '' ? '(empty)' : c)).join(' | '),
+        text: r.slice(0, 4).map((c) => (c === '' ? '(empty)' : c)).join(' · '),
         hasIssue: r.some((c) => c === '' || c === 'invalid-email' || /^\s|\s$/.test(c)),
       })),
     [samplePreview],
@@ -191,96 +236,118 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
     () =>
       samplePreview.result.rows.slice(0, 3).map((r, idx) => ({
         rowNumber: idx + 1,
-        text: r.slice(0, 4).map((c) => (c === '' ? '(empty)' : c)).join(' | '),
+        text: r.slice(0, 4).map((c) => (c === '' ? '(empty)' : c)).join(' · '),
       })),
     [samplePreview],
   );
 
+  const handleSampleTrigger = () => {
+    if (onTrySampleFile) {
+      onTrySampleFile();
+    } else {
+      onNavigate('/cleaner');
+    }
+  };
+
   return (
     <div className="relative">
-      {/* 1. Hero Section: One Offer, One Audience, One Primary Action + Glass Workbench Preview */}
+      {/* 1. Hero Section: Clear Value Prop + Two Focused CTAs + Live Interactive Sample Preview */}
       <section
         aria-labelledby="hero-heading"
-        className="relative overflow-hidden pt-space-600 pb-space-800 px-space-200 lg:px-space-400"
+        className="relative overflow-hidden pt-space-500 pb-space-700 px-space-200 lg:px-space-400"
       >
         <DataCleaningBackground />
 
         <div className="relative z-10 mx-auto max-w-[1200px]">
-          <div className="mx-auto max-w-[680px] text-center flex flex-col items-center gap-space-200">
-            <div className="inline-flex items-center gap-space-75 rounded-full border border-white/15 bg-white/5 px-space-200 py-space-50 backdrop-blur-md">
-              <Sparkle size={14} weight="fill" className="text-accent-light shrink-0" aria-hidden="true" />
-              <span className="caption-4 text-accent-light">
-                Deterministic browser and API spreadsheet cleaner
-              </span>
-            </div>
+          <div className="mx-auto max-w-[740px] text-center flex flex-col items-center gap-space-200">
+            <p className="inline-flex items-center gap-space-75 border border-outline bg-surface px-space-200 py-space-50 rounded-md shadow-xs caption-3 text-accent-light">
+              <Sparkle size={14} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
+              <span>Deterministic spreadsheet cleaner · Browser &amp; REST API</span>
+            </p>
 
-            <RevealHeading as="h1" id="hero-heading" immediate delay={0.04} className="heading-1 hero-heading-gradient">
-              Clean messy spreadsheets
-              <br />
-              before they break imports
+            <RevealHeading
+              as="h1"
+              id="hero-heading"
+              immediate
+              delay={0.04}
+              className="heading-1 hero-heading-gradient"
+            >
+              Clean messy spreadsheets before import.
             </RevealHeading>
 
-            <RevealText immediate delay={0.14} className="max-w-[680px] body-3 text-text-secondary">
-              Inspect CSV and Excel files, resolve ambiguous dates, validate emails and phone numbers, and preview every deterministic cell change locally in your browser.
+            <RevealText immediate delay={0.12} className="max-w-[660px] body-3 text-text-secondary sm:text-lg">
+              Fix duplicates, messy formatting, invalid values and spreadsheet errors in minutes. Preview every change before downloading.
             </RevealText>
 
-            {/* Single Primary CTA Above the Fold (Part A4) */}
-            <RevealText as="div" immediate delay={0.2} className="pt-space-100 flex flex-col items-center gap-space-100">
+            <RevealText
+              as="div"
+              immediate
+              delay={0.18}
+              className="pt-space-100 flex flex-wrap items-center justify-center gap-space-100"
+            >
               <AppLink
                 to="/cleaner"
                 onNavigate={onNavigate}
-                className="glass-btn-primary inline-flex min-h-[44px] items-center justify-center gap-space-75 rounded-xl px-space-300 py-space-100 button-md whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="glass-btn-primary inline-flex min-h-[46px] items-center justify-center gap-space-75 rounded-lg px-space-300 py-space-100 button-md whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <span>Start cleaning free</span>
+                <span>Start Cleaning Free</span>
                 <ArrowRight size={16} weight="bold" aria-hidden="true" />
               </AppLink>
 
-              {/* Proof Signal Directly Under Primary CTA */}
-              <p className="inline-flex flex-wrap items-center justify-center gap-space-75 caption-2 text-text-muted pt-space-50">
-                <ShieldCheck size={16} weight="fill" className="text-on-success-tint shrink-0" aria-hidden="true" />
-                <span>
-                  Fixture quality rises from{' '}
-                  <span className="font-mono text-text-secondary tabular-nums">
-                    {samplePreview.result.report.qualityBefore.score}
-                  </span>{' '}
-                  to{' '}
-                  <span className="font-mono text-accent-light tabular-nums">
-                    {samplePreview.result.report.qualityAfter.score}/100
-                  </span>{' '}
-                  · Files under 5 MB stay in browser memory
-                </span>
-              </p>
+              <button
+                type="button"
+                onClick={handleSampleTrigger}
+                className="glass-btn-secondary inline-flex min-h-[46px] items-center justify-center gap-space-75 rounded-lg px-space-300 py-space-100 button-md whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <ChartBar size={16} weight="duotone" className="text-primary" aria-hidden="true" />
+                <span>Try Sample File</span>
+              </button>
             </RevealText>
+
+            <p className="inline-flex flex-wrap items-center justify-center gap-space-75 caption-2 text-text-secondary pt-space-50">
+              <ShieldCheck size={16} weight="fill" className="text-success shrink-0" aria-hidden="true" />
+              <span>
+                <strong>Your file is processed locally in your browser.</strong> No account needed for files up to 5 MB.
+              </span>
+            </p>
+
+            {/* Concrete Capability & Trust Bar */}
+            <ul className="mt-space-100 flex flex-wrap items-center justify-center gap-x-space-300 gap-y-space-75 border-t border-outline pt-space-200 caption-4 text-text-muted">
+              {TRUST_SIGNALS.map((signal) => (
+                <li key={signal} className="inline-flex items-center gap-space-50">
+                  <CheckCircle size={14} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
+                  <span>{signal}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Interactive Frosted Glass Product Preview Frame */}
+          {/* Authentic Interactive Product Preview Card */}
           <RevealMedia
             id="product-preview"
             immediate
-            delay={0.26}
-            className="mx-auto mt-space-600 max-w-[1200px] glass-surface-elevated rounded-2xl overflow-hidden"
+            delay={0.24}
+            className="mx-auto mt-space-500 max-w-[1200px] glass-surface-elevated rounded-xl overflow-hidden"
           >
-            <div className="bg-white/[0.04] border-b border-white/10 px-space-200 py-space-100 flex flex-wrap items-center justify-between gap-space-100">
+            <div className="bg-background-secondary border-b border-outline px-space-200 py-space-100 flex flex-wrap items-center justify-between gap-space-100">
               <div className="flex items-center gap-space-100">
-                <div className="flex items-center gap-space-75" aria-hidden="true">
-                  <span className="w-2.5 h-2.5 rounded-full bg-sky-400/55" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-400/55" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-violet-400/55" />
-                </div>
-                <span className="font-mono text-xs text-text-secondary">
-                  messy_customers.csv · Quality{' '}
-                  <span className="tabular-nums">
+                <span className="font-mono text-xs font-medium text-text-primary">
+                  messy_customers.csv
+                </span>
+                <span className="font-mono text-xs text-text-muted tabular-nums">
+                  Quality{' '}
+                  <span className="text-text-secondary">
                     {samplePreview.result.report.qualityBefore.score}
                   </span>{' '}
                   →{' '}
-                  <span className="text-accent-light font-semibold tabular-nums">
+                  <span className="font-semibold text-on-success-tint">
                     {samplePreview.result.report.qualityAfter.score}/100
                   </span>
                 </span>
               </div>
 
               <div
-                className="glass-segmented inline-flex rounded-lg p-space-50"
+                className="glass-segmented inline-flex rounded-lg p-1"
                 role="tablist"
                 aria-label="Preview dataset view"
               >
@@ -289,9 +356,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   role="tab"
                   aria-selected={previewMode === 'before'}
                   onClick={() => setPreviewMode('before')}
-                  className={`rounded-sm px-space-100 py-space-50 button-sm transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                  className={`rounded-md px-space-100 py-space-50 button-sm transition-colors duration-200 cursor-pointer ${
                     previewMode === 'before'
-                      ? 'bg-white/15 text-text-primary'
+                      ? 'bg-surface text-text-primary shadow-xs'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -302,9 +369,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                   role="tab"
                   aria-selected={previewMode === 'after'}
                   onClick={() => setPreviewMode('after')}
-                  className={`rounded-sm px-space-100 py-space-50 button-sm transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                  className={`rounded-md px-space-100 py-space-50 button-sm transition-colors duration-200 cursor-pointer ${
                     previewMode === 'after'
-                      ? 'bg-sky-500/25 text-accent-light'
+                      ? 'bg-primary text-on-primary shadow-xs'
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
@@ -314,28 +381,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12">
-              {/* Left 8 Cols: High-Contrast Frosted Glass Data Grid */}
-              <div className="lg:col-span-8 overflow-x-auto border-b lg:border-b-0 lg:border-r border-white/10 bg-black/25">
+              {/* Left 8 Cols: High-Readability Spreadsheet Table */}
+              <div className="lg:col-span-8 overflow-x-auto border-b lg:border-b-0 lg:border-r border-outline bg-surface">
                 <table className="w-full border-collapse text-left">
-                  <thead className="bg-white/[0.04] border-b border-white/10">
+                  <thead className="bg-background-secondary border-b border-outline">
                     <tr>
-                      <th className="w-10 px-space-100 py-space-100 border-r border-white/10 text-center font-mono text-xs text-text-muted">
+                      <th className="w-10 px-space-100 py-space-100 border-r border-outline text-center font-mono text-xs text-text-muted">
                         #
                       </th>
                       {previewColumns.map((h) => (
                         <th
                           key={h}
-                          className="px-space-200 py-space-100 border-r border-white/10 last:border-r-0 title-4 text-text-primary whitespace-nowrap"
+                          className="px-space-200 py-space-100 border-r border-outline last:border-r-0 title-5 text-text-primary whitespace-nowrap"
                         >
                           {h}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-outline">
                     {rowsToShow.map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-white/[0.03] transition-colors duration-200">
-                        <td className="px-space-100 py-space-75 border-r border-white/10 text-center bg-white/[0.02] font-mono text-xs text-text-secondary tabular-nums">
+                      <tr key={rIdx} className="hover:bg-surface-elevated transition-colors duration-150">
+                        <td className="px-space-100 py-space-75 border-r border-outline text-center bg-surface-elevated font-mono text-xs text-text-muted tabular-nums">
                           {rIdx + 1}
                         </td>
                         {previewColumns.map((_, cIdx) => {
@@ -349,16 +416,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                           return (
                             <td
                               key={cIdx}
-                              className={`max-w-[180px] truncate px-space-200 py-space-75 border-r border-white/10 last:border-r-0 font-mono text-xs whitespace-nowrap ${
+                              className={`max-w-[190px] truncate px-space-200 py-space-75 border-r border-outline last:border-r-0 font-mono text-xs whitespace-nowrap ${
                                 isChangedInAfter
-                                  ? 'bg-sky-500/20 text-accent-light'
+                                  ? 'bg-success-tint text-on-success-tint font-medium'
                                   : isDefectiveInBefore
                                   ? 'bg-error-tint text-on-error-tint'
                                   : 'text-text-secondary'
                               }`}
                             >
                               {cell === '' ? (
-                                <span className="text-text-muted">empty</span>
+                                <span className="italic text-text-muted">empty</span>
                               ) : (
                                 cell
                               )}
@@ -371,25 +438,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 </table>
               </div>
 
-              {/* Right 4 Cols: Active Cleaning Rules + Cell Diff Cards */}
-              <div className="lg:col-span-4 bg-white/[0.02] p-space-200 flex flex-col justify-between gap-space-200">
+              {/* Right 4 Cols: Applied Rules & Cell Change Callout */}
+              <div className="lg:col-span-4 bg-background-secondary p-space-200 flex flex-col justify-between gap-space-200">
                 <div className="flex flex-col gap-space-100">
-                  <span className="caption-3 text-text-secondary uppercase tracking-wider">
-                    Active cleaning rules
-                  </span>
+                  <div className="flex items-center justify-between gap-space-75">
+                    <span className="caption-3 text-text-secondary uppercase tracking-wider">
+                      Automatic fixes applied
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-on-success-tint">
+                      Fixed preview
+                    </span>
+                  </div>
 
                   {appliedRulesSummary.map((op) => (
                     <div
                       key={op.id}
-                      className="p-space-100 rounded-lg bg-white/[0.04] border border-white/12 flex items-center justify-between gap-space-100"
+                      className="p-space-100 rounded-lg bg-surface border border-outline flex items-center justify-between gap-space-100"
                     >
-                      <div className="flex items-center gap-space-75 min-w-0">
-                        <TextAa size={15} className="text-primary shrink-0" aria-hidden="true" />
-                        <span className="title-4 text-text-primary truncate">
-                          {op.label}
-                        </span>
-                      </div>
-                      <span className="font-mono text-xs text-accent-light tabular-nums shrink-0">
+                      <span className="title-5 text-text-primary truncate">{op.label}</span>
+                      <span className="font-mono text-xs font-semibold text-on-success-tint tabular-nums shrink-0">
                         {op.recordsAffected} fixed
                       </span>
                     </div>
@@ -397,58 +464,58 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 </div>
 
                 {firstCellDiff && (
-                  <div className="p-space-100 rounded-lg bg-white/[0.05] border border-white/12 flex flex-col gap-space-75">
+                  <div className="p-space-100 rounded-lg bg-surface border border-outline flex flex-col gap-space-75">
                     <span className="caption-4 text-text-secondary">
-                      Cell diff preview · {firstCellDiff.columnName}
+                      Sample fix · {firstCellDiff.columnName}
                     </span>
                     <div className="flex flex-wrap items-center justify-between gap-space-75 font-mono text-xs">
-                      <span className="text-on-error-tint bg-error-tint px-space-75 py-space-25 rounded-sm truncate max-w-[140px]">
+                      <span className="text-on-error-tint bg-error-tint px-space-75 py-space-25 rounded truncate max-w-[130px] line-through">
                         {firstCellDiff.before || '(empty)'}
                       </span>
-                      <ArrowRight size={14} className="text-text-secondary shrink-0" aria-hidden="true" />
-                      <span className="text-accent-light bg-sky-500/20 px-space-75 py-space-25 rounded-sm truncate max-w-[140px]">
+                      <ArrowRight size={14} className="text-text-muted shrink-0" aria-hidden="true" />
+                      <span className="text-on-success-tint bg-success-tint px-space-75 py-space-25 rounded truncate max-w-[130px] font-medium">
                         {firstCellDiff.after || '(empty)'}
                       </span>
                     </div>
                   </div>
                 )}
 
-                <AppLink
-                  to="/cleaner"
-                  onNavigate={onNavigate}
-                  className="inline-flex items-center justify-between button-sm text-primary hover:text-accent-light transition-colors duration-300"
+                <button
+                  type="button"
+                  onClick={handleSampleTrigger}
+                  className="inline-flex items-center justify-between button-sm text-primary hover:text-accent-light cursor-pointer transition-colors"
                 >
-                  <span>Inspect full cleaner workspace</span>
+                  <span>Open this sample in Step 2 cleaner</span>
                   <ArrowRight size={14} weight="bold" aria-hidden="true" />
-                </AppLink>
+                </button>
               </div>
             </div>
           </RevealMedia>
         </div>
       </section>
 
-      {/* 2. Problem to Solution: Raw Broken Exports vs Clean Deterministic Output */}
+      {/* 2. Before vs After Visual Comparison */}
       <RevealSection
         id="problem-solution"
         aria-labelledby="compare-heading"
-        className="py-space-800 px-space-200 lg:px-space-400"
+        className="py-space-700 px-space-200 lg:px-space-400"
       >
         <div className="max-w-[1200px] mx-auto">
-          <div className="max-w-[680px] mb-space-500 flex flex-col gap-space-100">
+          <div className="max-w-[680px] mb-space-400 flex flex-col gap-space-100">
             <RevealHeading id="compare-heading" className="heading-2 text-text-primary">
-              Stop fixing broken imports by hand
+              See every fix before you export
             </RevealHeading>
-            <RevealText delay={0.12} className="body-3 text-text-secondary">
-              Compare raw CRM and order exports alongside cleaned rows with translucent cyan highlights marking every modified cell.
+            <RevealText delay={0.1} className="body-3 text-text-secondary">
+              Compare your original spreadsheet rows alongside the cleaned output. Fixed cells highlight in green, review items in amber, and invalid entries in rose.
             </RevealText>
           </div>
 
-          <RevealStaggerGrid className="grid grid-cols-1 lg:grid-cols-2 gap-space-300" staggerDelay={0.11}>
-            <RevealStaggerItem className="glass-surface rounded-2xl p-space-200 flex flex-col gap-space-200">
-              <div className="px-space-200 py-space-100 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-between">
-                <span className="title-4 text-text-secondary">Original messy export</span>
-                <span className="font-mono text-xs text-on-error-tint tabular-nums">
-                  Score {samplePreview.result.report.qualityBefore.score}/100
+          <RevealStaggerGrid className="grid grid-cols-1 lg:grid-cols-2 gap-space-300" staggerDelay={0.1}>
+            <RevealStaggerItem className="glass-surface rounded-xl p-space-200 sm:p-space-300 flex flex-col gap-space-200">
+              <div className="px-space-200 py-space-100 rounded-lg bg-error-tint border border-error/25 flex items-center justify-between">
+                <span className="title-4 text-text-primary">Before cleaning (Original export)</span>
+                <span className="font-mono text-xs font-semibold text-on-error-tint tabular-nums">
+                  Health {samplePreview.result.report.qualityBefore.score}/100
                 </span>
               </div>
               <div className="font-mono text-xs flex flex-col gap-space-100">
@@ -457,8 +524,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     key={line.rowNumber}
                     className={`p-space-100 rounded-lg border truncate ${
                       line.hasIssue
-                        ? 'bg-error-tint border-error/25 text-on-error-tint'
-                        : 'bg-white/[0.03] border-white/10 text-text-secondary'
+                        ? 'bg-error-tint/70 border-error/25 text-on-error-tint'
+                        : 'bg-background-secondary border-outline text-text-secondary'
                     }`}
                   >
                     {line.rowNumber} | {line.text}
@@ -467,18 +534,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </div>
             </RevealStaggerItem>
 
-            <RevealStaggerItem className="glass-card-pro rounded-2xl p-space-200 flex flex-col gap-space-200">
-              <div className="px-space-200 py-space-100 rounded-lg bg-sky-500/15 border border-sky-400/25 flex items-center justify-between">
-                <span className="title-4 text-text-primary">Cleaned deterministic output</span>
-                <span className="font-mono text-xs text-accent-light tabular-nums">
-                  Score {samplePreview.result.report.qualityAfter.score}/100
+            <RevealStaggerItem className="glass-card-pro rounded-xl p-space-200 sm:p-space-300 flex flex-col gap-space-200">
+              <div className="px-space-200 py-space-100 rounded-lg bg-success-tint border border-success/30 flex items-center justify-between">
+                <span className="title-4 text-text-primary">After cleaning (Import-ready)</span>
+                <span className="font-mono text-xs font-semibold text-on-success-tint tabular-nums">
+                  Health {samplePreview.result.report.qualityAfter.score}/100
                 </span>
               </div>
               <div className="font-mono text-xs flex flex-col gap-space-100">
                 {cleanedCompareLines.map((line) => (
                   <div
                     key={line.rowNumber}
-                    className="p-space-100 rounded-lg bg-sky-500/15 border border-sky-400/20 text-accent-light truncate"
+                    className="p-space-100 rounded-lg bg-success-tint/60 border border-success/25 text-on-success-tint truncate font-medium"
                   >
                     {line.rowNumber} | {line.text}
                   </div>
@@ -489,89 +556,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </RevealSection>
 
-      {/* 3. Mandatory Mid-Page Tagline Reveal Section (B11) */}
-      <section
-        aria-label="Core promise"
-        className="py-space-800 px-space-200 lg:px-space-400"
-      >
-        <div className="max-w-[1200px] mx-auto glass-surface-subtle rounded-2xl py-space-700 px-space-300 sm:px-space-600">
-          <TaglineReveal
-            lines={[
-              'Better spreadsheets start with clarity.',
-              'Every rule runs deterministically, previews live, and exports safely.',
-            ]}
-          />
-        </div>
-      </section>
-
-      {/* 4. Outcome Driven Benefits */}
+      {/* 3. How It Works (3 Clear Steps) */}
       <RevealSection
-        id="benefits"
-        aria-labelledby="benefits-heading"
-        className="py-space-800 px-space-200 lg:px-space-400"
+        id="how-it-works"
+        aria-labelledby="workflow-heading"
+        className="py-space-700 px-space-200 lg:px-space-400"
       >
         <div className="max-w-[1200px] mx-auto">
-          <div className="max-w-[680px] mb-space-600 flex flex-col gap-space-100">
-            <RevealHeading id="benefits-heading" className="heading-2 text-text-primary">
-              Deterministic rules built for real datasets
+          <div className="max-w-[700px] mb-space-400 flex flex-col gap-space-100">
+            <RevealHeading id="workflow-heading" className="heading-2 text-text-primary">
+              Three simple steps from messy file to ready export
             </RevealHeading>
-            <RevealText delay={0.12} className="body-3 text-text-secondary">
-              No opaque guesswork. Configure repeatable cleaning operations across text, dates, emails, phone numbers, and numeric fields.
+            <RevealText delay={0.1} className="body-3 text-text-secondary">
+              No formulas, scripts, or manual copy-pasting required. Inspect issues automatically, apply a smart preset or toggle plain-English rules, and download when satisfied.
             </RevealText>
           </div>
 
-          <RevealStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-200" staggerDelay={0.095}>
-            {BENEFITS.map((benefit) => {
-              const Icon = benefit.icon;
-              return (
-                <RevealStaggerItem
-                  as="article"
-                  key={benefit.title}
-                  className="glass-surface glass-card-hover rounded-2xl p-space-300 flex flex-col gap-space-200"
-                >
-                  <div
-                    className={`w-10 h-10 rounded-lg border flex items-center justify-center ${benefit.accentClass}`}
-                  >
-                    <Icon size={20} weight="duotone" aria-hidden="true" />
-                  </div>
-                  <div className="flex flex-col gap-space-75">
-                    <h3 className="title-2 text-text-primary">{benefit.title}</h3>
-                    <p className="body-6 text-text-secondary">{benefit.description}</p>
-                  </div>
-                </RevealStaggerItem>
-              );
-            })}
-          </RevealStaggerGrid>
-        </div>
-      </RevealSection>
-
-      {/* 5. How It Works */}
-      <RevealSection
-        aria-labelledby="workflow-heading"
-        className="py-space-800 px-space-200 lg:px-space-400"
-      >
-        <div className="max-w-[1200px] mx-auto">
-          <div className="max-w-[680px] mb-space-500 flex flex-col gap-space-100">
-            <RevealHeading id="workflow-heading" className="heading-3 text-text-primary">
-              Three predictable steps from raw upload to clean export
-            </RevealHeading>
-          </div>
-
-          <RevealStaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-space-300" staggerDelay={0.1}>
+          <RevealStaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-space-300" staggerDelay={0.09}>
             {HOW_IT_WORKS.map((item) => {
               const Icon = item.icon;
               return (
                 <RevealStaggerItem
                   as="article"
                   key={item.step}
-                  className="glass-surface glass-card-hover rounded-2xl p-space-300 flex flex-col justify-between gap-space-200"
+                  className="glass-surface glass-card-hover rounded-xl p-space-300 flex flex-col justify-between gap-space-200"
                 >
                   <div className="space-y-space-100">
                     <div className="flex items-center justify-between">
-                      <span className={`font-mono text-xs font-semibold ${item.accentText}`}>
+                      <span className="font-mono text-xs font-semibold text-primary">
                         Step {item.step}
                       </span>
-                      <Icon size={20} weight="duotone" className={item.accentText} aria-hidden="true" />
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-outline bg-info-tint text-primary">
+                        <Icon size={18} weight="duotone" aria-hidden="true" />
+                      </div>
                     </div>
                     <h3 className="title-2 text-text-primary">{item.title}</h3>
                     <p className="body-6 text-text-secondary">{item.description}</p>
@@ -583,57 +600,198 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </RevealSection>
 
-      {/* 6. Real Proof & Transparent INR Pricing */}
+      {/* 4. 6 Core Capabilities */}
+      <RevealSection
+        id="features"
+        aria-labelledby="benefits-heading"
+        className="py-space-700 px-space-200 lg:px-space-400"
+      >
+        <div className="max-w-[1200px] mx-auto">
+          <div className="max-w-[720px] mb-space-500 flex flex-col gap-space-100">
+            <RevealHeading id="benefits-heading" className="heading-2 text-text-primary">
+              Everything needed to clean spreadsheets safely
+            </RevealHeading>
+            <RevealText delay={0.1} className="body-3 text-text-secondary">
+              Deterministic rules clean CSV, TSV, TXT, and XLSX spreadsheets cleanly without unpredictable AI hallucinations—available right in the{' '}
+              <AppLink to="/cleaner" onNavigate={onNavigate} className="text-primary font-medium hover:underline">
+                browser cleaner
+              </AppLink>{' '}
+              or via our{' '}
+              <AppLink to="/developers" onNavigate={onNavigate} className="text-primary font-medium hover:underline">
+                FastAPI REST API
+              </AppLink>
+              .
+            </RevealText>
+          </div>
+
+          <RevealStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-200" staggerDelay={0.08}>
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <RevealStaggerItem
+                  as="article"
+                  key={feature.title}
+                  className="glass-surface glass-card-hover rounded-xl p-space-300 flex flex-col gap-space-200"
+                >
+                  <div
+                    className={`w-10 h-10 rounded-lg border flex items-center justify-center ${feature.toneClass}`}
+                  >
+                    <Icon size={20} weight="duotone" aria-hidden="true" />
+                  </div>
+                  <div className="flex flex-col gap-space-75">
+                    <h3 className="title-3 text-text-primary">{feature.title}</h3>
+                    <p className="body-6 text-text-secondary">{feature.description}</p>
+                  </div>
+                </RevealStaggerItem>
+              );
+            })}
+          </RevealStaggerGrid>
+        </div>
+      </RevealSection>
+
+      {/* 5. Who It Helps (5 Audiences) */}
+      <RevealSection
+        id="audiences"
+        aria-labelledby="audiences-heading"
+        className="py-space-700 px-space-200 lg:px-space-400"
+      >
+        <div className="max-w-[1200px] mx-auto">
+          <div className="max-w-[680px] mb-space-400 flex flex-col gap-space-100">
+            <RevealHeading id="audiences-heading" className="heading-2 text-text-primary">
+              Built for teams working with real-world CSV &amp; Excel exports
+            </RevealHeading>
+            <RevealText delay={0.1} className="body-3 text-text-secondary">
+              Column-aware presets adapt cleaning rules automatically so each workflow protects important codes while fixing formatting errors.
+            </RevealText>
+          </div>
+
+          <RevealStaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-space-200" staggerDelay={0.07}>
+            {WHO_IT_HELPS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <RevealStaggerItem
+                  as="article"
+                  key={item.role}
+                  className="glass-surface rounded-xl p-space-200 flex flex-col gap-space-100"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-outline bg-surface-elevated text-primary">
+                    <Icon size={18} weight="duotone" aria-hidden="true" />
+                  </div>
+                  <h3 className="title-4 text-text-primary">{item.role}</h3>
+                  <p className="caption-2 text-text-secondary leading-relaxed">{item.useCase}</p>
+                </RevealStaggerItem>
+              );
+            })}
+          </RevealStaggerGrid>
+        </div>
+      </RevealSection>
+
+      {/* 6. Explicit Privacy & Two-Mode Architecture */}
+      <RevealSection
+        id="privacy"
+        aria-labelledby="privacy-heading"
+        className="py-space-600 px-space-200 lg:px-space-400"
+      >
+        <div className="max-w-[1200px] mx-auto glass-surface rounded-xl p-space-300 sm:p-space-500">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-300 items-center">
+            <div className="lg:col-span-5 space-y-space-100">
+              <div className="inline-flex items-center gap-space-75 text-on-success-tint font-label text-label-sm">
+                <LockKey size={16} weight="duotone" aria-hidden="true" />
+                <span>Explicit Processing Transparency</span>
+              </div>
+              <RevealHeading id="privacy-heading" className="heading-3 text-text-primary">
+                Browser privacy by default, Server scale when needed
+              </RevealHeading>
+              <p className="body-6 text-text-secondary">
+                CleanData Studio never claims server jobs happen locally or uploads browser-local files in the background. You always see which mode is active.
+              </p>
+              <div className="pt-space-50">
+                <AppLink
+                  to="/privacy"
+                  onNavigate={onNavigate}
+                  className="inline-flex items-center gap-1.5 button-sm text-primary hover:underline"
+                >
+                  <span>Read our Privacy Policy</span>
+                  <ArrowRight size={14} weight="bold" aria-hidden="true" />
+                </AppLink>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-space-200">
+              <div className="rounded-xl border border-success/30 bg-success-tint p-space-200 space-y-space-75">
+                <p className="title-4 text-text-primary">Browser Local Mode (Free, ≤5 MB)</p>
+                <p className="caption-2 text-on-success-tint font-medium">
+                  Your file is processed locally in your browser.
+                </p>
+                <p className="caption-2 text-text-secondary">
+                  Zero network upload, zero account required, instant inline cell edits, and local CSV/XLSX downloads.
+                </p>
+              </div>
+              <div className="rounded-xl border border-primary/25 bg-info-tint p-space-200 space-y-space-75">
+                <p className="title-4 text-text-primary">Server API Mode (FastAPI, up to 250 MB)</p>
+                <p className="caption-2 text-accent-light font-medium">
+                  Your file is processed securely through CleanData Studio&apos;s server processing workflow.
+                </p>
+                <p className="caption-2 text-text-secondary">
+                  Runs the identical deterministic rule engine with 24-hour automatic input deletion and signed downloads.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </RevealSection>
+
+      {/* 7. Transparent INR Pricing */}
       <RevealSection
         id="pricing"
         aria-labelledby="pricing-heading"
-        className="py-space-800 px-space-200 lg:px-space-400"
+        className="py-space-700 px-space-200 lg:px-space-400"
       >
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-space-500">
+        <div className="max-w-[1200px] mx-auto flex flex-col gap-space-400">
           <div className="flex flex-col gap-space-200 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-[680px] flex flex-col gap-space-100">
               <RevealHeading id="pricing-heading" className="heading-3 text-text-primary">
                 Simple, predictable INR pricing
               </RevealHeading>
-              <RevealText delay={0.12} className="body-3 text-text-secondary">
-                Clean datasets under 5 MB free in your browser, or run high volume API jobs with monthly credits.
+              <RevealText delay={0.1} className="body-3 text-text-secondary">
+                Clean files under 5 MB free in your browser, or run larger server &amp; API jobs with transparent credits.
               </RevealText>
             </div>
             <AppLink
               to="/pricing"
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-space-75 button-sm text-primary hover:text-accent-light whitespace-nowrap shrink-0 transition-colors duration-300"
+              className="inline-flex items-center gap-space-75 button-sm text-primary hover:underline whitespace-nowrap shrink-0"
             >
               <span>Open credit estimator</span>
               <ArrowRight size={14} weight="bold" aria-hidden="true" />
             </AppLink>
           </div>
 
-          <RevealStaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-200" staggerDelay={0.095}>
+          <RevealStaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-200" staggerDelay={0.08}>
             {SUBSCRIPTION_PLANS.map((plan) => (
               <RevealStaggerItem
                 as="article"
                 key={plan.id}
-                className={`rounded-2xl p-space-300 flex flex-col justify-between gap-space-300 h-full glass-card-hover ${
+                className={`rounded-xl p-space-300 flex flex-col justify-between gap-space-300 h-full glass-card-hover ${
                   plan.highlighted ? 'glass-card-pro' : 'glass-surface'
                 }`}
               >
                 <div className="flex flex-col gap-space-100">
                   <div className="flex items-center justify-between gap-space-75">
-                    <h3 className="title-1 text-text-primary">{plan.name}</h3>
+                    <h3 className="title-2 text-text-primary">{plan.name}</h3>
                     {plan.highlighted && (
-                      <span className="px-space-100 py-space-25 rounded-full bg-sky-500/20 border border-sky-400/40 text-accent-light caption-3">
+                      <span className="px-space-100 py-space-25 rounded bg-accent-dark border border-primary/25 text-accent-light caption-3">
                         Popular
                       </span>
                     )}
                   </div>
                   <p
-                    className={`font-mono text-2xl font-semibold tabular-nums ${
-                      plan.highlighted ? 'text-accent-light' : 'text-text-primary'
+                    className={`font-mono text-2xl font-bold tabular-nums ${
+                      plan.highlighted ? 'text-primary' : 'text-text-primary'
                     }`}
                   >
                     {formatInrFromPaise(plan.monthlyPricePaise)}{' '}
-                    <span className="body-6 font-sans text-text-muted">/ month</span>
+                    <span className="body-6 font-sans font-normal text-text-muted">/ month</span>
                   </p>
                   <p className="body-6 text-text-secondary">{plan.audience}</p>
 
@@ -659,7 +817,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                     plan.highlighted ? 'glass-btn-primary' : 'glass-btn-secondary'
                   }`}
                 >
-                  {plan.id === 'free' ? 'Start cleaning free' : `Choose ${plan.name}`}
+                  {plan.id === 'free' ? 'Start Cleaning Free' : `Choose ${plan.name}`}
                 </AppLink>
               </RevealStaggerItem>
             ))}
@@ -667,41 +825,41 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </RevealSection>
 
-      {/* 7. FAQ Accordion (6 Real Questions per A2) */}
-      <RevealSection id="faq" aria-labelledby="faq-heading" className="py-space-800 px-space-200 lg:px-space-400">
+      {/* 8. FAQ Accordion */}
+      <RevealSection id="faq" aria-labelledby="faq-heading" className="py-space-700 px-space-200 lg:px-space-400">
         <div className="max-w-[780px] mx-auto flex flex-col gap-space-300">
           <RevealHeading id="faq-heading" className="heading-3 text-text-primary">
             Frequently asked questions
           </RevealHeading>
 
-          <RevealStaggerGrid className="flex flex-col gap-space-100" staggerDelay={0.08}>
+          <RevealStaggerGrid className="flex flex-col gap-space-100" staggerDelay={0.07}>
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
                 <RevealStaggerItem
                   as="article"
                   key={item.question}
-                  className="glass-surface rounded-2xl p-space-200 transition-colors duration-300 hover:border-white/25"
+                  className="glass-surface rounded-xl p-space-200"
                 >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="w-full title-2 text-text-primary flex items-center justify-between gap-space-100 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+                    className="w-full title-3 text-text-primary flex items-center justify-between gap-space-100 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
                   >
                     <span>{item.question}</span>
                     <CaretDown
                       size={18}
                       weight="bold"
-                      className={`shrink-0 text-text-muted transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      className={`shrink-0 text-text-muted transition-transform duration-250 ${
                         isOpen ? 'rotate-180 text-primary' : 'rotate-0'
                       }`}
                       aria-hidden="true"
                     />
                   </button>
-                  {isOpen && (
-                    <p className="body-6 text-text-secondary mt-space-100">{item.answer}</p>
-                  )}
+                  <p className={isOpen ? 'body-6 text-text-secondary mt-space-100' : 'hidden'}>
+                    {item.answer}
+                  </p>
                 </RevealStaggerItem>
               );
             })}
@@ -709,35 +867,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
       </RevealSection>
 
-      {/* 8. Risk Reversal & Identical Final CTA */}
+      {/* 9. Final CTA */}
       <RevealSection
         id="get-started"
         aria-labelledby="final-cta-heading"
-        className="py-space-800 px-space-200 lg:px-space-400"
+        className="py-space-700 px-space-200 lg:px-space-400"
       >
-        <div className="max-w-[1000px] mx-auto glass-surface-elevated rounded-2xl py-space-700 px-space-300 sm:px-space-600 text-center flex flex-col items-center gap-space-200">
+        <div className="max-w-[1000px] mx-auto glass-surface-elevated rounded-2xl py-space-600 px-space-300 sm:px-space-600 text-center flex flex-col items-center gap-space-200">
           <RevealHeading id="final-cta-heading" className="heading-2 max-w-[680px] text-text-primary">
-            Ready to clean your next spreadsheet
+            Clean your spreadsheet in minutes—before import errors happen
           </RevealHeading>
-          <RevealText delay={0.12} className="max-w-[580px] body-3 text-text-secondary">
-            Upload your first CSV or Excel file and inspect every deterministic rule right inside your browser.
+          <RevealText delay={0.1} className="max-w-[580px] body-3 text-text-secondary">
+            Upload your CSV, TSV, TXT, or XLSX file right in your browser or test with our built-in sample dataset.
           </RevealText>
-          <ul className="flex flex-wrap items-center justify-center gap-x-space-300 gap-y-space-75 caption-2 text-text-secondary">
-            {RISK_REVERSALS.map((line) => (
-              <li key={line} className="inline-flex items-center gap-space-50">
-                <CheckCircle size={14} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
-                <span>{line}</span>
-              </li>
-            ))}
-          </ul>
-          <AppLink
-            to="/cleaner"
-            onNavigate={onNavigate}
-            className="glass-btn-primary mt-space-100 inline-flex min-h-[44px] items-center justify-center gap-space-75 px-space-300 py-space-100 rounded-xl button-md"
-          >
-            <span>Start cleaning free</span>
-            <ArrowRight size={16} weight="bold" aria-hidden="true" />
-          </AppLink>
+          <div className="mt-space-100 flex flex-wrap items-center justify-center gap-space-100">
+            <AppLink
+              to="/cleaner"
+              onNavigate={onNavigate}
+              className="glass-btn-primary inline-flex min-h-[46px] items-center justify-center gap-space-75 px-space-300 py-space-100 rounded-lg button-md"
+            >
+              <span>Start Cleaning Free</span>
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            </AppLink>
+            <button
+              type="button"
+              onClick={handleSampleTrigger}
+              className="glass-btn-secondary inline-flex min-h-[46px] items-center justify-center gap-space-75 px-space-300 py-space-100 rounded-lg button-md cursor-pointer"
+            >
+              <span>Try Sample File</span>
+            </button>
+          </div>
         </div>
       </RevealSection>
     </div>

@@ -4,7 +4,6 @@ import {
   CREDIT_PACKS,
   estimateCreditsForRows,
   formatInrFromPaise,
-  ILLUSTRATIVE_REVENUE_PROJECTIONS,
   PURCHASED_CREDIT_EXPIRY_MONTHS,
   ROWS_PER_CREDIT,
   SUBSCRIPTION_PLANS,
@@ -111,7 +110,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
                     {plan.name}
                   </h3>
                   {plan.highlighted && (
-                    <span className="inline-flex items-center rounded-sm bg-accent-dark/40 border border-primary/50 px-2 py-0.5 font-label text-[10px] text-accent-light whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center rounded-sm bg-accent-dark border border-primary/30 px-2 py-0.5 font-label text-[10px] text-accent-light whitespace-nowrap shrink-0">
                       Most Popular
                     </span>
                   )}
@@ -273,23 +272,47 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate }) => {
         </RevealStaggerGrid>
       </RevealSection>
 
-      {/* Policy & Illustrative Revenue Footnote */}
-      <RevealSection className="glass-surface-subtle rounded-md p-space-300 text-xs text-text-secondary space-y-space-100">
-        <p>
-          <strong className="font-semibold text-text-primary">Credit &amp; Expiry Policy:</strong>{' '}
-          Subscription credits reset monthly and expire at the end of each billing cycle. Purchased credit packs expire after {PURCHASED_CREDIT_EXPIRY_MONTHS} months. Server credits are reserved on job creation, committed only upon completion, and automatically refunded if processing fails.
-        </p>
-        <p>
-          <strong className="font-semibold text-text-primary">
-            Illustrative Revenue Benchmarks (not profit guarantees, assuming ₹499 average monthly revenue):
-          </strong>{' '}
-          {ILLUSTRATIVE_REVENUE_PROJECTIONS.map(
-            (p) => `${p.customers.toLocaleString()} customers = ${formatInrFromPaise(p.monthlyRevenuePaise)}`,
-          ).join(' · ')}
-          .
-        </p>
+      {/* Pricing Questions & Policy Footer */}
+      <RevealSection aria-labelledby="pricing-faq-heading" className="glass-surface-subtle rounded-md p-space-300 space-y-space-200 text-xs text-text-secondary">
+        <h2 id="pricing-faq-heading" className="font-title text-title-md text-text-primary">
+          Pricing &amp; Credit Metering Questions
+        </h2>
+
+        <div className="grid grid-cols-1 gap-space-200 md:grid-cols-3">
+          <div className="space-y-1">
+            <h3 className="font-label text-label-sm text-text-primary">
+              Is CleanData Studio free for browser cleaning?
+            </h3>
+            <p className="leading-relaxed">
+              Yes. Cleaning CSV, TSV, and XLSX spreadsheets up to 5 MB in browser memory is free with no credit card or account required. Registered free accounts also include up to 3 small server jobs per day.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <h3 className="font-label text-label-sm text-text-primary">
+              How does server credit calculation work?
+            </h3>
+            <p className="leading-relaxed">
+              Server jobs and REST API calls consume 1 credit per up to 1,000 input rows (rounded up). Monthly plan credits are deducted before purchased packs, and failed jobs refund reserved credits automatically.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <h3 className="font-label text-label-sm text-text-primary">
+              Do unused monthly or purchased credits roll over?
+            </h3>
+            <p className="leading-relaxed">
+              Monthly Starter, Pro, and Business credits reset at the end of each billing cycle. One-time credit packs remain valid for {PURCHASED_CREDIT_EXPIRY_MONTHS} months from purchase via Dodo Payments.
+            </p>
+          </div>
+        </div>
+
         <p className="pt-space-100 border-t border-outline flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="font-medium text-text-primary">Policies &amp; Support:</span>
+          <span className="font-medium text-text-primary">Next Steps &amp; Policies:</span>
+          <AppLink to="/cleaner" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+            Open Browser Cleaner
+          </AppLink>
+          <AppLink to="/developers" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+            REST API Documentation
+          </AppLink>
           <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Refund &amp; Cancellation Policy
           </AppLink>

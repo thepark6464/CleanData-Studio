@@ -160,6 +160,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
             </p>
           </RevealStaggerItem>
         </RevealStaggerGrid>
+
+        <p className="pt-space-100 border-t border-outline flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
+          <span className="font-medium text-text-primary">Quick Links:</span>
+          <AppLink to="/cleaner" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+            Browser Data Cleaner
+          </AppLink>
+          <AppLink to="/pricing" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+            INR Pricing &amp; Credits
+          </AppLink>
+          <AppLink to="/developers" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+            REST API Documentation
+          </AppLink>
+          <AppLink to="/about" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+            About CleanData Studio
+          </AppLink>
+        </p>
       </RevealSection>
     </div>
   );

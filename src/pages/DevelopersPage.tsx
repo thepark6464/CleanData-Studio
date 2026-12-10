@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, KeyRound, ShieldCheck, Terminal } from 'lucide-react';
 import { CodeBlock } from '../components/ui/CodeBlock';
 import { useAuth } from '../lib/auth/AuthContext';
-import type { AppRoute } from '../lib/router';
+import { AppLink, type AppRoute } from '../lib/router';
 import { RevealSection } from '../components/motion/RevealSection';
 import {
   RevealHeading,
@@ -19,7 +19,7 @@ interface DevelopersPageProps {
 const PYTHON_EXAMPLE = `import requests
 
 API_KEY = "cd_live_your_api_key_here"
-BASE_URL = "https://api.cleandata.example/v1"
+BASE_URL = "https://cleandata-studio.vercel.app/api/v1"
 
 with open("customers.csv", "rb") as f:
     resp = requests.post(
@@ -45,7 +45,7 @@ form.append("file", fileInput.files[0]);
 form.append("operations", "remove_empty_rows,remove_duplicates,trim_whitespace,normalize_emails");
 form.append("output_format", "csv");
 
-const response = await fetch("https://api.cleandata.example/v1/clean", {
+const response = await fetch("https://cleandata-studio.vercel.app/api/v1/clean", {
   method: "POST",
   headers: {
     Authorization: "Bearer cd_live_your_api_key_here",
@@ -132,15 +132,22 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
 
         {onNavigate && (
           <div className="flex shrink-0 flex-wrap items-center gap-space-100">
-            <button
-              type="button"
-              onClick={() => onNavigate(user ? '/dashboard/api-keys' : '/auth')}
-              className="glass-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded px-space-200 py-space-75 font-label text-label-md cursor-pointer whitespace-nowrap shrink-0"
+            <AppLink
+              to={user ? '/dashboard/api-keys' : '/auth'}
+              onNavigate={onNavigate}
+              className="glass-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded px-space-200 py-space-75 font-label text-label-md whitespace-nowrap shrink-0"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span>{user ? 'Manage API Keys' : 'Sign in for API Access'}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            </AppLink>
+            <AppLink
+              to="/pricing"
+              onNavigate={onNavigate}
+              className="glass-btn-secondary inline-flex min-h-[42px] items-center rounded px-space-200 py-space-75 font-label text-label-md whitespace-nowrap shrink-0"
+            >
+              <span>API Plans &amp; Limits</span>
+            </AppLink>
           </div>
         )}
       </div>
@@ -274,6 +281,53 @@ export const DevelopersPage: React.FC<DevelopersPageProps> = ({ onNavigate }) =>
           </p>
           </RevealStaggerItem>
         </RevealStaggerGrid>
+      </RevealSection>
+
+      {/* Developer AEO FAQ & Cross-links */}
+      <RevealSection aria-labelledby="dev-faq-heading" className="glass-surface-subtle rounded-md p-space-300 space-y-space-200 text-xs text-text-secondary">
+        <h2 id="dev-faq-heading" className="font-title text-title-md text-text-primary">
+          REST API Authentication, Quotas &amp; Billing Questions
+        </h2>
+        <div className="grid grid-cols-1 gap-space-200 md:grid-cols-3">
+          <div className="space-y-1">
+            <h3 className="font-label text-label-sm text-text-primary">
+              How do I authenticate with CleanData REST API v1?
+            </h3>
+            <p className="leading-relaxed">
+              Send <code className="font-mono text-accent-light">Authorization: Bearer cd_live_...</code> against <code className="font-mono text-accent-light">https://cleandata-studio.vercel.app/api/v1</code>. Keys are available on Pro (60 req/min) and Business (240 req/min) plans.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <h3 className="font-label text-label-sm text-text-primary">
+              What files and exports does /v1/clean support?
+            </h3>
+            <p className="leading-relaxed">
+              Submit CSV, TSV, TXT, or static XLSX files via multipart form upload (100 MB on Pro, 250 MB on Business) and receive cleaned CSV/XLSX outputs plus structured JSON quality score reports.
+            </p>
+          </div>
+          <div className="space-y-1">
+            <h3 className="font-label text-label-sm text-text-primary">
+              How does Idempotency-Key protect my credits?
+            </h3>
+            <p className="leading-relaxed">
+              Passing an <code className="font-mono text-accent-light">Idempotency-Key</code> header prevents duplicate job creation or double credit charges across network retries, at 1 credit per 1,000 rows processed.
+            </p>
+          </div>
+        </div>
+        {onNavigate && (
+          <p className="pt-space-100 border-t border-outline flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-medium text-text-primary">Explore CleanData Studio:</span>
+            <AppLink to="/cleaner" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+              Try Browser Cleaner (≤5 MB Free)
+            </AppLink>
+            <AppLink to="/pricing" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+              Compare Pro &amp; Business Plans
+            </AppLink>
+            <AppLink to="/privacy" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
+              Data Retention &amp; Privacy
+            </AppLink>
+          </p>
+        )}
       </RevealSection>
     </div>
   );

@@ -195,7 +195,7 @@ export const CursorLight: React.FC = () => {
       ref={overlayRef}
       aria-hidden="true"
       data-lights-active="false"
-      className="pointer-events-none fixed inset-0 z-[5] overflow-hidden mix-blend-screen opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+      className="pointer-events-none fixed inset-0 z-[5] overflow-hidden opacity-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
       <div className="cursor-canopy-glow absolute inset-0" />
       <div ref={beamRef} className="cursor-flashlight-beam absolute inset-0" />

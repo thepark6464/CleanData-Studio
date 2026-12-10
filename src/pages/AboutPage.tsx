@@ -108,12 +108,17 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       </RevealSection>
 
       <RevealSection aria-labelledby="about-what-we-do-heading" className="space-y-space-200">
-        <RevealHeading
-          id="about-what-we-do-heading"
-          className="font-heading text-heading-card text-text-primary"
-        >
-          What {MERCHANT_INFO.brandName} Provides
-        </RevealHeading>
+        <div className="space-y-space-75">
+          <RevealHeading
+            id="about-what-we-do-heading"
+            className="font-heading text-heading-card text-text-primary"
+          >
+            What does {MERCHANT_INFO.brandName} do and how does it handle spreadsheets?
+          </RevealHeading>
+          <RevealText delay={0.1} className="font-body text-body-sm leading-relaxed text-text-secondary">
+            {MERCHANT_INFO.brandName} cleans messy CSV, TSV, and Excel workbooks deterministically before CRM or database import. Small spreadsheets up to 5 MB stay strictly inside your browser memory, while larger batch jobs run on a FastAPI backend metered in INR credits with zero AI training on customer files.
+          </RevealText>
+        </div>
         <RevealStaggerGrid className="grid grid-cols-1 gap-space-200 md:grid-cols-3" staggerDelay={0.1}>
           {CAPABILITIES.map((item) => {
             const Icon = item.icon;
@@ -180,6 +185,20 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span>View Pricing</span>
+          </AppLink>
+          <AppLink
+            to="/cleaner"
+            onNavigate={onNavigate}
+            className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span>Open Browser Cleaner</span>
+          </AppLink>
+          <AppLink
+            to="/developers"
+            onNavigate={onNavigate}
+            className="glass-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded px-space-200 py-space-75 font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span>REST API Docs</span>
           </AppLink>
           <AppLink
             to="/refund-policy"
