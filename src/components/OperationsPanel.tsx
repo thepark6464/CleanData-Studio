@@ -299,6 +299,7 @@ export const OperationsPanel: React.FC<OperationsPanelProps> = ({
           </div>
           <button
             type="button"
+            data-testid="preset-save"
             onClick={() => setShowSavedPanel((prev) => !prev)}
             className="inline-flex items-center gap-1.5 rounded-md border border-outline bg-surface-elevated px-2.5 py-1 font-label text-xs text-text-primary hover:bg-surface-interactive cursor-pointer"
           >
@@ -360,6 +361,7 @@ export const OperationsPanel: React.FC<OperationsPanelProps> = ({
             <form onSubmit={handleSaveCustomPreset} className="flex items-center gap-1.5">
               <input
                 type="text"
+                data-testid="preset-name"
                 value={newPresetName}
                 onChange={(e) => setNewPresetName(e.target.value)}
                 placeholder="Save current rules as..."

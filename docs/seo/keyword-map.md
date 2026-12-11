@@ -15,7 +15,7 @@
 | `/pricing` | `data cleaning tool pricing inr` | Not researched | `csv cleaner credit packs`, `spreadsheet cleaning subscription india` | Commercial / Pricing | Interactive cleaner tool queries |
 | `/developers` | `csv cleaning rest api` | Not researched | `fastapi spreadsheet cleaning api`, `batch clean xlsx api` | Technical / Developer adoption | Browser-local manual tool queries |
 | `/about` | `cleandata studio` | Not researched | `who operates cleandata studio`, `deterministic spreadsheet cleaning platform` | Navigational / Brand E-E-A-T | Product tool or API endpoint terms |
-| `/contact` | `contact cleandata studio` | Not researched | `cleandata studio billing verification`, `pathan rayyan khan cleandata studio` | Navigational / Support & compliance | Product pricing or cleaner keywords |
+| `/contact` | `contact cleandata studio` | Not researched | `cleandata studio support`, `cleandata studio billing verification` | Navigational / Support & compliance | Product pricing or cleaner keywords |
 | `/privacy` | `cleandata studio privacy policy` | Not researched | `browser local csv processing privacy`, `spreadsheet file retention policy` | Trust / Legal | Product conversion queries |
 | `/terms` | `cleandata studio terms and conditions` | Not researched | `cleandata api acceptable use`, `credit validity terms` | Trust / Legal | Pricing comparison queries |
 | `/refund-policy` | `cleandata studio refund policy` | Not researched | `cancel cleandata subscription`, `credit pack refund policy` | Trust / Billing policy | Subscription plan purchase queries |

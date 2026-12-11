@@ -33,7 +33,7 @@ create table if not exists public.subscriptions (
   status text not null check (status in ('active','past_due','canceled','expired','pending')),
   provider text,
   provider_subscription_id text unique,
-  cf_subscription_id text,
+  cf_subscription_id text, -- Deprecated historical Cashfree column retained for migration compatibility; unused by active Dodo Payments runtime
   provider_plan_id text,
   checkout_session_id text,
   dodo_customer_id text,

@@ -280,7 +280,7 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
     expect(mock.getRouteJsonLd()).toBeNull();
   });
 
-  it('index.html has verified Google tag, absolute social image URLs, and valid factual JSON-LD without FAQ/review spam', () => {
+  it('index.html has verified Google tag, absolute social image URLs, support JSON-LD, and clean branding without personal name', () => {
     const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
     expect(html).toContain(
       '<meta name="google-site-verification" content="Gfh4VdN9O51e-2q6U8_HP4AQgKBZAtzdEZeb26JY9Ms" />',
@@ -291,6 +291,7 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
     expect(html).toContain(`content="${DEFAULT_SOCIAL_IMAGE}"`);
     expect(html).not.toContain('FAQPage');
     expect(html).not.toContain('aggregateRating');
+    expect(html.toLowerCase()).not.toContain('pathan rayyan khan');
 
     const jsonLdMatch = /<script id="cleandata-base-jsonld" type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(
       html,
@@ -298,12 +299,43 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
     expect(jsonLdMatch).not.toBeNull();
     const parsed = JSON.parse(jsonLdMatch![1]) as {
       '@context': string;
-      '@graph': Array<{ '@type': string }>;
+      '@graph': Array<Record<string, unknown>>;
     };
     const types = parsed['@graph'].map((n) => n['@type']);
     expect(types).toContain('Organization');
     expect(types).toContain('WebSite');
     expect(types).toContain('SoftwareApplication');
+
+    const org = parsed['@graph'].find((n) => n['@type'] === 'Organization') as
+      | {
+          name?: string;
+          legalName?: string;
+          email?: string;
+          contactPoint?: { contactType?: string; email?: string; url?: string };
+        }
+      | undefined;
+    expect(org?.name).toBe('CleanData Studio');
+    expect(org?.legalName).toBeUndefined();
+    expect(org?.email).toBe('mailto:rayyankhaan@zohomail.in');
+    expect(org?.contactPoint?.email).toBe('rayyankhaan@zohomail.in');
+    expect(org?.contactPoint?.contactType).toBe('customer support');
+
+    for (const [routeKey, meta] of Object.entries(ROUTE_METADATA)) {
+      expect(meta.title.toLowerCase(), `${routeKey} title must not contain personal name`).not.toContain(
+        'pathan rayyan khan',
+      );
+      expect(
+        meta.description.toLowerCase(),
+        `${routeKey} description must not contain personal name`,
+      ).not.toContain('pathan rayyan khan');
+    }
+
+    const keywordMap = fs.readFileSync(path.join(ROOT_DIR, 'docs/seo/keyword-map.md'), 'utf8');
+    const contentPlan = fs.readFileSync(path.join(ROOT_DIR, 'docs/seo/content-plan.md'), 'utf8');
+    expect(keywordMap.toLowerCase()).not.toContain('pathan rayyan khan');
+    expect(contentPlan.toLowerCase()).not.toContain('pathan rayyan khan');
+    expect(contentPlan).toContain('2026-12-24');
+    expect(contentPlan).toContain('2027-01-09');
   });
 
   it('IndexNow key file matches submission helper, stays out of src/ client bundle, and rejects private URLs', () => {

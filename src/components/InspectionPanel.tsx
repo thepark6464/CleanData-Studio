@@ -395,7 +395,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
         </div>
 
         {/* Auto-detected problems strip */}
-        <div>
+        <div data-testid="detected-issues">
           {detectedIssues.length > 0 ? (
             <div className="grid grid-cols-2 gap-space-100 sm:grid-cols-3 lg:grid-cols-5">
               {detectedIssues.map((issue) => (

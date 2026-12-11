@@ -63,7 +63,7 @@ Apply the ordered SQL migrations inside `/supabase/migrations/`:
 2. `0002_rls.sql` (strict Row Level Security policies)
 3. `0003_functions.sql` (`reserve_credits`, `commit_credits`, `refund_credits`, `process_payment_event`)
 4. `0004_seed.sql` (INR `plans` and `credit_packages` seed data)
-5. `0005_cashfree_subscriptions.sql` (Historical subscription schema & RPC baseline)
+5. `0005_cashfree_subscriptions.sql` (Obsolete historical Cashfree migration retained for migration ordering; superseded by `0008_dodo_payments.sql` and `0009_dodo_payments_hardening.sql`)
 6. `0006_billing_reconciliation_and_wallets.sql` (Reconciliation & wallet improvements)
 7. `0007_billing_cycle1_payment_dedup_and_expiry_guard.sql` (Cycle-1 deduplication & expiry guards)
 8. `0008_dodo_payments.sql` (Dodo `checkout_session_id`, `dodo_customer_id`, and updated payment/subscription webhook RPCs)

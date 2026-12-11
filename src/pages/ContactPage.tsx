@@ -1,5 +1,5 @@
 import React from 'react';
-import { CreditCard, Globe, Settings, ShieldCheck, User } from 'lucide-react';
+import { CreditCard, Globe, Mail, Settings, ShieldCheck } from 'lucide-react';
 import { MERCHANT_INFO } from '../config/merchant';
 import { AppLink, type AppRoute } from '../lib/router';
 import { RevealSection } from '../components/motion/RevealSection';
@@ -27,7 +27,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
           Contact {MERCHANT_INFO.brandName}
         </RevealHeading>
         <RevealText immediate delay={0.12} className="font-body text-body-md leading-relaxed text-text-secondary">
-          Operator information and self-service support resources for billing verification, subscription management, and account settings.
+          Official support contact and self-service resources for billing verification, subscription management, and account settings.
         </RevealText>
       </header>
 
@@ -41,10 +41,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               id="contact-details-heading"
               className="font-title text-title-lg text-text-primary"
             >
-              Merchant &amp; Operator Details
+              Support &amp; Website Details
             </RevealHeading>
             <RevealText delay={0.1} className="font-caption text-caption text-text-secondary">
-              Official operator information for {MERCHANT_INFO.brandName}.
+              Official support channel for {MERCHANT_INFO.brandName}.
             </RevealText>
           </div>
           <span className="inline-flex items-center gap-1.5 font-label text-label-sm text-on-success-tint">
@@ -56,14 +56,19 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
         <RevealStaggerGrid className="grid grid-cols-1 gap-space-200 sm:grid-cols-2" staggerDelay={0.1}>
           <RevealStaggerItem className="bg-background-secondary border border-outline rounded p-space-200 space-y-space-75">
             <div className="flex items-center gap-2 font-caption text-caption text-text-muted">
-              <User className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>Legal Name</span>
+              <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>Customer Support Email</span>
             </div>
-            <p className="font-title text-title-md text-text-primary">
-              {MERCHANT_INFO.legalName}
+            <p>
+              <a
+                href={`mailto:${MERCHANT_INFO.supportEmail}`}
+                className="font-title text-title-md text-primary hover:text-accent-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+              >
+                {MERCHANT_INFO.supportLabel}
+              </a>
             </p>
-            <p className="font-caption text-caption text-text-secondary">
-              Owner &amp; Operator of {MERCHANT_INFO.brandName}
+            <p className="font-mono text-xs text-text-secondary break-all">
+              {MERCHANT_INFO.supportEmail}
             </p>
           </RevealStaggerItem>
 

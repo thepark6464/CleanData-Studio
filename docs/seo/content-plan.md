@@ -1,7 +1,7 @@
 # CleanData Studio — SEO, GEO & AEO Content Plan
 
-- **Owner:** PATHAN RAYYAN KHAN (`https://cleandata-studio.vercel.app/`)
-- **Last Updated:** `2026-12-10`
+- **Brand & Property:** CleanData Studio (`https://cleandata-studio.vercel.app/` · Support: `rayyankhaan@zohomail.in`)
+- **Last Updated:** `2026-12-11`
 - **Governance Rules Followed:**
   1. One primary query per page (zero keyword cannibalization across routes).
   2. One focused metadata/copy change per page per 14 days, paired with mandatory 14-day and 30-day Search Console checkpoints.
@@ -18,8 +18,8 @@
 | `/cleaner` | `clean csv online` | Zero-upload browser mode (`≤5 MB`), CSV/XLSX formula protection | Route title/meta (`index,follow`), persistent accessible H1 across loaded states, AEO browser-vs-server guide block | Shipped (`2026-12-10`) |
 | `/pricing` | `data cleaning tool pricing inr` | Credit metering (`1 cr / 1,000 rows`), 12-month packs | Route title/meta, removed non-customer projection footnote, added 3 visible AEO pricing Q&As + links to `/cleaner` and `/developers` | Shipped (`2026-12-10`) |
 | `/developers` | `csv cleaning rest api` | `POST /v1/clean`, `Idempotency-Key`, Python & JS examples | Fixed `api.cleandata.example` placeholder to `https://cleandata-studio.vercel.app/api/v1`, converted CTA to crawlable `AppLink`, added API FAQ block | Shipped (`2026-12-10`) |
-| `/about` | `cleandata studio` | Named operator (`PATHAN RAYYAN KHAN`), zero AI model training | Route `AboutPage` JSON-LD, question H2 + concise entity summary, added `/cleaner` & `/developers` links | Shipped (`2026-12-10`) |
-| `/contact` | `contact cleandata studio` | Operator verification & self-service Dodo billing verification | Route `ContactPage` JSON-LD, quick internal links to core public routes | Shipped (`2026-12-10`) |
+| `/about` | `cleandata studio` | CleanData Studio brand, support channel (`rayyankhaan@zohomail.in`), zero AI model training | Route `AboutPage` JSON-LD, question H2 + concise entity summary, added `/cleaner` & `/developers` links | Shipped (`2026-12-10`) |
+| `/contact` | `contact cleandata studio` | Official support email (`rayyankhaan@zohomail.in`) & self-service Dodo billing verification | Route `ContactPage` JSON-LD, quick internal links to core public routes | Shipped (`2026-12-10`) |
 | `/privacy` | `cleandata studio privacy policy` | Local-only browser mode vs 24h server deletion | Unique `<title>`, `<meta name="description">`, `BreadcrumbList` JSON-LD | Shipped (`2026-12-10`) |
 | `/terms` | `cleandata studio terms and conditions` | Acceptable use, credit validity, API key safety | Unique `<title>`, `<meta name="description">`, `BreadcrumbList` JSON-LD | Shipped (`2026-12-10`) |
 | `/refund-policy` | `cleandata studio refund policy` | Auto-refunds on failed jobs, subscription cancellation rules | Unique `<title>`, `<meta name="description">`, `BreadcrumbList` JSON-LD | Shipped (`2026-12-10`) |
@@ -32,7 +32,7 @@
 Every commercial/product page passes at least two commodity checks using real first-party system artifacts:
 1. **First-party live fixture calculation (`/`)**: Real before/after deterministic computation on `fixtures/messy_customers.csv` (exact quality scores, fixed row counts, cell-level diff preview).
 2. **Real operational specifications (`/cleaner`, `/pricing`, `/developers`)**: Documented encoding detection (`UTF-8`, `UTF-8 BOM`, `Windows-1252`), zero XLSX formula evaluation, default formula-injection prefix escaping (`=`, `+`, `-`, `@`, `\t`, `\r`), credit formula (`ceil(rows / 1000)`), and exact `cd_live_...` HMAC-SHA256 key handling.
-3. **Named legal operator (`/about`, `/contact`, legal pages)**: Explicitly identifies `PATHAN RAYYAN KHAN` and Dodo Payments billing reconciliation.
+3. **Transparent support & Dodo billing reconciliation (`/about`, `/contact`, legal pages)**: Publishes `CleanData Studio` brand details, working support email (`rayyankhaan@zohomail.in`), pending statutory disclosure placeholders, and Dodo Payments billing reconciliation.
 
 ---
 

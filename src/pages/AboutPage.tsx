@@ -4,8 +4,8 @@ import {
   CheckCircle2,
   Database,
   FileSpreadsheet,
+  Mail,
   ShieldCheck,
-  UserCheck,
 } from 'lucide-react';
 import { MERCHANT_INFO } from '../config/merchant';
 import { AppLink, type AppRoute } from '../lib/router';
@@ -65,14 +65,14 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       >
         <div className="flex items-start gap-space-100">
           <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-outline bg-surface-elevated text-primary">
-            <UserCheck className="h-5 w-5" aria-hidden="true" />
+            <Mail className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-1">
             <RevealHeading
               id="about-operator-heading"
               className="font-title text-title-lg text-text-primary"
             >
-              Ownership &amp; Operator Information
+              Official Brand &amp; Support Details
             </RevealHeading>
             <RevealText delay={0.1} className="font-body text-body-sm leading-relaxed text-text-secondary">
               {MERCHANT_INFO.brandName} (available at{' '}
@@ -82,16 +82,32 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               >
                 {MERCHANT_INFO.websiteUrl}
               </a>
-              ) is owned and operated by{' '}
-              <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>.
+              ) provides deterministic spreadsheet cleaning and REST API tooling. Direct customer support is available at{' '}
+              <a
+                href={`mailto:${MERCHANT_INFO.supportEmail}`}
+                className="font-mono text-xs text-primary underline underline-offset-2 hover:text-accent-light"
+              >
+                {MERCHANT_INFO.supportEmail}
+              </a>
+              .
             </RevealText>
           </div>
         </div>
 
         <dl className="bg-background-secondary border border-outline grid grid-cols-1 gap-space-200 rounded p-space-200 sm:grid-cols-2">
           <div className="space-y-1">
-            <dt className="font-caption text-caption text-text-muted">Legal Name / Operator</dt>
-            <dd className="font-title text-title-md text-text-primary">{MERCHANT_INFO.legalName}</dd>
+            <dt className="font-caption text-caption text-text-muted">Customer Support</dt>
+            <dd className="space-y-1">
+              <a
+                href={`mailto:${MERCHANT_INFO.supportEmail}`}
+                className="block font-title text-title-md text-primary hover:text-accent-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+              >
+                {MERCHANT_INFO.supportLabel}
+              </a>
+              <span className="block font-mono text-xs text-text-secondary">
+                {MERCHANT_INFO.supportEmail}
+              </span>
+            </dd>
           </div>
           <div className="space-y-1">
             <dt className="font-caption text-caption text-text-muted">Official Website</dt>

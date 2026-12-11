@@ -35,10 +35,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               Deterministic CSV and Excel data cleaning workbench and REST API. Browser cleaning runs locally without server uploads.
             </p>
             <p className="font-caption text-caption text-text-muted">
-              Operated by{' '}
-              <strong className="font-semibold text-text-secondary">
-                {MERCHANT_INFO.legalName}
-              </strong>
+              Support:{' '}
+              <a
+                href={`mailto:${MERCHANT_INFO.supportEmail}`}
+                className="font-medium text-primary hover:text-accent-light hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              >
+                {MERCHANT_INFO.supportLabel}
+              </a>
+              {' · '}
+              <span className="font-mono text-text-secondary">{MERCHANT_INFO.supportEmail}</span>
             </p>
           </div>
 
@@ -91,7 +96,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         <div className="flex flex-col gap-space-100 border-t border-outline pt-space-200 font-caption text-caption text-text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            &copy; {new Date().getFullYear()} {MERCHANT_INFO.legalName}. All rights reserved.
+            &copy; {new Date().getFullYear()} {MERCHANT_INFO.brandName}. All rights reserved.
           </p>
           <p className="font-mono text-mono-sm text-text-muted">{MERCHANT_INFO.websiteHost}</p>
         </div>

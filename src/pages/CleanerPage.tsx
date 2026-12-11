@@ -250,16 +250,27 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     setIsLoading(true);
     setError(null);
     try {
-      if (processingMode === 'server' && file.size > 5 * 1024 * 1024) {
+      if (file.size > 5 * 1024 * 1024) {
+        if (processingMode !== 'server') {
+          setProcessingMode('server');
+        }
         if (!apiBaseUrl) {
           setError({
-            title: 'FastAPI backend URL is not configured.',
+            title: 'Switched to Server Processing for files over 5 MB.',
             details:
               'Files over 5 MB require the FastAPI backend. Start backend/app/main.py and set VITE_API_BASE_URL.',
           });
           return;
         }
-        const client = new CleanDataApiClient(apiBaseUrl, session?.access_token);
+        if (!session?.access_token) {
+          setError({
+            title: 'Switched to Server Processing for files over 5 MB.',
+            details:
+              'Sign in to your CleanData Studio account to upload and process files between 5 MB and 250 MB on the server.',
+          });
+          return;
+        }
+        const client = new CleanDataApiClient(apiBaseUrl, session.access_token);
         const uploaded = await client.uploadFile(file);
         const placeholderInspection: DatasetInspection = {
           filename: uploaded.filename,
@@ -627,15 +638,20 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
           )}
 
           {/* Explicit Processing Privacy Indicator */}
-          <p className="flex items-center gap-1.5 font-caption text-caption text-text-secondary">
+          <p
+            data-testid="processing-mode"
+            className="flex flex-wrap items-center gap-1.5 font-caption text-caption text-text-secondary"
+          >
             {processingMode === 'browser' ? (
               <>
                 <ShieldCheck className="h-3.5 w-3.5 text-success shrink-0" aria-hidden="true" />
+                <span className="font-semibold text-text-primary">Browser Local:</span>
                 <span>Your file is processed locally in your browser.</span>
               </>
             ) : (
               <>
                 <Server className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span className="font-semibold text-accent-light">Server Processing:</span>
                 <span>
                   Your file is processed securely through CleanData Studio&apos;s server processing workflow.
                 </span>

@@ -14,8 +14,8 @@ const PolicyMetaHeader: React.FC<{ eyebrow: string; title: string }> = ({ eyebro
     </h1>
     <p className="font-caption text-caption text-text-secondary">
       Effective / Last Updated:{' '}
-      <span className="font-mono text-accent-light">{MERCHANT_INFO.policyLastUpdated}</span> ·
-      Operated by <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>{' '}
+      <span className="font-mono text-accent-light">{MERCHANT_INFO.policyLastUpdated}</span> ·{' '}
+      <strong className="font-semibold text-text-primary">{MERCHANT_INFO.brandName}</strong>{' '}
       (<a
         href={MERCHANT_INFO.websiteUrl}
         className="font-mono text-primary hover:text-accent-light hover:underline"
@@ -28,34 +28,70 @@ const PolicyMetaHeader: React.FC<{ eyebrow: string; title: string }> = ({ eyebro
 );
 
 const PolicyContactBlock: React.FC<{ onNavigate?: (to: AppRoute) => void }> = ({ onNavigate }) => (
-  <section className="space-y-space-100 border-t border-outline pt-space-300">
-    <h2 className="font-title text-title-md text-text-primary">
-      Operator &amp; Website Details
-    </h2>
-    <p>
-      {MERCHANT_INFO.brandName} is operated by{' '}
-      <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>.
-    </p>
-    <ul className="list-disc pl-5 space-y-1">
-      <li>
-        Website:{' '}
-        <a href={MERCHANT_INFO.websiteUrl} className="font-mono text-xs text-primary hover:text-accent-light hover:underline">
-          {MERCHANT_INFO.websiteUrl}
-        </a>
-        {onNavigate && (
-          <>
-            {' · '}
-            <AppLink
-              to="/contact"
-              onNavigate={onNavigate}
-              className="font-medium text-primary hover:text-accent-light hover:underline"
-            >
-              View Contact Us page
-            </AppLink>
-          </>
-        )}
-      </li>
-    </ul>
+  <section className="space-y-space-200 border-t border-outline pt-space-300">
+    <div className="space-y-space-100">
+      <h2 className="font-title text-title-md text-text-primary">
+        Support Contact &amp; Website Details
+      </h2>
+      <p>
+        For billing, privacy, or policy questions regarding {MERCHANT_INFO.brandName}, reach out
+        through our official support channel below.
+      </p>
+      <ul className="list-disc pl-5 space-y-1">
+        <li>
+          Support Email:{' '}
+          <a
+            href={`mailto:${MERCHANT_INFO.supportEmail}`}
+            className="font-medium text-primary hover:text-accent-light hover:underline"
+          >
+            {MERCHANT_INFO.supportLabel}
+          </a>{' '}
+          (<span className="font-mono text-xs text-text-primary">{MERCHANT_INFO.supportEmail}</span>)
+        </li>
+        <li>
+          Website:{' '}
+          <a href={MERCHANT_INFO.websiteUrl} className="font-mono text-xs text-primary hover:text-accent-light hover:underline">
+            {MERCHANT_INFO.websiteUrl}
+          </a>
+          {onNavigate && (
+            <>
+              {' · '}
+              <AppLink
+                to="/contact"
+                onNavigate={onNavigate}
+                className="font-medium text-primary hover:text-accent-light hover:underline"
+              >
+                View Contact Us page
+              </AppLink>
+            </>
+          )}
+        </li>
+      </ul>
+    </div>
+
+    <div
+      aria-label="Statutory disclosures pending owner or legal counsel confirmation"
+      className="rounded border border-outline bg-background-secondary p-space-200 space-y-space-100"
+    >
+      <h3 className="font-label text-label-sm text-text-primary">
+        Statutory Disclosures Pending Owner / Legal Counsel Confirmation
+      </h3>
+      <p className="text-xs leading-relaxed text-text-secondary">
+        &ldquo;{MERCHANT_INFO.brandName}&rdquo; is the public product and service brand name and is
+        not represented here as an incorporated company or separate legal contracting entity. The
+        following legal disclosures remain clearly marked placeholders and must be confirmed by the
+        owner or legal counsel prior to production Live Mode completeness:
+      </p>
+      <ul className="list-disc pl-5 space-y-1 text-xs text-text-secondary">
+        {MERCHANT_INFO.pendingLegalDisclosures.map((item) => (
+          <li key={item.id}>
+            <strong className="text-text-primary">{item.label}:</strong>{' '}
+            <span className="font-mono text-accent-light">[Pending confirmation]</span>{' '}
+            <span>{item.status}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   </section>
 );
 
@@ -67,13 +103,14 @@ export const PrivacyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
       <div className="bg-surface border border-outline space-y-space-300 rounded-md p-space-300 sm:p-space-400 text-sm leading-relaxed text-text-secondary">
         <section className="space-y-space-100">
           <h2 className="font-title text-title-md text-text-primary">
-            1. Scope &amp; Operator
+            1. Scope &amp; Service Overview
           </h2>
           <p>
-            This Privacy Policy explains how {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}),
-            operated by <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>,
+            This Privacy Policy explains how {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl})
             handles account, billing, and dataset information when you use the browser workbench,
-            dashboard, or REST API.
+            dashboard, or REST API. Formal contracting entity and statutory grievance officer
+            details remain subject to owner/legal counsel confirmation as noted at the bottom of
+            this policy.
           </p>
         </section>
 
@@ -192,10 +229,10 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
             1. Acceptance of Terms
           </h2>
           <p>
-            By accessing or using {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}), operated by{' '}
-            <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>, you
-            agree to these Terms &amp; Conditions. If you do not agree, do not use the service or
-            purchase a paid plan or credit pack.
+            By accessing or using {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}), you agree
+            to these Terms &amp; Conditions, subject to the contracting legal entity and governing-law
+            disclosures noted below pending owner/legal counsel confirmation. If you do not agree, do
+            not use the service or purchase a paid plan or credit pack.
           </p>
         </section>
 
@@ -289,11 +326,11 @@ export const TermsPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </h2>
           <p>
             The service is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis.
-            To the maximum extent permitted by applicable law, {MERCHANT_INFO.legalName} shall not
-            be liable for indirect, incidental, or consequential damages, or for data loss arising
-            from improper import configuration or failure to verify exported datasets before external
-            use. Aggregate liability for any paid claim is limited to the fees actually paid by you
-            for the specific billing period or credit pack giving rise to the claim.
+            To the maximum extent permitted by applicable law, the operator of {MERCHANT_INFO.brandName}{' '}
+            shall not be liable for indirect, incidental, or consequential damages, or for data loss
+            arising from improper import configuration or failure to verify exported datasets before
+            external use. Aggregate liability for any paid claim is limited to the fees actually paid
+            by you for the specific billing period or credit pack giving rise to the claim.
           </p>
         </section>
 
@@ -318,9 +355,8 @@ export const RefundPolicyPage: React.FC<LegalPageProps> = ({ onNavigate }) => {
           </h2>
           <p>
             This Refund &amp; Cancellation Policy applies to all paid subscriptions and one-time
-            credit packs purchased on {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}),
-            operated by <strong className="font-semibold text-text-primary">{MERCHANT_INFO.legalName}</strong>{' '}
-            and processed via Dodo Payments.
+            credit packs purchased on {MERCHANT_INFO.brandName} ({MERCHANT_INFO.websiteUrl}) and
+            processed via Dodo Payments.
           </p>
         </section>
 

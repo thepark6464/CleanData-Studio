@@ -25,6 +25,7 @@ export const Stepper: React.FC<StepperProps> = ({
 
   return (
     <nav
+      data-testid="cleaner-stepper"
       aria-label="Cleaning workflow progress"
       className="bg-surface border border-outline rounded-lg p-space-100 shadow-xs"
     >

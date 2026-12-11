@@ -50,18 +50,18 @@ export const ROUTE_METADATA: Record<AppRoute, RouteSeoMetadata> = {
     schemaType: 'WebPage',
   },
   '/about': {
-    title: 'About CleanData Studio & Operator | Data Cleaning Platform',
+    title: 'About CleanData Studio | Deterministic Data Cleaning Platform',
     description:
-      'Learn how CleanData Studio, operated by PATHAN RAYYAN KHAN, delivers deterministic browser and FastAPI spreadsheet cleaning with zero AI training.',
+      'Learn how CleanData Studio delivers deterministic browser and FastAPI CSV or Excel cleaning, strict privacy, and zero AI training on uploaded files.',
     robots: 'index,follow',
     ogType: 'website',
     breadcrumbLabel: 'About Us',
     schemaType: 'AboutPage',
   },
   '/contact': {
-    title: 'Contact, Support & Operator Info | CleanData Studio',
+    title: 'Contact CleanData Studio Support | Billing & Policy Help',
     description:
-      'Verified operator details for CleanData Studio (PATHAN RAYYAN KHAN) with Dodo Payments verification, subscription control, and policy links.',
+      'Contact CleanData Studio Support at rayyankhaan@zohomail.in for Dodo Payments billing verification, subscription help, account settings, and policies.',
     robots: 'index,follow',
     ogType: 'website',
     breadcrumbLabel: 'Contact Us',

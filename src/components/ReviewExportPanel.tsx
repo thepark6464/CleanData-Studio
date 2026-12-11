@@ -152,7 +152,10 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
   return (
     <section id="quality-score" aria-labelledby="review-heading" className="space-y-space-200">
       {/* 1. Completion Receipt Banner & Primary Export Controls */}
-      <div className="bg-surface border border-outline rounded-xl p-space-200 sm:p-space-300 space-y-space-200 shadow-xs">
+      <div
+        data-testid="completion-receipt"
+        className="bg-surface border border-outline rounded-xl p-space-200 sm:p-space-300 space-y-space-200 shadow-xs"
+      >
         <div className="flex flex-col gap-space-200 border-b border-outline pb-space-200 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-space-75">
             <div className="inline-flex items-center gap-2 text-on-success-tint font-label text-label-sm">
@@ -189,6 +192,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
 
             <button
               type="button"
+              data-testid="download-xlsx"
               disabled={!canDownloadCsv}
               onClick={async () => {
                 const blob = await exportRowsToXlsxBlob(result.headers, result.rows, {
@@ -205,6 +209,7 @@ export const ReviewExportPanel: React.FC<ReviewExportPanelProps> = ({
 
             <button
               type="button"
+              data-testid="copy-cleaned-table"
               disabled={!canDownloadCsv}
               onClick={() => void handleCopyTable()}
               className="glass-btn-secondary inline-flex min-h-[42px] items-center gap-1.5 rounded-lg px-space-200 py-2 font-label text-label-sm disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"

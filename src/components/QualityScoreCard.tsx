@@ -66,7 +66,10 @@ export const QualityScoreCard: React.FC<QualityScoreCardProps> = ({
   const remainingReviewItems = breakdown.invalidCount + breakdown.duplicateRowCount;
 
   return (
-    <div className="bg-surface border border-outline rounded-lg p-space-300 shadow-xs">
+    <div
+      data-testid="quality-score"
+      className="bg-surface border border-outline rounded-lg p-space-300 shadow-xs"
+    >
       <div className="flex items-center justify-between gap-space-200 border-b border-outline pb-space-200">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">

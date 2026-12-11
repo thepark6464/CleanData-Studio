@@ -1034,7 +1034,16 @@ export const BillingPage: React.FC<BillingPageProps> = ({ onNavigate }) => {
       </section>
 
       <section className="glass-surface-subtle rounded-md px-space-300 py-space-200 text-xs text-text-secondary flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p>Billing &amp; Support ({MERCHANT_INFO.legalName})</p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>Billing &amp; Support — {MERCHANT_INFO.brandName}:</span>
+          <a
+            href={`mailto:${MERCHANT_INFO.supportEmail}`}
+            className="font-medium text-primary hover:text-accent-light hover:underline"
+          >
+            {MERCHANT_INFO.supportLabel}
+          </a>
+          <span className="font-mono text-text-muted">({MERCHANT_INFO.supportEmail})</span>
+        </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <AppLink to="/refund-policy" onNavigate={onNavigate} className="text-primary hover:text-accent-light hover:underline">
             Refund &amp; Cancellation Policy
