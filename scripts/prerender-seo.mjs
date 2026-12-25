@@ -26,7 +26,7 @@ function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').
 function meta(html, attr, key, value){const marker='<meta '+attr+'="'+key+'"';const tag='<meta '+attr+'="'+key+'" content="'+esc(value)+'" />';const start=html.indexOf(marker);if(start>=0){const end=html.indexOf('>',start);return html.slice(0,start)+tag+html.slice(end+1);}return html.replace('</head>','  '+tag+'\\n  </head>');}
 function pageHtml(template, route, d, priv=false){
  let html=template;
- html=html.replace(/<title>[\\s\\S]*?<\\/title>/i,'<title>'+esc(d[0])+'</title>');
+ const titleStart=html.indexOf('<title>'), titleEnd=html.indexOf('</title>',titleStart); html=html.slice(0,titleStart)+'<title>'+esc(d[0])+'</title>'+html.slice(titleEnd+8);
  html=meta(html,'name','description',d[1]);
  html=meta(html,'name','robots',priv?'noindex,nofollow':'index,follow');
  html=meta(html,'property','og:title',d[0]);
@@ -35,8 +35,8 @@ function pageHtml(template, route, d, priv=false){
  html=meta(html,'name','twitter:title',d[0]);
  html=meta(html,'name','twitter:description',d[1]);
  const canonical=route==='/404'?'':'<link rel="canonical" href="'+origin+(route==='/'?'/':route)+'" />';
- const cr=/<link\\s+rel=["\\']canonical["\\'][^>]*>/i;
- html=cr.test(html)?html.replace(cr,canonical):html.replace('</head>',canonical+'</head>');
+ const canonStart=html.indexOf('<link rel="canonical"');
+ if(canonStart>=0){const canonEnd=html.indexOf('>',canonStart);html=html.slice(0,canonStart)+canonical+html.slice(canonEnd+1);}else if(canonical){html=html.replace('</head>',canonical+'</head>');}
  const links=nav.map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join(' · ');
  const sections=priv?'':d[4].map(s=>{const i=s.indexOf('|');return '<section><h2>'+esc(s.slice(0,i))+'</h2><p>'+esc(s.slice(i+1))+'</p></section>';}).join('');
  const body='<header><nav aria-label="Primary navigation">'+links+'</nav></header><main id="main-content"><h1>'+esc(d[2])+'</h1><p>'+esc(d[3])+'</p>'+sections+'<p><a href="/cleaner">Open the browser cleaner</a> · <a href="/pricing">View plans and pricing</a> · <a href="/contact">Contact support</a></p></main>';
