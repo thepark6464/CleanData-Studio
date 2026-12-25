@@ -59,6 +59,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <AppLink to="/developers" onNavigate={onNavigate} className={LINK_CLASS}>
                 API documentation
               </AppLink>
+              <a href="/guides/" className={LINK_CLASS}>
+                Cleaning guides
+              </a>
               <AppLink to="/dashboard" onNavigate={onNavigate} className={LINK_CLASS}>
                 Dashboard
               </AppLink>
