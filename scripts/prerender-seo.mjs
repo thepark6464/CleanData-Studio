@@ -41,9 +41,15 @@ function pageHtml(template, route, d, priv=false){
  const links=nav.map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join(' · ');
  const sections=priv?'':d[4].map(s=>{const i=s.indexOf('|');return '<section><h2>'+esc(s.slice(0,i))+'</h2><p>'+esc(s.slice(i+1))+'</p></section>';}).join('');
  const body='<header><nav aria-label="Primary navigation">'+links+'</nav></header><main id="main-content"><h1>'+esc(d[2])+'</h1><p>'+esc(d[3])+'</p>'+sections+'<p><a href="/cleaner">Open the browser cleaner</a> · <a href="/pricing">View plans and pricing</a> · <a href="/contact">Contact support</a></p></main>';
- const start=html.indexOf('<div id="root">'), mod=html.indexOf('<script type="module"',start);
- if(start<0||mod<0) throw new Error('Vite root not found for '+route);
- html=html.slice(0,start)+'<div id="root">'+body+'</div>\n    '+html.slice(mod);
+ const rootStart=html.indexOf('<div id="root"');
+ const rootOpenEnd=rootStart>=0?html.indexOf('>',rootStart):-1;
+ const rootEnd=html.lastIndexOf('</div>');
+ if(rootStart<0||rootOpenEnd<0||rootEnd<rootOpenEnd) {
+   throw new Error('Could not locate the complete Vite root container for '+route);
+ }
+ // Vite may hoist module scripts into <head>; do not search for a script after #root.
+ // Replace only the root's contents and preserve the generated asset/script tags.
+ html=html.slice(0,rootOpenEnd+1)+body+html.slice(rootEnd);
  return html;
 }
 const index=path.join(dist,'index.html');
