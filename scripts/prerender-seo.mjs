@@ -20,7 +20,8 @@ const privatePages = {
   '/dashboard':['Workspace Dashboard | CleanData Studio','Review recent CSV and Excel cleaning jobs, credit wallet balances, and export history inside CleanData Studio.','Your CleanData Studio workspace','The private workspace provides access to recent cleaning jobs, credit wallet balances, and account tools.'],
   '/dashboard/billing':['Credits, Plans & Billing | CleanData Studio','Manage CleanData Studio INR subscriptions, one-time credit packs, and Dodo Payments billing verification.','Billing and credits','Manage your subscription, purchased credit packs, and billing information in your authenticated workspace.'],
   '/dashboard/api-keys':['Developer API Keys | CleanData Studio','Create, rotate, and revoke CleanData REST API keys and inspect per-minute request usage logs.','Developer API keys','Create, rotate, or revoke API keys and review request usage. Keep API keys private.'],
-  '/dashboard/settings':['Account Settings & Preferences | CleanData Studio','Update CleanData Studio default cleaning preferences, formula protection settings, or submit an account deletion request.','Account settings','Manage account preferences and cleaning defaults, including spreadsheet formula-protection settings.']
+  '/dashboard/settings':['Account Settings & Preferences | CleanData Studio','Update CleanData Studio default cleaning preferences, formula protection settings, or submit an account deletion request.','Account settings','Manage account preferences and cleaning defaults, including spreadsheet formula-protection settings.'],
+  '/404':['Page Not Found (404) | CleanData Studio','The requested CleanData Studio page could not be found. Return to the homepage or open the browser spreadsheet cleaner.','Page not found','The requested page could not be found. Return to the CleanData Studio homepage or open the browser spreadsheet cleaner.']
 };
 function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
 function meta(html, attr, key, value){const marker='<meta '+attr+'="'+key+'"';const tag='<meta '+attr+'="'+key+'" content="'+esc(value)+'" />';const start=html.indexOf(marker);if(start>=0){const end=html.indexOf('>',start);return html.slice(0,start)+tag+html.slice(end+1);}return html.replace('</head>','  '+tag+'\n  </head>');}
@@ -61,7 +62,7 @@ for(const [route,data] of Object.entries(privatePages)){
 for(const [route,data] of Object.entries(pages)){
  const file=route==='/'?index:path.join(dist,route.slice(1),'index.html');
  const html=fs.readFileSync(file,'utf8');
- if(!html.includes('<title>'+esc(data[0])+'</title>')||!html.includes('content="index,follow"')||!html.includes('<h1>'+esc(data[2])+'</h1>')) throw new Error('Public SEO prerender verification failed: '+route);
+ if(!html.includes('<title>'+esc(data[0])+'</title>')||!html.includes('href="'+origin+(route==='/'?'/':route)+'"')||!html.includes('content="index,follow"')||!html.includes('<h1>'+esc(data[2])+'</h1>')) throw new Error('Public SEO prerender verification failed: '+route);
 }
 for(const route of Object.keys(privatePages)){
  const html=fs.readFileSync(path.join(dist,route.slice(1),'index.html'),'utf8');
