@@ -138,6 +138,11 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
       `${PRODUCTION_ORIGIN}/privacy`,
       `${PRODUCTION_ORIGIN}/terms`,
       `${PRODUCTION_ORIGIN}/refund-policy`,
+      `${PRODUCTION_ORIGIN}/guides/`,
+      `${PRODUCTION_ORIGIN}/guides/how-to-clean-messy-excel-data/`,
+      `${PRODUCTION_ORIGIN}/guides/remove-duplicate-rows-from-csv/`,
+      `${PRODUCTION_ORIGIN}/guides/prepare-customer-data-for-crm-import/`,
+      `${PRODUCTION_ORIGIN}/guides/csv-vs-xlsx/`,
     ];
 
     expect(urls).toEqual(expectedPublicUrls);
