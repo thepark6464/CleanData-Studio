@@ -23,7 +23,7 @@ const privatePages = {
   '/dashboard/settings':['Account Settings & Preferences | CleanData Studio','Update CleanData Studio default cleaning preferences, formula protection settings, or submit an account deletion request.','Account settings','Manage account preferences and cleaning defaults, including spreadsheet formula-protection settings.']
 };
 function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
-function meta(html, attr, key, value){const re=new RegExp('<meta\\\\s+'+attr+'=["\\\\']'+key+'["\\\\'][^>]*>','i');const tag='<meta '+attr+'="'+key+'" content="'+esc(value)+'" />';return re.test(html)?html.replace(re,tag):html.replace('</head>','  '+tag+'\\n  </head>');}
+function meta(html, attr, key, value){const marker='<meta '+attr+'="'+key+'"';const tag='<meta '+attr+'="'+key+'" content="'+esc(value)+'" />';const start=html.indexOf(marker);if(start>=0){const end=html.indexOf('>',start);return html.slice(0,start)+tag+html.slice(end+1);}return html.replace('</head>','  '+tag+'\\n  </head>');}
 function pageHtml(template, route, d, priv=false){
  let html=template;
  html=html.replace(/<title>[\\s\\S]*?<\\/title>/i,'<title>'+esc(d[0])+'</title>');
