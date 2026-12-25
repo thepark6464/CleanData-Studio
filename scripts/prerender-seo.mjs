@@ -23,7 +23,7 @@ const privatePages = {
   '/dashboard/settings':['Account Settings & Preferences | CleanData Studio','Update CleanData Studio default cleaning preferences, formula protection settings, or submit an account deletion request.','Account settings','Manage account preferences and cleaning defaults, including spreadsheet formula-protection settings.']
 };
 function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');}
-function meta(html, attr, key, value){const marker='<meta '+attr+'="'+key+'"';const tag='<meta '+attr+'="'+key+'" content="'+esc(value)+'" />';const start=html.indexOf(marker);if(start>=0){const end=html.indexOf('>',start);return html.slice(0,start)+tag+html.slice(end+1);}return html.replace('</head>','  '+tag+'\\n  </head>');}
+function meta(html, attr, key, value){const marker='<meta '+attr+'="'+key+'"';const tag='<meta '+attr+'="'+key+'" content="'+esc(value)+'" />';const start=html.indexOf(marker);if(start>=0){const end=html.indexOf('>',start);return html.slice(0,start)+tag+html.slice(end+1);}return html.replace('</head>','  '+tag+'\n  </head>');}
 function pageHtml(template, route, d, priv=false){
  let html=template;
  const titleStart=html.indexOf('<title>'), titleEnd=html.indexOf('</title>',titleStart); html=html.slice(0,titleStart)+'<title>'+esc(d[0])+'</title>'+html.slice(titleEnd+8);
@@ -42,7 +42,7 @@ function pageHtml(template, route, d, priv=false){
  const body='<header><nav aria-label="Primary navigation">'+links+'</nav></header><main id="main-content"><h1>'+esc(d[2])+'</h1><p>'+esc(d[3])+'</p>'+sections+'<p><a href="/cleaner">Open the browser cleaner</a> · <a href="/pricing">View plans and pricing</a> · <a href="/contact">Contact support</a></p></main>';
  const start=html.indexOf('<div id="root">'), mod=html.indexOf('<script type="module"',start);
  if(start<0||mod<0) throw new Error('Vite root not found for '+route);
- html=html.slice(0,start)+'<div id="root">'+body+'</div>\\n    '+html.slice(mod);
+ html=html.slice(0,start)+'<div id="root">'+body+'</div>\n    '+html.slice(mod);
  return html;
 }
 const index=path.join(dist,'index.html');
