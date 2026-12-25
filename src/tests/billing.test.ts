@@ -433,8 +433,15 @@ describe('Pricing catalog & Dodo Payments billing API client', () => {
       return null;
     };
 
-    expect(matchRewrite('/dashboard/billing')).toBe('/index.html');
-    expect(matchRewrite('/pricing')).toBe('/index.html');
+    expect(matchRewrite('/dashboard/billing')).toBe('/dashboard/billing/index.html');
+    expect(matchRewrite('/pricing')).toBe('/pricing/index.html');
+    expect(matchRewrite('/guides/clean-messy-excel-data')).toBe(
+      '/guides/clean-messy-excel-data/index.html',
+    );
+    expect(matchRewrite('/compare/browser-csv-cleaning-tools')).toBe(
+      '/compare/browser-csv-cleaning-tools/index.html',
+    );
+    expect(matchRewrite('/unknown-extensionless-route')).toBe('/index.html');
     expect(matchRewrite('/')).toBe('/index.html');
     expect(matchRewrite('/api')).toEqual({ service: 'backend' });
     expect(matchRewrite('/api/health')).toEqual({ service: 'backend' });

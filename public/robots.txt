@@ -3,12 +3,15 @@ Allow: /
 Allow: /cleaner
 Allow: /pricing
 Allow: /developers
+Allow: /guides/clean-messy-excel-data
+Allow: /compare/browser-csv-cleaning-tools
 Allow: /about
 Allow: /contact
 Allow: /privacy
 Allow: /terms
 Allow: /refund-policy
 Allow: /assets/
+Allow: /samples/
 Allow: /favicon.svg
 Allow: /og-card.svg
 Disallow: /auth

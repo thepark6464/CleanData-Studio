@@ -19,9 +19,16 @@ import {
   isAllowedPublicUrl,
   resolveIndexNowKey,
 } from '../../scripts/indexnow-submit.mjs';
+import {
+  applyBuiltInPreset,
+  parseCsvBuffer,
+  runCleaningPipeline,
+} from '../lib/cleaner';
+import { LANDING_SAMPLE_PREVIEW } from '../pages/LandingPage';
 
 const ROOT_DIR = path.resolve(__dirname, '../..');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
 interface MockElement {
   tagName: string;
@@ -133,6 +140,8 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
       `${PRODUCTION_ORIGIN}/cleaner`,
       `${PRODUCTION_ORIGIN}/pricing`,
       `${PRODUCTION_ORIGIN}/developers`,
+      `${PRODUCTION_ORIGIN}/guides/clean-messy-excel-data`,
+      `${PRODUCTION_ORIGIN}/compare/browser-csv-cleaning-tools`,
       `${PRODUCTION_ORIGIN}/about`,
       `${PRODUCTION_ORIGIN}/contact`,
       `${PRODUCTION_ORIGIN}/privacy`,
@@ -165,6 +174,9 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
       '/cleaner',
       '/pricing',
       '/developers',
+      '/guides/clean-messy-excel-data',
+      '/compare/browser-csv-cleaning-tools',
+      '/samples/',
       '/about',
       '/contact',
       '/privacy',
@@ -190,6 +202,8 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
       '/cleaner',
       '/pricing',
       '/developers',
+      '/guides/clean-messy-excel-data',
+      '/compare/browser-csv-cleaning-tools',
       '/about',
       '/contact',
       '/privacy',
@@ -386,5 +400,124 @@ describe('Technical SEO, GEO & AEO Foundations', () => {
         urls: [`${PRODUCTION_ORIGIN}/dashboard/billing`],
       }),
     ).toThrow(/Refusing to submit private/);
+  });
+
+  it('public sample CSV matches fixture and LandingPage precomputed preview matches live cleaner output', () => {
+    const fixtureCsv = fs.readFileSync(path.join(ROOT_DIR, 'fixtures/messy_customers.csv'), 'utf8');
+    const publicSampleCsv = fs.readFileSync(
+      path.join(PUBLIC_DIR, 'samples/messy_customers.csv'),
+      'utf8',
+    );
+    expect(publicSampleCsv).toBe(fixtureCsv);
+
+    const bytes = new TextEncoder().encode(fixtureCsv);
+    const inspection = parseCsvBuffer(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+      'messy_customers.csv',
+    );
+    const ops = applyBuiltInPreset('sales_orders', inspection);
+    const result = runCleaningPipeline(inspection, ops, { formulaProtection: true });
+
+    expect(LANDING_SAMPLE_PREVIEW.headers).toEqual(result.headers);
+    expect(LANDING_SAMPLE_PREVIEW.originalRows).toEqual(inspection.rows.slice(0, 4));
+    expect(LANDING_SAMPLE_PREVIEW.cleanedRows).toEqual(result.rows.slice(0, 4));
+    expect(LANDING_SAMPLE_PREVIEW.qualityBefore).toBe(result.report.qualityBefore.score);
+    expect(LANDING_SAMPLE_PREVIEW.qualityAfter).toBe(result.report.qualityAfter.score);
+    expect(LANDING_SAMPLE_PREVIEW.appliedRules).toEqual(
+      result.report.operationsApplied
+        .filter((op) => op.recordsAffected > 0)
+        .slice(0, 4)
+        .map(({ id, label, recordsAffected }) => ({ id, label, recordsAffected })),
+    );
+  });
+
+  it('pre-rendered dist HTML files deliver unique titles, canonicals, H1s, body copy, and noindex protections', () => {
+    if (!fs.existsSync(path.join(DIST_DIR, 'cleaner/index.html'))) {
+      return;
+    }
+
+    const publicRoutes: AppRoute[] = [
+      '/',
+      '/cleaner',
+      '/pricing',
+      '/developers',
+      '/guides/clean-messy-excel-data',
+      '/compare/browser-csv-cleaning-tools',
+      '/about',
+      '/contact',
+      '/privacy',
+      '/terms',
+      '/refund-policy',
+    ];
+
+    const seenTitles = new Set<string>();
+    const seenDescriptions = new Set<string>();
+    const seenH1s = new Set<string>();
+
+    const extractVisibleWords = (html: string) => {
+      const rootStart = html.indexOf('<div id="root">');
+      const scriptIdx = html.indexOf('<script', rootStart);
+      const bodyCloseIdx = html.indexOf('</body>', rootStart);
+      const candidates = [scriptIdx, bodyCloseIdx].filter((i) => i !== -1);
+      const rootEnd = candidates.length > 0 ? Math.min(...candidates) : html.length;
+      const bodySlice = rootStart >= 0 && rootEnd > rootStart ? html.slice(rootStart, rootEnd) : '';
+      const text = bodySlice
+        .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&[a-z#0-9]+;/gi, ' ')
+        .trim();
+      return text ? text.split(/\s+/).filter(Boolean).length : 0;
+    };
+
+    for (const route of publicRoutes) {
+      const htmlPath =
+        route === '/'
+          ? path.join(DIST_DIR, 'index.html')
+          : path.join(DIST_DIR, route.replace(/^\/+/, ''), 'index.html');
+      expect(fs.existsSync(htmlPath), `Missing pre-rendered file for ${route}`).toBe(true);
+      const html = fs.readFileSync(htmlPath, 'utf8');
+      const meta = ROUTE_METADATA[route];
+      const expectedCanonical = getCanonicalUrl(route)!;
+
+      const titleMatch = /<title>([\s\S]*?)<\/title>/i.exec(html);
+      const title = titleMatch?.[1]?.replaceAll('&amp;', '&') ?? '';
+      expect(title).toBe(meta.title);
+      seenTitles.add(title);
+
+      const descMatch = /<meta\s+name="description"\s+content="([^"]*)"/i.exec(html);
+      const desc = descMatch?.[1]?.replaceAll('&amp;', '&') ?? '';
+      expect(desc).toBe(meta.description);
+      seenDescriptions.add(desc);
+
+      expect(html).toContain(`<link rel="canonical" href="${expectedCanonical}" />`);
+      expect(html).toContain('<meta name="robots" content="index,follow" />');
+      expect(html).toContain(`id="${ROUTE_JSONLD_SCRIPT_ID}"`);
+
+      const h1Match = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
+      expect(h1Match, `Missing <h1> in ${route}`).not.toBeNull();
+      const h1Text = h1Match![1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      expect(h1Text.length).toBeGreaterThan(5);
+      seenH1s.add(h1Text);
+
+      expect(extractVisibleWords(html), `Too few words in pre-rendered ${route}`).toBeGreaterThan(150);
+    }
+
+    expect(seenTitles.size).toBe(publicRoutes.length);
+    expect(seenDescriptions.size).toBe(publicRoutes.length);
+    expect(seenH1s.size).toBe(publicRoutes.length);
+
+    for (const noIndexRoute of ['/auth', '/dashboard', '/dashboard/billing', '/dashboard/api-keys', '/dashboard/settings']) {
+      const filePath = path.join(DIST_DIR, noIndexRoute.replace(/^\/+/, ''), 'index.html');
+      expect(fs.existsSync(filePath), `Missing noindex shell for ${noIndexRoute}`).toBe(true);
+      const html = fs.readFileSync(filePath, 'utf8');
+      expect(html).toContain('<meta name="robots" content="noindex,nofollow" />');
+      expect(html).not.toContain(`id="${ROUTE_JSONLD_SCRIPT_ID}"`);
+    }
+
+    const notFoundHtml = fs.readFileSync(path.join(DIST_DIR, '404.html'), 'utf8');
+    expect(notFoundHtml).toContain('<meta name="robots" content="noindex,nofollow" />');
+    expect(notFoundHtml).not.toContain('rel="canonical"');
+    expect(notFoundHtml).not.toContain('property="og:url"');
+    expect(notFoundHtml).not.toContain(`id="${ROUTE_JSONLD_SCRIPT_ID}"`);
   });
 });

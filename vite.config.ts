@@ -33,6 +33,36 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/')) {
+              return 'react-vendor';
+            }
+            if (
+              id.includes('/node_modules/xlsx/') ||
+              id.includes('/node_modules/read-excel-file/') ||
+              id.includes('/node_modules/write-excel-file/') ||
+              id.includes('/node_modules/papaparse/')
+            ) {
+              return 'spreadsheet-vendor';
+            }
+            if (id.includes('/node_modules/libphonenumber-js/')) {
+              return 'phone-vendor';
+            }
+            if (id.includes('/node_modules/@supabase/')) {
+              return 'supabase-vendor';
+            }
+            if (id.includes('/node_modules/motion/') || id.includes('/node_modules/framer-motion/')) {
+              return 'motion-vendor';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

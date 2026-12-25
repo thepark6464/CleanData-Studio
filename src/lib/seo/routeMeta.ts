@@ -9,7 +9,7 @@ export interface RouteSeoMetadata {
   robots: 'index,follow' | 'noindex,nofollow';
   ogType: 'website' | 'article';
   breadcrumbLabel: string;
-  schemaType: 'WebPage' | 'SoftwareApplication' | 'AboutPage' | 'ContactPage';
+  schemaType: 'WebPage' | 'SoftwareApplication' | 'AboutPage' | 'ContactPage' | 'Article';
 }
 
 export const ROUTE_METADATA: Record<AppRoute, RouteSeoMetadata> = {
@@ -23,9 +23,9 @@ export const ROUTE_METADATA: Record<AppRoute, RouteSeoMetadata> = {
     schemaType: 'WebPage',
   },
   '/cleaner': {
-    title: 'Clean CSV & Excel Online Free | CleanData Studio Cleaner',
+    title: 'Online CSV & Excel Data Cleaner Free | CleanData Studio',
     description:
-      'Inspect, deduplicate, and clean CSV, TSV, and XLSX spreadsheets in your browser up to 5 MB with zero upload, formula guards, and live cell diffs.',
+      'Use our browser CSV cleaner and Excel data cleaning tool up to 5 MB with zero upload. Deduplicate rows, highlight bad cells, preview diffs, and export.',
     robots: 'index,follow',
     ogType: 'website',
     breadcrumbLabel: 'Data Cleaner',
@@ -48,6 +48,24 @@ export const ROUTE_METADATA: Record<AppRoute, RouteSeoMetadata> = {
     ogType: 'article',
     breadcrumbLabel: 'Developers API',
     schemaType: 'WebPage',
+  },
+  '/guides/clean-messy-excel-data': {
+    title: 'How to Clean Messy Excel Data Before Import | CleanData',
+    description:
+      'Step-by-step Excel data cleaning guide with a downloadable messy CSV sample. Fix duplicates, bad dates, spaces, emails, phones, and formula risks.',
+    robots: 'index,follow',
+    ogType: 'article',
+    breadcrumbLabel: 'Excel Cleaning Guide',
+    schemaType: 'Article',
+  },
+  '/compare/browser-csv-cleaning-tools': {
+    title: 'Browser CSV Cleaning Tools Compared | CleanData Studio',
+    description:
+      'Compare browser-based CSV cleaning workflows across privacy, file size limits, supported formats, reversible diffs, and formula safety using verified facts.',
+    robots: 'index,follow',
+    ogType: 'article',
+    breadcrumbLabel: 'CSV Tools Comparison',
+    schemaType: 'Article',
   },
   '/about': {
     title: 'About CleanData Studio | Deterministic Data Cleaning Platform',

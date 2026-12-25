@@ -21,12 +21,6 @@ import {
   UploadSimple,
   UsersThree,
 } from '@phosphor-icons/react';
-import {
-  applyBuiltInPreset,
-  parseCsvBuffer,
-  runCleaningPipeline,
-} from '../lib/cleaner';
-import messyCustomersFixture from '../../fixtures/messy_customers.csv?raw';
 import { formatInrFromPaise, SUBSCRIPTION_PLANS } from '../config/pricing';
 import { AppLink, type AppRoute } from '../lib/router';
 import { RevealSection } from '../components/motion/RevealSection';
@@ -181,6 +175,49 @@ const TRUST_SIGNALS = [
   'Formula-injection protection enabled by default',
 ];
 
+// Precomputed from fixtures/messy_customers.csv with the built-in sales_orders preset
+// and formulaProtection: true so the homepage ships zero cleaner-engine/Excel JS.
+// Parity is asserted directly in src/tests/seo.test.ts.
+export interface LandingSamplePreview {
+  headers: readonly string[];
+  originalRows: readonly (readonly string[])[];
+  cleanedRows: readonly (readonly string[])[];
+  qualityBefore: number;
+  qualityAfter: number;
+  appliedRules: ReadonlyArray<{ id: string; label: string; recordsAffected: number }>;
+  firstCellDiff: { columnIndex: number; columnName: string; before: string; after: string };
+}
+
+export const LANDING_SAMPLE_PREVIEW: LandingSamplePreview = {
+  headers: ['Full Name', 'Email Address', 'Signup Date', 'Order Total', 'Notes'],
+  originalRows: [
+    ['  Alice  Johnson ', 'ALICE.JOHNSON@EXAMPLE.COM', '15/03/2025', '120.50', 'VIP customer'],
+    ['Bob Smith', 'bob.smith@example.com', '03/04/2025', '', 'Returned item'],
+    ['', '', '', '', ''],
+    ['  Alice  Johnson ', 'ALICE.JOHNSON@EXAMPLE.COM', '15/03/2025', '120.50', 'VIP customer'],
+  ],
+  cleanedRows: [
+    ['Alice Johnson', 'alice.johnson@example.com', '2025-03-15', '120.50', 'VIP customer'],
+    ['Bob Smith', 'bob.smith@example.com', '2025-04-03', '', 'Returned item'],
+    ['Carol Lee', '', '2025-03-20', '89.00', "=CMD('calc')"],
+    ['Dave Patel', 'dave@company.org', '2025-03-22', '', '+1+1 formula risk'],
+  ],
+  qualityBefore: 55,
+  qualityAfter: 73.3,
+  appliedRules: [
+    { id: 'remove_empty_rows', label: 'Remove Empty Rows', recordsAffected: 1 },
+    { id: 'trim_whitespace', label: 'Trim Whitespace', recordsAffected: 2 },
+    { id: 'placeholder_to_null', label: 'Placeholder-to-Null Cleanup', recordsAffected: 2 },
+    { id: 'normalize_emails', label: 'Normalize & Validate Emails', recordsAffected: 3 },
+  ],
+  firstCellDiff: {
+    columnIndex: 0,
+    columnName: 'Full Name',
+    before: '  Alice  Johnson ',
+    after: 'Alice Johnson',
+  },
+};
+
 export const LandingPage: React.FC<LandingPageProps> = ({
   onNavigate,
   onTrySampleFile,
@@ -188,57 +225,32 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [previewMode, setPreviewMode] = useState<'after' | 'before'>('after');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  const samplePreview = useMemo(() => {
-    const bytes = new TextEncoder().encode(messyCustomersFixture);
-    const inspection = parseCsvBuffer(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      'messy_customers.csv',
-    );
-    const ops = applyBuiltInPreset('sales_orders', inspection);
-    const result = runCleaningPipeline(inspection, ops, { formulaProtection: true });
-    return { inspection, result };
-  }, []);
-
-  const previewColumns = samplePreview.result.headers.slice(0, 4);
+  const previewColumns = LANDING_SAMPLE_PREVIEW.headers.slice(0, 4);
   const rowsToShow =
     previewMode === 'after'
-      ? samplePreview.result.rows.slice(0, 4)
-      : samplePreview.inspection.rows.slice(0, 4);
+      ? LANDING_SAMPLE_PREVIEW.cleanedRows
+      : LANDING_SAMPLE_PREVIEW.originalRows;
 
-  const firstCellDiff = useMemo(() => {
-    for (const diff of samplePreview.result.diffRows) {
-      if (diff.status === 'modified' && diff.cellChanges.length > 0) {
-        return diff.cellChanges[0];
-      }
-    }
-    return null;
-  }, [samplePreview]);
-
-  const appliedRulesSummary = useMemo(
-    () =>
-      samplePreview.result.report.operationsApplied
-        .filter((op) => op.recordsAffected > 0)
-        .slice(0, 4),
-    [samplePreview],
-  );
+  const firstCellDiff = LANDING_SAMPLE_PREVIEW.firstCellDiff;
+  const appliedRulesSummary = LANDING_SAMPLE_PREVIEW.appliedRules;
 
   const rawCompareLines = useMemo(
     () =>
-      samplePreview.inspection.rows.slice(0, 3).map((r, idx) => ({
+      LANDING_SAMPLE_PREVIEW.originalRows.slice(0, 3).map((r, idx) => ({
         rowNumber: idx + 1,
         text: r.slice(0, 4).map((c) => (c === '' ? '(empty)' : c)).join(' · '),
         hasIssue: r.some((c) => c === '' || c === 'invalid-email' || /^\s|\s$/.test(c)),
       })),
-    [samplePreview],
+    [],
   );
 
   const cleanedCompareLines = useMemo(
     () =>
-      samplePreview.result.rows.slice(0, 3).map((r, idx) => ({
+      LANDING_SAMPLE_PREVIEW.cleanedRows.slice(0, 3).map((r, idx) => ({
         rowNumber: idx + 1,
         text: r.slice(0, 4).map((c) => (c === '' ? '(empty)' : c)).join(' · '),
       })),
-    [samplePreview],
+    [],
   );
 
   const handleSampleTrigger = () => {
@@ -337,11 +349,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span className="font-mono text-xs text-text-muted tabular-nums">
                   Quality{' '}
                   <span className="text-text-secondary">
-                    {samplePreview.result.report.qualityBefore.score}
+                    {LANDING_SAMPLE_PREVIEW.qualityBefore}
                   </span>{' '}
                   →{' '}
                   <span className="font-semibold text-on-success-tint">
-                    {samplePreview.result.report.qualityAfter.score}/100
+                    {LANDING_SAMPLE_PREVIEW.qualityAfter}/100
                   </span>
                 </span>
               </div>
@@ -407,7 +419,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         </td>
                         {previewColumns.map((_, cIdx) => {
                           const cell = row[cIdx] ?? '';
-                          const origCell = samplePreview.inspection.rows[rIdx]?.[cIdx] ?? '';
+                          const origCell = LANDING_SAMPLE_PREVIEW.originalRows[rIdx]?.[cIdx] ?? '';
                           const isChangedInAfter = previewMode === 'after' && cell !== origCell;
                           const isDefectiveInBefore =
                             previewMode === 'before' &&
@@ -515,7 +527,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="px-space-200 py-space-100 rounded-lg bg-error-tint border border-error/25 flex items-center justify-between">
                 <span className="title-4 text-text-primary">Before cleaning (Original export)</span>
                 <span className="font-mono text-xs font-semibold text-on-error-tint tabular-nums">
-                  Health {samplePreview.result.report.qualityBefore.score}/100
+                  Health {LANDING_SAMPLE_PREVIEW.qualityBefore}/100
                 </span>
               </div>
               <div className="font-mono text-xs flex flex-col gap-space-100">
@@ -538,7 +550,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="px-space-200 py-space-100 rounded-lg bg-success-tint border border-success/30 flex items-center justify-between">
                 <span className="title-4 text-text-primary">After cleaning (Import-ready)</span>
                 <span className="font-mono text-xs font-semibold text-on-success-tint tabular-nums">
-                  Health {samplePreview.result.report.qualityAfter.score}/100
+                  Health {LANDING_SAMPLE_PREVIEW.qualityAfter}/100
                 </span>
               </div>
               <div className="font-mono text-xs flex flex-col gap-space-100">
@@ -864,6 +876,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               );
             })}
           </RevealStaggerGrid>
+
+          <div className="mt-space-200 grid grid-cols-1 sm:grid-cols-2 gap-space-200">
+            <AppLink
+              to="/guides/clean-messy-excel-data"
+              onNavigate={onNavigate}
+              className="glass-surface glass-card-hover rounded-xl p-space-200 flex items-center justify-between gap-space-100"
+            >
+              <div className="space-y-space-25">
+                <p className="title-4 text-text-primary">How to clean messy Excel data before import</p>
+                <p className="caption-2 text-text-secondary">8-step walkthrough with a downloadable sample CSV.</p>
+              </div>
+              <ArrowRight size={16} weight="bold" className="text-primary shrink-0" aria-hidden="true" />
+            </AppLink>
+            <AppLink
+              to="/compare/browser-csv-cleaning-tools"
+              onNavigate={onNavigate}
+              className="glass-surface glass-card-hover rounded-xl p-space-200 flex items-center justify-between gap-space-100"
+            >
+              <div className="space-y-space-25">
+                <p className="title-4 text-text-primary">Compare browser-based CSV cleaning tools</p>
+                <p className="caption-2 text-text-secondary">Privacy, file limits, formats, diffs, and formula safety.</p>
+              </div>
+              <ArrowRight size={16} weight="bold" className="text-primary shrink-0" aria-hidden="true" />
+            </AppLink>
+          </div>
         </div>
       </RevealSection>
 

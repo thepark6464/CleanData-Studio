@@ -5,6 +5,8 @@ export type AppRoute =
   | '/cleaner'
   | '/pricing'
   | '/developers'
+  | '/guides/clean-messy-excel-data'
+  | '/compare/browser-csv-cleaning-tools'
   | '/about'
   | '/contact'
   | '/privacy'
@@ -22,6 +24,8 @@ const VALID_ROUTES = new Set<AppRoute>([
   '/cleaner',
   '/pricing',
   '/developers',
+  '/guides/clean-messy-excel-data',
+  '/compare/browser-csv-cleaning-tools',
   '/about',
   '/contact',
   '/privacy',
@@ -45,6 +49,8 @@ const ROUTE_ALIASES: Record<string, AppRoute> = {
   '/settings': '/dashboard/settings',
   '/billing': '/dashboard/billing',
   '/api-keys': '/dashboard/api-keys',
+  '/guides/excel-cleaning': '/guides/clean-messy-excel-data',
+  '/compare': '/compare/browser-csv-cleaning-tools',
   '/about-us': '/about',
   '/contact-us': '/contact',
   '/support': '/contact',

@@ -25,6 +25,66 @@
       }
     },
     {
+      "source": "/cleaner",
+      "destination": "/cleaner/index.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/pricing/index.html"
+    },
+    {
+      "source": "/developers",
+      "destination": "/developers/index.html"
+    },
+    {
+      "source": "/guides/clean-messy-excel-data",
+      "destination": "/guides/clean-messy-excel-data/index.html"
+    },
+    {
+      "source": "/compare/browser-csv-cleaning-tools",
+      "destination": "/compare/browser-csv-cleaning-tools/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms/index.html"
+    },
+    {
+      "source": "/refund-policy",
+      "destination": "/refund-policy/index.html"
+    },
+    {
+      "source": "/auth",
+      "destination": "/auth/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard/index.html"
+    },
+    {
+      "source": "/dashboard/billing",
+      "destination": "/dashboard/billing/index.html"
+    },
+    {
+      "source": "/dashboard/api-keys",
+      "destination": "/dashboard/api-keys/index.html"
+    },
+    {
+      "source": "/dashboard/settings",
+      "destination": "/dashboard/settings/index.html"
+    },
+    {
       "source": "/([^.]*)",
       "destination": "/index.html"
     },

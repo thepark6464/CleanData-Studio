@@ -7,3 +7,5 @@ export * from './exporter';
 export * from './engine';
 export * from './presets';
 export * from './savedPresets';
+export * from './profiler';
+export * from './cellDiagnostics';

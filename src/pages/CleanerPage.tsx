@@ -81,8 +81,13 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     format: 'csv' | 'xlsx';
   } | null>(null);
   const [inspection, setInspection] = useState<DatasetInspection | null>(null);
-  const [historyPast, setHistoryPast] = useState<string[][][]>([]);
-  const [historyFuture, setHistoryFuture] = useState<string[][][]>([]);
+  const [originalUploadedRows, setOriginalUploadedRows] = useState<string[][]>([]);
+  const [historyPast, setHistoryPast] = useState<
+    Array<{ rows: string[][]; originalRows: string[][] }>
+  >([]);
+  const [historyFuture, setHistoryFuture] = useState<
+    Array<{ rows: string[][]; originalRows: string[][] }>
+  >([]);
   const [operations, setOperations] = useState<CleaningOperationConfig[]>([]);
   const [formulaProtection, setFormulaProtection] = useState<boolean>(
     preferences.formulaProtection,
@@ -130,6 +135,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     const defaultOps = buildDefaultOperations(inspected, preferences);
     setRawFile({ fileObj, buffer, name: filename, format });
     setInspection(inspected);
+    setOriginalUploadedRows(inspected.rows);
     setHistoryPast([]);
     setHistoryFuture([]);
     setOperations(defaultOps);
@@ -142,7 +148,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     setStep(2);
   };
 
-  const rebuildInspectionWithRows = (nextRows: string[][]) => {
+  const rebuildInspectionWithRows = (nextRows: string[][], nextOriginalRows: string[][]) => {
     if (!inspection) return;
     const rebuilt = inspectParsedTable({
       filename: inspection.filename,
@@ -158,16 +164,20 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       rows: nextRows,
     });
     setInspection(rebuilt);
+    setOriginalUploadedRows(nextOriginalRows);
     setCleaningResult(null);
     setWorkspaceTab('inspect');
     setStep(2);
   };
 
-  const commitRowMutation = (nextRows: string[][]) => {
+  const commitRowMutation = (nextRows: string[][], nextOriginalRows = originalUploadedRows) => {
     if (!inspection) return;
-    setHistoryPast((prev) => [...prev.slice(-19), inspection.rows]);
+    setHistoryPast((prev) => [
+      ...prev.slice(-19),
+      { rows: inspection.rows, originalRows: originalUploadedRows },
+    ]);
     setHistoryFuture([]);
-    rebuildInspectionWithRows(nextRows);
+    rebuildInspectionWithRows(nextRows, nextOriginalRows);
   };
 
   const handleEditCell = (rowIndex: number, colIndex: number, nextValue: string) => {
@@ -177,14 +187,15 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
         ? row.map((cell, cIdx) => (cIdx === colIndex ? nextValue : cell))
         : row,
     );
-    commitRowMutation(nextRows);
+    commitRowMutation(nextRows, originalUploadedRows);
   };
 
   const handleDeleteRows = (rowIndices: number[]) => {
     if (!inspection || rowIndices.length === 0) return;
     const toDelete = new Set(rowIndices);
     const nextRows = inspection.rows.filter((_, idx) => !toDelete.has(idx));
-    commitRowMutation(nextRows);
+    const nextOriginals = originalUploadedRows.filter((_, idx) => !toDelete.has(idx));
+    commitRowMutation(nextRows, nextOriginals);
   };
 
   const handleTrimSelectedRows = (rowIndices: number[]) => {
@@ -193,23 +204,29 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
     const nextRows = inspection.rows.map((row, idx) =>
       toTrim.has(idx) ? row.map((cell) => cell.trim()) : row,
     );
-    commitRowMutation(nextRows);
+    commitRowMutation(nextRows, originalUploadedRows);
   };
 
   const handleUndo = () => {
     if (!inspection || historyPast.length === 0) return;
     const previous = historyPast[historyPast.length - 1];
     setHistoryPast((prev) => prev.slice(0, -1));
-    setHistoryFuture((prev) => [inspection.rows, ...prev]);
-    rebuildInspectionWithRows(previous);
+    setHistoryFuture((prev) => [
+      { rows: inspection.rows, originalRows: originalUploadedRows },
+      ...prev,
+    ]);
+    rebuildInspectionWithRows(previous.rows, previous.originalRows);
   };
 
   const handleRedo = () => {
     if (!inspection || historyFuture.length === 0) return;
     const next = historyFuture[0];
     setHistoryFuture((prev) => prev.slice(1));
-    setHistoryPast((prev) => [...prev, inspection.rows]);
-    rebuildInspectionWithRows(next);
+    setHistoryPast((prev) => [
+      ...prev,
+      { rows: inspection.rows, originalRows: originalUploadedRows },
+    ]);
+    rebuildInspectionWithRows(next.rows, next.originalRows);
   };
 
   const processBuffer = async (
@@ -240,6 +257,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
       }
       setRawFile(null);
       setInspection(null);
+      setOriginalUploadedRows([]);
       setOperations([]);
       setCleaningResult(null);
       setStep(1);
@@ -341,6 +359,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
           format: uploaded.input_format,
         });
         setInspection(placeholderInspection);
+        setOriginalUploadedRows([]);
         setHistoryPast([]);
         setHistoryFuture([]);
         setOperations(defaultOps);
@@ -832,39 +851,42 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
             aria-labelledby="cleaner-guide-heading"
             className="glass-surface rounded-xl p-space-300 space-y-space-200 text-xs text-text-secondary"
           >
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <h2 id="cleaner-guide-heading" className="font-title text-title-md text-text-primary">
-                How CleanData Studio keeps your spreadsheets safe
+                Online CSV and Excel data cleaner workflow
               </h2>
               <p className="leading-relaxed">
-                Select Browser Local mode to clean CSV, TSV, TXT, or XLSX files up to 5 MB inside your browser without uploading files to any server. Need to clean huge spreadsheets up to 250 MB or automate via REST API? Switch to Server API mode.
+                CleanData Studio is a deterministic CSV cleaner and Excel data cleaning tool built for CRM, operations, finance, and developer teams. Upload CSV, TSV, TXT, or XLSX files to inspect column profiles, highlight invalid, suspicious, and missing cells (Red, Orange, Yellow), preview every change before export, and download clean CSV or XLSX spreadsheets with formula-injection protection and leading zeros preserved.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-space-200 md:grid-cols-3 pt-space-100 border-t border-outline">
               <div className="space-y-1">
-                <h3 className="font-label text-label-sm text-text-primary">Browser Local Mode (Free)</h3>
+                <h3 className="font-label text-label-sm text-text-primary">Browser Local Mode (Free, ≤5 MB)</h3>
                 <p className="leading-relaxed">
-                  Your file is processed locally in your browser. Includes inline grid edits, smart presets, saved presets, before/after comparison, and clipboard/CSV/XLSX export.
+                  Clean spreadsheets up to 5 MB directly in your browser with zero server upload and no account required. Includes data profiling, cell-level error highlighting, inline edits with Undo/Redo, smart presets, side-by-side diff preview, and CSV/XLSX/clipboard export.
                 </p>
               </div>
               <div className="space-y-1">
-                <h3 className="font-label text-label-sm text-text-primary">Server API Mode (FastAPI)</h3>
+                <h3 className="font-label text-label-sm text-text-primary">Server API Mode (FastAPI, up to 250 MB)</h3>
                 <p className="leading-relaxed">
-                  Your file is processed securely through CleanData Studio&apos;s server processing workflow for large batches up to 250 MB (1 credit per 1,000 rows, 24-hour input deletion).
+                  Process larger CSV and XLSX batches securely via CleanData Studio&apos;s FastAPI backend using identical deterministic rules. Billed at 1 credit per 1,000 rows (rounded up), with automatic credit refunds on failed jobs and 24-hour scheduled input deletion.
                 </p>
               </div>
               <div className="space-y-1">
-                <h3 className="font-label text-label-sm text-text-primary">Related Resources</h3>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5">
+                <h3 className="font-label text-label-sm text-text-primary">Guides &amp; Related Resources</h3>
+                <div className="flex flex-col gap-1.5 pt-0.5">
+                  <AppLink to="/guides/clean-messy-excel-data" onNavigate={onNavigate} className="text-primary hover:underline">
+                    How to clean messy Excel data before import
+                  </AppLink>
+                  <AppLink to="/compare/browser-csv-cleaning-tools" onNavigate={onNavigate} className="text-primary hover:underline">
+                    Compare browser-based CSV cleaning tools
+                  </AppLink>
                   <AppLink to="/pricing" onNavigate={onNavigate} className="text-primary hover:underline">
-                    View INR Pricing
+                    View free limits and INR server pricing
                   </AppLink>
                   <AppLink to="/developers" onNavigate={onNavigate} className="text-primary hover:underline">
-                    REST API v1 Docs
-                  </AppLink>
-                  <AppLink to="/privacy" onNavigate={onNavigate} className="text-primary hover:underline">
-                    Privacy Policy
+                    Automate cleaning via REST API v1 docs
                   </AppLink>
                 </div>
               </div>
@@ -908,7 +930,7 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
                         : 'text-text-secondary hover:text-text-primary'
                     }`}
                   >
-                    Step 2: Raw Grid &amp; Edit
+                    Step 2: Profile, Grid &amp; Edit
                   </button>
                 </div>
                 <span className="font-caption text-caption text-text-muted">
@@ -1022,6 +1044,30 @@ export const CleanerPage: React.FC<CleanerPageProps> = ({
                 canRedo={historyFuture.length > 0}
                 onUndo={handleUndo}
                 onRedo={handleRedo}
+                dayFirst={
+                  operations.find((op) => op.id === 'standardize_dates')?.id === 'standardize_dates'
+                    ? (
+                        operations.find((op) => op.id === 'standardize_dates') as Extract<
+                          CleaningOperationConfig,
+                          { id: 'standardize_dates' }
+                        >
+                      ).params.dayFirst
+                    : preferences.dayFirst
+                }
+                phoneRegion={
+                  operations.find((op) => op.id === 'normalize_phone_numbers')?.id ===
+                  'normalize_phone_numbers'
+                    ? (
+                        operations.find((op) => op.id === 'normalize_phone_numbers') as Extract<
+                          CleaningOperationConfig,
+                          { id: 'normalize_phone_numbers' }
+                        >
+                      ).params.defaultRegion
+                    : preferences.phoneRegion
+                }
+                originalRows={originalUploadedRows}
+                isLoading={isLoading}
+                onRequestNewUpload={() => fileInputRef.current?.click()}
               />
             )}
           </div>

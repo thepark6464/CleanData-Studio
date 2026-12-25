@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Footer } from './components/Footer';
 import { TopBar } from './components/TopBar';
@@ -8,19 +8,52 @@ import { AuthProvider, useAuth } from './lib/auth/AuthContext';
 import { useAppRouter } from './lib/router';
 import { clearManagedSeoMetadata, syncRouteSeoMetadata } from './lib/seo/routeMeta';
 import messyCustomersFixture from '../fixtures/messy_customers.csv?raw';
-import { AboutPage } from './pages/AboutPage';
-import { ApiKeysPage } from './pages/ApiKeysPage';
-import { AuthPage } from './pages/AuthPage';
-import { BillingPage } from './pages/BillingPage';
-import { CleanerPage } from './pages/CleanerPage';
-import { ContactPage } from './pages/ContactPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { DevelopersPage } from './pages/DevelopersPage';
 import { LandingPage } from './pages/LandingPage';
-import { PrivacyPage, RefundPolicyPage, TermsPage } from './pages/LegalPages';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { PricingPage } from './pages/PricingPage';
-import { SettingsPage } from './pages/SettingsPage';
+
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const ApiKeysPage = lazy(() => import('./pages/ApiKeysPage').then((m) => ({ default: m.ApiKeysPage })));
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const BillingPage = lazy(() => import('./pages/BillingPage').then((m) => ({ default: m.BillingPage })));
+const CleanerPage = lazy(() => import('./pages/CleanerPage').then((m) => ({ default: m.CleanerPage })));
+const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const CsvToolsComparisonPage = lazy(() =>
+  import('./pages/CsvToolsComparisonPage').then((m) => ({ default: m.CsvToolsComparisonPage })),
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const DevelopersPage = lazy(() =>
+  import('./pages/DevelopersPage').then((m) => ({ default: m.DevelopersPage })),
+);
+const ExcelCleaningGuidePage = lazy(() =>
+  import('./pages/ExcelCleaningGuidePage').then((m) => ({ default: m.ExcelCleaningGuidePage })),
+);
+const PrivacyPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage })));
+const RefundPolicyPage = lazy(() =>
+  import('./pages/LegalPages').then((m) => ({ default: m.RefundPolicyPage })),
+);
+const TermsPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.TermsPage })));
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+const PricingPage = lazy(() =>
+  import('./pages/PricingPage').then((m) => ({ default: m.PricingPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      className="mx-auto flex min-h-[40vh] max-w-[1200px] items-center justify-center px-space-200 py-space-600 text-sm text-text-secondary"
+      role="status"
+      aria-live="polite"
+    >
+      Loading page…
+    </div>
+  );
+}
 
 function AppShell() {
   const { route, navigate } = useAppRouter();
@@ -77,7 +110,7 @@ function AppShell() {
       <CursorLight />
 
       {isAppShellRoute ? (
-        <>
+        <Suspense fallback={<RouteLoadingFallback />}>
           {route === '/cleaner' && (
             <CleanerPage
               fileInputRef={fileInputRef}
@@ -98,7 +131,7 @@ function AppShell() {
           {route === '/dashboard/billing' && <BillingPage onNavigate={navigate} />}
           {route === '/dashboard/api-keys' && <ApiKeysPage onNavigate={navigate} />}
           {route === '/dashboard/settings' && <SettingsPage onNavigate={navigate} />}
-        </>
+        </Suspense>
       ) : (
         <>
           <TopBar
@@ -115,15 +148,26 @@ function AppShell() {
             {route === '/' && (
               <LandingPage onNavigate={navigate} onTrySampleFile={handleTrySampleFile} />
             )}
-            {route === '/pricing' && <PricingPage onNavigate={navigate} />}
-            {route === '/developers' && <DevelopersPage onNavigate={navigate} />}
-            {route === '/about' && <AboutPage onNavigate={navigate} />}
-            {route === '/contact' && <ContactPage onNavigate={navigate} />}
-            {route === '/privacy' && <PrivacyPage onNavigate={navigate} />}
-            {route === '/terms' && <TermsPage onNavigate={navigate} />}
-            {route === '/refund-policy' && <RefundPolicyPage onNavigate={navigate} />}
-            {route === '/auth' && <AuthPage onNavigate={navigate} />}
-            {route === '/404' && <NotFoundPage onNavigate={navigate} />}
+            <Suspense fallback={<RouteLoadingFallback />}>
+              {route === '/pricing' && <PricingPage onNavigate={navigate} />}
+              {route === '/developers' && <DevelopersPage onNavigate={navigate} />}
+              {route === '/guides/clean-messy-excel-data' && (
+                <ExcelCleaningGuidePage
+                  onNavigate={navigate}
+                  onTrySampleFile={handleTrySampleFile}
+                />
+              )}
+              {route === '/compare/browser-csv-cleaning-tools' && (
+                <CsvToolsComparisonPage onNavigate={navigate} />
+              )}
+              {route === '/about' && <AboutPage onNavigate={navigate} />}
+              {route === '/contact' && <ContactPage onNavigate={navigate} />}
+              {route === '/privacy' && <PrivacyPage onNavigate={navigate} />}
+              {route === '/terms' && <TermsPage onNavigate={navigate} />}
+              {route === '/refund-policy' && <RefundPolicyPage onNavigate={navigate} />}
+              {route === '/auth' && <AuthPage onNavigate={navigate} />}
+              {route === '/404' && <NotFoundPage onNavigate={navigate} />}
+            </Suspense>
           </main>
 
           <Footer onNavigate={navigate} />

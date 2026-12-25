@@ -65,7 +65,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </nav>
 
             <nav aria-label="Company navigation" className="flex flex-col gap-space-50 font-body text-body-sm">
-              <p className="font-label text-label-sm text-text-primary pb-space-50">Company</p>
+              <p className="font-label text-label-sm text-text-primary pb-space-50">Resources &amp; Company</p>
+              <AppLink to="/guides/clean-messy-excel-data" onNavigate={onNavigate} className={LINK_CLASS}>
+                Excel cleaning guide
+              </AppLink>
+              <AppLink to="/compare/browser-csv-cleaning-tools" onNavigate={onNavigate} className={LINK_CLASS}>
+                Compare CSV tools
+              </AppLink>
               <AppLink to="/about" onNavigate={onNavigate} className={LINK_CLASS}>
                 About us
               </AppLink>

@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Edit3,
   Eraser,
   Info,
@@ -12,20 +14,18 @@ import {
   X,
 } from 'lucide-react';
 import {
-  COUPON_EMPTY_TOKENS,
-  defaultNumericRuleForHeader,
-  isCouponHeader,
-  isFormulaTrigger,
-  isMissingValue,
-  isValidEmailSyntax,
-  parseDateValue,
-  validateAndFormatPhone,
-  validateNumericValue,
-  type ColumnProfile,
+  collectDatasetCellIssues,
+  filterCellIssues,
+  stepFlaggedIssueIndex,
+  type CellHighlightCategory,
+  type CellIssue,
   type DatasetInspection,
+  type SupportedPhoneRegion,
 } from '../lib/cleaner';
+import { CellInspectorPanel } from './CellInspectorPanel';
+import { DataProfilingDashboard, type GridDrilldownOptions } from './DataProfilingDashboard';
 
-interface InspectionPanelProps {
+export interface InspectionPanelProps {
   inspection: DatasetInspection;
   onDelimiterOverride: (delimiter: ',' | ';' | '\t' | '|') => void;
   onSheetChange?: (sheetName: string) => void;
@@ -36,16 +36,15 @@ interface InspectionPanelProps {
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  dayFirst?: boolean;
+  phoneRegion?: SupportedPhoneRegion;
+  originalRows?: ReadonlyArray<ReadonlyArray<string>>;
+  initialViewTab?: 'profile' | 'preview' | 'columns';
+  isLoading?: boolean;
+  onRequestNewUpload?: () => void;
 }
 
-type CellIssueSeverity = 'none' | 'warning' | 'error' | 'info';
-
-interface CellDiagnosis {
-  severity: CellIssueSeverity;
-  code: string;
-  label: string;
-  suggestion: string;
-}
+const ROWS_PER_PAGE = 100;
 
 const DELIMITER_LABELS: Record<',' | ';' | '\t' | '|', string> = {
   ',': 'Comma (,)',
@@ -60,130 +59,29 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function diagnoseCell(
-  raw: string,
-  header: string,
-  profile?: ColumnProfile,
-): CellDiagnosis {
-  const val = raw ?? '';
-  const trimmed = val.trim();
-  const isCouponCol = isCouponHeader(header);
-  const isNumericCol =
-    profile?.detectedType === 'integer' || profile?.detectedType === 'decimal';
-
-  if (isCouponCol && trimmed === '') {
-    if (val !== '') {
-      return {
-        severity: 'warning',
-        code: 'WHITESPACE',
-        label: 'Whitespace-only coupon cell',
-        suggestion: 'Trim whitespace to canonical empty coupon',
-      };
-    }
-    return { severity: 'none', code: 'OK', label: '', suggestion: '' };
+function getCellHighlightClasses(
+  issue: CellIssue | null,
+  isActive: boolean,
+): string {
+  if (!issue) {
+    return isActive
+      ? 'bg-info-tint/45 text-text-primary ring-2 ring-inset ring-primary'
+      : 'text-text-primary';
   }
-
-  if (isCouponCol && COUPON_EMPTY_TOKENS.has(trimmed.toLowerCase())) {
-    return {
-      severity: 'info',
-      code: 'COUPON_SENTINEL',
-      label: `Sentinel coupon "${trimmed}"`,
-      suggestion: 'Canonicalize Coupon Codes converts "NONE"/null to empty',
-    };
+  switch (issue.category) {
+    case 'invalid':
+      return isActive
+        ? 'bg-rose-100 text-rose-950 ring-2 ring-inset ring-rose-600 font-medium'
+        : 'bg-rose-50 text-rose-900 shadow-[inset_0_0_0_1px_rgba(225,29,72,0.38)]';
+    case 'suspicious':
+      return isActive
+        ? 'bg-orange-100 text-orange-950 ring-2 ring-inset ring-orange-600 font-medium'
+        : 'bg-orange-50 text-orange-950 shadow-[inset_0_0_0_1px_rgba(234,88,12,0.38)]';
+    case 'missing':
+      return isActive
+        ? 'bg-yellow-100 text-yellow-950 ring-2 ring-inset ring-yellow-600 font-medium'
+        : 'bg-yellow-50 text-yellow-950 shadow-[inset_0_0_0_1px_rgba(202,138,4,0.45)]';
   }
-
-  if (isFormulaTrigger(val, isNumericCol)) {
-    return {
-      severity: 'error',
-      code: 'FORMULA',
-      label: 'Formula-injection trigger (=, +, -, @)',
-      suggestion: 'Protected by Formula Guard on export',
-    };
-  }
-
-  if (isMissingValue(val)) {
-    return {
-      severity: 'warning',
-      code: 'MISSING',
-      label: trimmed === '' ? 'Empty cell' : `Placeholder token "${trimmed}"`,
-      suggestion:
-        trimmed === ''
-          ? 'Configure Missing Value strategy or fill inline'
-          : 'Placeholder-to-Null cleans sentinel text to empty',
-    };
-  }
-
-  if (val !== trimmed || / {2,}|\t/.test(val)) {
-    return {
-      severity: 'info',
-      code: 'WHITESPACE',
-      label: 'Leading, trailing, or repeated spaces',
-      suggestion: 'Trim Whitespace removes extra spaces automatically',
-    };
-  }
-
-  if (profile?.detectedType === 'email') {
-    if (!isValidEmailSyntax(val)) {
-      return {
-        severity: 'error',
-        code: 'INVALID_EMAIL',
-        label: 'Invalid email syntax',
-        suggestion: 'Fix inline or clear with Normalize Emails',
-      };
-    }
-    if (trimmed !== trimmed.toLowerCase()) {
-      return {
-        severity: 'info',
-        code: 'EMAIL_CASE',
-        label: 'Uppercase characters in email',
-        suggestion: 'Normalize Emails lowercases addresses cleanly',
-      };
-    }
-  }
-
-  if (profile?.detectedType === 'date') {
-    const parsed = parseDateValue(val, true);
-    if (!parsed.valid) {
-      return {
-        severity: 'error',
-        code: 'INVALID_DATE',
-        label: 'Unparseable or out-of-range date',
-        suggestion: 'Edit date inline or enable Clear invalid dates',
-      };
-    }
-    if (parsed.ambiguous) {
-      return {
-        severity: 'warning',
-        code: 'AMBIGUOUS_DATE',
-        label: 'Ambiguous date (DD/MM vs MM/DD)',
-        suggestion: 'Confirm Day-first or Month-first explicitly in rules',
-      };
-    }
-  }
-
-  if (profile?.detectedType === 'phone') {
-    const phoneCheck = validateAndFormatPhone(val, 'IN', 'E.164');
-    if (!phoneCheck.valid) {
-      return {
-        severity: 'error',
-        code: 'INVALID_PHONE',
-        label: 'Invalid or junk phone number',
-        suggestion: 'Select correct phone region or clear invalid phones',
-      };
-    }
-  }
-
-  const numericRule = defaultNumericRuleForHeader(header);
-  if (numericRule && !validateNumericValue(val, numericRule).valid) {
-    return {
-      severity: 'error',
-      code: 'INVALID_NUMBER',
-      label: 'Out-of-range or invalid numeric value',
-      suggestion: 'Edit value inline or enable Validate Numeric Fields',
-    };
-  }
-
-  return { severity: 'none', code: 'OK', label: '', suggestion: '' };
 }
 
 export const InspectionPanel: React.FC<InspectionPanelProps> = ({
@@ -197,11 +95,25 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
   canRedo = false,
   onUndo,
   onRedo,
+  dayFirst = true,
+  phoneRegion = 'IN',
+  originalRows,
+  initialViewTab = 'profile',
+  isLoading = false,
+  onRequestNewUpload,
 }) => {
-  const [viewTab, setViewTab] = useState<'preview' | 'columns'>('preview');
+  const [viewTab, setViewTab] = useState<'profile' | 'preview' | 'columns'>(initialViewTab);
   const [issueOnlyFilter, setIssueOnlyFilter] = useState<boolean>(false);
+  const [issueCategoryFilter, setIssueCategoryFilter] = useState<CellHighlightCategory | 'all'>('all');
+  const [columnFilter, setColumnFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [gridPage, setGridPage] = useState<number>(0);
+  const [jumpRowDraft, setJumpRowDraft] = useState<string>('');
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
+  const [activeCell, setActiveCell] = useState<{
+    rowIndex: number;
+    colIndex: number;
+  } | null>(null);
   const [editingCell, setEditingCell] = useState<{
     rowIdx: number;
     colIdx: number;
@@ -209,6 +121,141 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
   } | null>(null);
 
   const { problems } = inspection;
+  const isPartialMetadata = inspection.rows.length === 0 && inspection.rowCount > 0;
+
+  // Reset active selection cleanly when loading a distinct file
+  useEffect(() => {
+    setActiveCell(null);
+    setEditingCell(null);
+    setSelectedRows(new Set());
+    setColumnFilter(null);
+    setIssueCategoryFilter('all');
+    setIssueOnlyFilter(false);
+    setGridPage(0);
+    setJumpRowDraft('');
+  }, [inspection.filename, inspection.byteSize, inspection.selectedSheet, inspection.delimiter]);
+
+  const diagnostics = useMemo(
+    () =>
+      collectDatasetCellIssues(inspection, {
+        dayFirst,
+        phoneRegion,
+      }),
+    [inspection, dayFirst, phoneRegion],
+  );
+
+  const filteredIssues = useMemo(
+    () =>
+      filterCellIssues(diagnostics.issues, {
+        category: issueCategoryFilter,
+        columnName: columnFilter,
+      }),
+    [diagnostics.issues, issueCategoryFilter, columnFilter],
+  );
+
+  // Precompute structural row flags (blank / exact duplicate) in one linear pass
+  const rowMeta = useMemo(() => {
+    const seenKeys = new Set<string>();
+    return inspection.rows.map((row) => {
+      const isBlank = row.every((c) => (c ?? '').trim() === '');
+      const key = isBlank ? '' : row.join('\u0001');
+      const isDuplicate = !isBlank && seenKeys.has(key);
+      if (!isBlank) seenKeys.add(key);
+      return { isBlank, isDuplicate };
+    });
+  }, [inspection.rows]);
+
+  // Index flagged rows by (categoryFilter, columnFilter) so pagination + filtering stay fast across large datasets
+  const columnFilterIndex = useMemo(() => {
+    if (!columnFilter) return -1;
+    return inspection.columnProfiles.findIndex((c) => c.name === columnFilter);
+  }, [inspection.columnProfiles, columnFilter]);
+
+  const matchingRowIndices = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filterByCategory = issueCategoryFilter !== 'all';
+    const filterByIssues = issueOnlyFilter || filterByCategory;
+
+    // Fast path: full grid with no search/issue filter
+    if (!q && !filterByIssues && !columnFilter) {
+      return inspection.rows.map((_, idx) => idx);
+    }
+
+    const colStart = columnFilterIndex >= 0 ? columnFilterIndex : 0;
+    const colEnd =
+      columnFilterIndex >= 0 ? columnFilterIndex + 1 : inspection.columnProfiles.length;
+
+    const indices: number[] = [];
+    for (let rowIdx = 0; rowIdx < inspection.rows.length; rowIdx++) {
+      const row = inspection.rows[rowIdx] ?? [];
+
+      if (q) {
+        const matchesSearch = row.some((c) => (c ?? '').toLowerCase().includes(q));
+        if (!matchesSearch) continue;
+      }
+
+      if (filterByIssues) {
+        let matchedIssue = false;
+        if (!filterByCategory && !columnFilter) {
+          const meta = rowMeta[rowIdx];
+          if (meta?.isBlank || meta?.isDuplicate) {
+            matchedIssue = true;
+          }
+        }
+        if (!matchedIssue) {
+          for (let colIdx = colStart; colIdx < colEnd; colIdx++) {
+            const issue = diagnostics.inspectCell(rowIdx, colIdx);
+            if (issue && (!filterByCategory || issue.category === issueCategoryFilter)) {
+              matchedIssue = true;
+              break;
+            }
+          }
+        }
+        if (!matchedIssue) continue;
+      }
+
+      indices.push(rowIdx);
+    }
+    return indices;
+  }, [
+    inspection.rows,
+    inspection.columnProfiles.length,
+    searchQuery,
+    issueOnlyFilter,
+    issueCategoryFilter,
+    columnFilter,
+    columnFilterIndex,
+    rowMeta,
+    diagnostics,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(matchingRowIndices.length / ROWS_PER_PAGE));
+  const safeGridPage = Math.min(gridPage, totalPages - 1);
+
+  useEffect(() => {
+    if (gridPage !== safeGridPage) {
+      setGridPage(safeGridPage);
+    }
+  }, [gridPage, safeGridPage]);
+
+  const visibleRowData = useMemo(() => {
+    const start = safeGridPage * ROWS_PER_PAGE;
+    const pageSlice = matchingRowIndices.slice(start, start + ROWS_PER_PAGE);
+    return pageSlice.map((rowIdx) => {
+      const row = inspection.rows[rowIdx] ?? [];
+      const meta = rowMeta[rowIdx] ?? { isBlank: false, isDuplicate: false };
+      const cellIssues = inspection.headers.map((_, colIdx) =>
+        diagnostics.inspectCell(rowIdx, colIdx),
+      );
+      return {
+        row,
+        rowIdx,
+        isBlank: meta.isBlank,
+        isDuplicate: meta.isDuplicate,
+        cellIssues,
+      };
+    });
+  }, [matchingRowIndices, safeGridPage, inspection.rows, inspection.headers, rowMeta, diagnostics]);
 
   const detectedIssues = [
     { label: 'Blank rows', count: problems.emptyRows },
@@ -222,39 +269,134 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
     { label: 'Formula triggers', count: problems.formulaCells },
   ].filter((item) => item.count > 0);
 
-  const analyzedRows = useMemo(() => {
-    const slice = inspection.rows.slice(0, 100);
-    const seenKeys = new Set<string>();
-    return slice.map((row, rowIdx) => {
-      const isBlank = row.every((c) => (c ?? '').trim() === '');
-      const key = JSON.stringify(row);
-      const isDuplicate = !isBlank && seenKeys.has(key);
-      if (!isBlank) seenKeys.add(key);
+  const navigateToCell = (
+    rowIndex: number,
+    colIndex: number,
+    clearFiltersIfHidden = true,
+  ) => {
+    setActiveCell({ rowIndex, colIndex });
+    const posInFiltered = matchingRowIndices.indexOf(rowIndex);
+    if (posInFiltered !== -1) {
+      setGridPage(Math.floor(posInFiltered / ROWS_PER_PAGE));
+    } else if (clearFiltersIfHidden) {
+      setIssueOnlyFilter(false);
+      setIssueCategoryFilter('all');
+      setColumnFilter(null);
+      setSearchQuery('');
+      setGridPage(Math.floor(rowIndex / ROWS_PER_PAGE));
+    }
+  };
 
-      const cellDiagnoses = inspection.headers.map((header, colIdx) =>
-        diagnoseCell(row[colIdx] ?? '', header, inspection.columnProfiles[colIdx]),
-      );
-      const hasIssue =
-        isBlank ||
-        isDuplicate ||
-        cellDiagnoses.some((d) => d.severity !== 'none');
+  const handleStepIssue = (direction: 'next' | 'prev') => {
+    const { nextIssue } = stepFlaggedIssueIndex(
+      filteredIssues,
+      activeCell ? { rowIndex: activeCell.rowIndex, columnIndex: activeCell.colIndex } : null,
+      direction,
+    );
+    if (!nextIssue) return;
+    navigateToCell(nextIssue.rowIndex, nextIssue.columnIndex, false);
+  };
 
-      return { row, rowIdx, isBlank, isDuplicate, cellDiagnoses, hasIssue };
-    });
-  }, [inspection]);
+  const handleJumpToRowSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = Number.parseInt(jumpRowDraft.trim(), 10);
+    if (!Number.isFinite(parsed) || inspection.rows.length === 0) return;
+    const clampedRowIdx = Math.max(0, Math.min(inspection.rows.length - 1, parsed - 1));
 
-  const filteredPreviewRows = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return analyzedRows.filter((item) => {
-      if (issueOnlyFilter && !item.hasIssue) return false;
-      if (!q) return true;
-      return item.row.some((c) => (c ?? '').toLowerCase().includes(q));
-    });
-  }, [analyzedRows, issueOnlyFilter, searchQuery]);
+    // Focus the first flagged cell on the target row (within active column filter if set), else col 0
+    let targetCol = columnFilterIndex >= 0 ? columnFilterIndex : 0;
+    const colStart = columnFilterIndex >= 0 ? columnFilterIndex : 0;
+    const colEnd =
+      columnFilterIndex >= 0 ? columnFilterIndex + 1 : inspection.columnProfiles.length;
+    for (let c = colStart; c < colEnd; c++) {
+      if (diagnostics.inspectCell(clampedRowIdx, c)) {
+        targetCol = c;
+        break;
+      }
+    }
+    navigateToCell(clampedRowIdx, targetCol, true);
+  };
+
+  const handleCategoryFilterClick = (nextCat: CellHighlightCategory | 'all') => {
+    setIssueCategoryFilter(nextCat);
+    if (nextCat !== 'all') {
+      setIssueOnlyFilter(true);
+    }
+    setGridPage(0);
+  };
+
+  const handleOpenGridFromProfile = (opts?: GridDrilldownOptions) => {
+    const nextCategory = opts?.category ?? 'all';
+    const nextCol = opts?.columnName !== undefined ? opts.columnName : null;
+    const nextIssuesOnly =
+      opts?.issuesOnly !== undefined ? opts.issuesOnly : nextCategory !== 'all';
+
+    setIssueCategoryFilter(nextCategory);
+    setColumnFilter(nextCol);
+    setIssueOnlyFilter(nextIssuesOnly);
+    setSearchQuery('');
+    setViewTab('preview');
+
+    if (opts?.targetCell) {
+      const { rowIndex, colIndex } = opts.targetCell;
+      setActiveCell({ rowIndex, colIndex });
+      // Locate page cleanly using direct row math when not filtered, or reset if target might be excluded
+      if (!nextIssuesOnly && nextCategory === 'all') {
+        setGridPage(Math.floor(rowIndex / ROWS_PER_PAGE));
+      } else {
+        setGridPage(0);
+      }
+    } else if (nextCategory !== 'all' || nextCol) {
+      // Automatically focus first matching issue when drilling down into a column or severity bucket
+      const scoped = filterCellIssues(diagnostics.issues, {
+        category: nextCategory,
+        columnName: nextCol,
+      });
+      if (scoped.length > 0) {
+        setActiveCell({
+          rowIndex: scoped[0].rowIndex,
+          colIndex: scoped[0].columnIndex,
+        });
+      }
+      setGridPage(0);
+    } else {
+      setGridPage(0);
+    }
+  };
+
+  const currentIssuePosition = useMemo(() => {
+    if (!activeCell) return 0;
+    const idx = filteredIssues.findIndex(
+      (i) => i.rowIndex === activeCell.rowIndex && i.columnIndex === activeCell.colIndex,
+    );
+    return idx >= 0 ? idx + 1 : 0;
+  }, [filteredIssues, activeCell]);
+
+  const activeCellDetails = useMemo(() => {
+    if (!activeCell || isPartialMetadata) return null;
+    const { rowIndex, colIndex } = activeCell;
+    const colProfile = inspection.columnProfiles[colIndex];
+    if (!colProfile || rowIndex < 0 || rowIndex >= inspection.rows.length) return null;
+
+    const currentValue = inspection.rows[rowIndex]?.[colIndex] ?? '';
+    const originalUploadedValue =
+      originalRows && rowIndex < originalRows.length
+        ? originalRows[rowIndex]?.[colIndex]
+        : undefined;
+    const issue = diagnostics.inspectCell(rowIndex, colIndex, currentValue);
+
+    return {
+      columnName: colProfile.name,
+      detectedType: colProfile.detectedType,
+      currentValue,
+      originalUploadedValue,
+      issue,
+    };
+  }, [activeCell, isPartialMetadata, inspection, originalRows, diagnostics]);
 
   const allVisibleSelected =
-    filteredPreviewRows.length > 0 &&
-    filteredPreviewRows.every((r) => selectedRows.has(r.rowIdx));
+    visibleRowData.length > 0 &&
+    visibleRowData.every((r) => selectedRows.has(r.rowIdx));
 
   const toggleRowSelection = (rowIdx: number) => {
     setSelectedRows((prev) => {
@@ -269,7 +411,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
     if (allVisibleSelected) {
       setSelectedRows(new Set());
     } else {
-      setSelectedRows(new Set(filteredPreviewRows.map((r) => r.rowIdx)));
+      setSelectedRows(new Set(visibleRowData.map((r) => r.rowIdx)));
     }
   };
 
@@ -290,6 +432,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
     if (!onDeleteRows || selectedRows.size === 0) return;
     onDeleteRows(Array.from(selectedRows));
     setSelectedRows(new Set());
+    setActiveCell(null);
   };
 
   const handleBulkTrim = () => {
@@ -443,7 +586,20 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
 
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-space-100 border-b border-outline pb-space-100">
-          <div className="glass-segmented inline-flex rounded-lg p-1" role="tablist">
+          <div className="glass-segmented inline-flex rounded-lg p-1 overflow-x-auto max-w-full" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewTab === 'profile'}
+              onClick={() => setViewTab('profile')}
+              className={`rounded-md px-space-100 py-1 font-label text-label-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                viewTab === 'profile'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              Data Profile ({inspection.columnCount})
+            </button>
             <button
               type="button"
               role="tab"
@@ -455,7 +611,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              Spreadsheet Grid ({Math.min(100, inspection.rows.length)} rows)
+              Spreadsheet Grid ({inspection.rowCount.toLocaleString()} rows)
             </button>
             <button
               type="button"
@@ -472,7 +628,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
             </button>
           </div>
 
-          {viewTab === 'preview' && (
+          {viewTab === 'preview' && !isPartialMetadata && (
             <div className="flex flex-wrap items-center gap-space-100">
               <div className="relative">
                 <Search
@@ -482,29 +638,221 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                 <input
                   type="search"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setGridPage(0);
+                  }}
                   placeholder="Filter rows..."
                   aria-label="Filter preview rows"
-                  className="glass-input h-9 w-44 sm:w-52 rounded-md pl-8 pr-3 text-xs"
+                  className="glass-input h-9 w-40 sm:w-48 rounded-md pl-8 pr-3 text-xs"
                 />
               </div>
 
               <button
                 type="button"
                 aria-pressed={issueOnlyFilter}
-                onClick={() => setIssueOnlyFilter((prev) => !prev)}
+                onClick={() => {
+                  const next = !issueOnlyFilter;
+                  setIssueOnlyFilter(next);
+                  if (!next) {
+                    setIssueCategoryFilter('all');
+                  }
+                  setGridPage(0);
+                }}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-space-100 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   issueOnlyFilter
-                    ? 'border-warning/60 bg-warning-tint text-on-warning-tint'
+                    ? 'border-orange-400 bg-orange-50 text-orange-950'
                     : 'border-outline bg-surface text-text-secondary hover:text-text-primary'
                 }`}
               >
-                <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+                <AlertTriangle className="h-3.5 w-3.5 text-orange-700" aria-hidden="true" />
                 <span>Issues only</span>
               </button>
             </div>
           )}
         </div>
+
+        {/* Flagged Cell Navigator, Category Filter & Jump-to-Row Bar */}
+        {viewTab === 'preview' && !isPartialMetadata && (
+          <div className="space-y-space-100">
+            <div
+              data-testid="cell-issue-navigator"
+              className="flex flex-col gap-space-100 rounded-md border border-outline bg-surface-elevated p-space-100 xl:flex-row xl:items-center xl:justify-between"
+            >
+              {/* Category Filter Pills (Distinct Red / Orange / Yellow + Label) */}
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="Filter flagged cells by severity"
+              >
+                <button
+                  type="button"
+                  aria-pressed={issueCategoryFilter === 'all'}
+                  onClick={() => handleCategoryFilterClick('all')}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded border px-2 text-[11px] font-medium tabular-nums cursor-pointer ${
+                    issueCategoryFilter === 'all'
+                      ? 'border-primary bg-info-tint text-on-info-tint'
+                      : 'border-outline bg-surface text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  <span>All ({diagnostics.totalIssues.toLocaleString()})</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={issueCategoryFilter === 'invalid'}
+                  onClick={() => handleCategoryFilterClick('invalid')}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded border px-2 text-[11px] font-medium tabular-nums cursor-pointer ${
+                    issueCategoryFilter === 'invalid'
+                      ? 'border-rose-500 bg-rose-100 text-rose-950'
+                      : 'border-rose-200 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-xs bg-rose-600" aria-hidden="true" />
+                  <span>Invalid · Red ({diagnostics.countsByCategory.invalid.toLocaleString()})</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={issueCategoryFilter === 'suspicious'}
+                  onClick={() => handleCategoryFilterClick('suspicious')}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded border px-2 text-[11px] font-medium tabular-nums cursor-pointer ${
+                    issueCategoryFilter === 'suspicious'
+                      ? 'border-orange-500 bg-orange-100 text-orange-950'
+                      : 'border-orange-200 bg-orange-50 text-orange-950 hover:bg-orange-100'
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-xs bg-orange-500" aria-hidden="true" />
+                  <span>
+                    Suspicious · Orange ({diagnostics.countsByCategory.suspicious.toLocaleString()})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={issueCategoryFilter === 'missing'}
+                  onClick={() => handleCategoryFilterClick('missing')}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded border px-2 text-[11px] font-medium tabular-nums cursor-pointer ${
+                    issueCategoryFilter === 'missing'
+                      ? 'border-yellow-600 bg-yellow-100 text-yellow-950'
+                      : 'border-yellow-300 bg-yellow-50 text-yellow-950 hover:bg-yellow-100'
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-xs bg-yellow-500" aria-hidden="true" />
+                  <span>Missing · Yellow ({diagnostics.countsByCategory.missing.toLocaleString()})</span>
+                </button>
+
+                {columnFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setColumnFilter(null);
+                      setGridPage(0);
+                    }}
+                    className="inline-flex h-7 items-center gap-1 rounded border border-primary/40 bg-info-tint px-2 text-[11px] font-medium text-on-info-tint hover:opacity-90 cursor-pointer"
+                  >
+                    <span>Column: {columnFilter}</span>
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {/* Prev / Next Flagged Cell + Jump to Row */}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-testid="prev-issue-btn"
+                    disabled={filteredIssues.length === 0}
+                    onClick={() => handleStepIssue('prev')}
+                    className="glass-btn-secondary inline-flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Previous issue</span>
+                  </button>
+                  <span className="font-mono text-[11px] tabular-nums text-text-secondary px-1">
+                    {filteredIssues.length === 0
+                      ? '0 issues'
+                      : currentIssuePosition > 0
+                      ? `${currentIssuePosition.toLocaleString()} / ${filteredIssues.length.toLocaleString()}`
+                      : `${filteredIssues.length.toLocaleString()} flagged`}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="next-issue-btn"
+                    disabled={filteredIssues.length === 0}
+                    onClick={() => handleStepIssue('next')}
+                    className="glass-btn-secondary inline-flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium disabled:opacity-40 cursor-pointer"
+                  >
+                    <span>Next issue</span>
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleJumpToRowSubmit} className="inline-flex items-center gap-1">
+                  <label htmlFor="jump-to-row-input" className="sr-only">
+                    Jump to row number
+                  </label>
+                  <input
+                    id="jump-to-row-input"
+                    data-testid="jump-to-row-input"
+                    type="number"
+                    min={1}
+                    max={Math.max(1, inspection.rows.length)}
+                    value={jumpRowDraft}
+                    onChange={(e) => setJumpRowDraft(e.target.value)}
+                    placeholder="Row #"
+                    className="glass-input h-7 w-20 rounded px-2 font-mono text-[11px] tabular-nums"
+                  />
+                  <button
+                    type="submit"
+                    disabled={inspection.rows.length === 0}
+                    className="glass-btn-secondary inline-flex h-7 items-center rounded px-2 text-[11px] font-medium disabled:opacity-40 cursor-pointer"
+                  >
+                    Jump
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {diagnostics.isIndexedListTruncated && (
+              <p className="font-mono text-[11px] text-text-muted">
+                Showing exact counts across all {inspection.rowCount.toLocaleString()} rows; Prev/Next stepper indexes the first {diagnostics.maxIndexedIssues.toLocaleString()} flagged cells to keep navigation responsive.
+              </p>
+            )}
+
+            {/* Selected Cell Inspection & Optional Safe Correction Panel */}
+            <CellInspectorPanel
+              activeCell={activeCell}
+              columnName={activeCellDetails?.columnName ?? ''}
+              detectedType={activeCellDetails?.detectedType ?? 'text'}
+              currentValue={activeCellDetails?.currentValue ?? ''}
+              originalUploadedValue={activeCellDetails?.originalUploadedValue}
+              issue={activeCellDetails?.issue ?? null}
+              totalIssues={diagnostics.totalIssues}
+              countsByCategory={diagnostics.countsByCategory}
+              filteredIssueCount={filteredIssues.length}
+              currentIssuePosition={currentIssuePosition}
+              canUndo={canUndo}
+              onApplyValue={onEditCell}
+              onStartInlineEdit={(rowIndex, colIndex) => {
+                const draft = inspection.rows[rowIndex]?.[colIndex] ?? '';
+                setEditingCell({ rowIdx: rowIndex, colIdx: colIndex, draft });
+              }}
+              onUndo={onUndo}
+              onJumpToFirstIssue={() => {
+                if (filteredIssues.length > 0) {
+                  navigateToCell(filteredIssues[0].rowIndex, filteredIssues[0].columnIndex, false);
+                } else if (diagnostics.issues.length > 0) {
+                  navigateToCell(
+                    diagnostics.issues[0].rowIndex,
+                    diagnostics.issues[0].columnIndex,
+                    true,
+                  );
+                }
+              }}
+              onPrevIssue={() => handleStepIssue('prev')}
+              onNextIssue={() => handleStepIssue('next')}
+            />
+          </div>
+        )}
 
         {/* Bulk selection bar */}
         {viewTab === 'preview' && selectedRows.size > 0 && (
@@ -545,185 +893,288 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
           </div>
         )}
 
-        {/* Color legend */}
-        {viewTab === 'preview' && (
+        {/* Explicit Color Legend + Edit Hint */}
+        {viewTab === 'preview' && !isPartialMetadata && (
           <div className="flex flex-wrap items-center justify-between gap-space-100 text-[11px] text-text-muted">
             <div className="flex flex-wrap items-center gap-space-200">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-error-tint border border-error/50" />
-                <span>Invalid / Risky formula</span>
+                <span className="h-2.5 w-2.5 rounded-xs border border-rose-400 bg-rose-100" aria-hidden="true" />
+                <span className="text-rose-900 font-medium">Red: Invalid value</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-warning-tint border border-warning/50" />
-                <span>Needs review / Blank</span>
+                <span className="h-2.5 w-2.5 rounded-xs border border-orange-400 bg-orange-100" aria-hidden="true" />
+                <span className="text-orange-950 font-medium">Orange: Suspicious / inconsistent</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-info-tint border border-primary/40" />
-                <span>Formatting cleanup suggested</span>
+                <span className="h-2.5 w-2.5 rounded-xs border border-yellow-500 bg-yellow-100" aria-hidden="true" />
+                <span className="text-yellow-950 font-medium">Yellow: Missing value</span>
               </span>
             </div>
             {onEditCell && (
               <span className="inline-flex items-center gap-1 text-text-secondary">
                 <Edit3 className="h-3 w-3 text-primary" aria-hidden="true" />
-                <span>Double-click any cell to edit inline</span>
+                <span>Click any cell to inspect · Double-click or Enter to edit</span>
               </span>
             )}
           </div>
         )}
 
-        {/* Spreadsheet Grid or Column Overview */}
-        {viewTab === 'preview' ? (
-          <div className="glass-table-wrap overflow-x-auto rounded-lg">
-            {analyzedRows.length === 0 ? (
-              <div className="p-space-400 text-center text-sm text-text-secondary">
-                Headers loaded ({inspection.headers.join(', ')}), with 0 data rows.
-              </div>
-            ) : filteredPreviewRows.length === 0 ? (
-              <div className="p-space-400 text-center text-sm text-text-secondary">
-                No rows in the first 100 rows match your current filter.
-              </div>
-            ) : (
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="bg-background-secondary text-text-secondary border-b border-outline">
-                  <tr>
-                    <th scope="col" className="w-9 px-2.5 py-2.5 text-center border-r border-outline">
-                      <input
-                        type="checkbox"
-                        checked={allVisibleSelected}
-                        onChange={toggleSelectAllVisible}
-                        aria-label="Select all visible rows"
-                        className="h-3.5 w-3.5 rounded border-outline cursor-pointer"
-                      />
-                    </th>
-                    <th
-                      scope="col"
-                      className="sticky left-0 z-10 bg-background-secondary px-3 py-2.5 font-mono font-medium text-text-muted border-r border-outline w-12 text-right"
-                    >
-                      #
-                    </th>
-                    {inspection.headers.map((header, i) => (
-                      <th
-                        key={`${header}-${i}`}
-                        scope="col"
-                        className="px-3 py-2.5 font-semibold text-text-primary whitespace-nowrap border-r border-outline-variant last:border-r-0"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span>{header}</span>
-                          <span className="font-mono text-[10px] font-normal text-text-muted">
-                            {inspection.columnProfiles[i]?.detectedType}
-                          </span>
-                        </div>
+        {/* Data Profile Dashboard, Spreadsheet Grid, or Column Overview */}
+        {viewTab === 'profile' ? (
+          <DataProfilingDashboard
+            inspection={inspection}
+            dayFirst={dayFirst}
+            phoneRegion={phoneRegion}
+            isLoading={isLoading}
+            onUploadAnother={onRequestNewUpload}
+            onOpenGrid={handleOpenGridFromProfile}
+          />
+        ) : viewTab === 'preview' ? (
+          <div className="space-y-space-100">
+            <div className="glass-table-wrap overflow-x-auto rounded-lg">
+              {isPartialMetadata ? (
+                <div className="p-space-400 text-center text-xs text-text-secondary space-y-1">
+                  <p className="font-semibold text-text-primary">
+                    Server API large-file mode ({inspection.rowCount.toLocaleString()} rows)
+                  </p>
+                  <p>
+                    Row-level grid highlighting is skipped in the browser for files larger than 5 MB so memory stays bounded. Configure rules on the right and run the FastAPI cleaning job to export cleaned rows and the audit Issues CSV.
+                  </p>
+                </div>
+              ) : inspection.rows.length === 0 ? (
+                <div className="p-space-400 text-center text-sm text-text-secondary">
+                  Headers loaded ({inspection.headers.join(', ')}), with 0 data rows.
+                </div>
+              ) : visibleRowData.length === 0 ? (
+                <div className="p-space-400 text-center text-xs text-text-secondary space-y-2">
+                  <p>No rows match your current filter criteria.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIssueOnlyFilter(false);
+                      setIssueCategoryFilter('all');
+                      setColumnFilter(null);
+                      setSearchQuery('');
+                      setGridPage(0);
+                    }}
+                    className="text-primary font-medium hover:underline cursor-pointer"
+                  >
+                    Reset grid filters
+                  </button>
+                </div>
+              ) : (
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead className="bg-background-secondary text-text-secondary border-b border-outline">
+                    <tr>
+                      <th scope="col" className="w-9 px-2.5 py-2.5 text-center border-r border-outline">
+                        <input
+                          type="checkbox"
+                          checked={allVisibleSelected}
+                          onChange={toggleSelectAllVisible}
+                          aria-label="Select all visible rows"
+                          className="h-3.5 w-3.5 rounded border-outline cursor-pointer"
+                        />
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant font-mono">
-                  {filteredPreviewRows.map(({ row, rowIdx, isBlank, isDuplicate, cellDiagnoses }) => {
-                    const isSelected = selectedRows.has(rowIdx);
-                    return (
-                      <tr
-                        key={rowIdx}
-                        className={
-                          isSelected
-                            ? 'bg-info-tint'
-                            : isBlank
-                            ? 'bg-warning-tint/60'
-                            : isDuplicate
-                            ? 'bg-info-tint/50'
-                            : 'hover:bg-surface-elevated'
-                        }
+                      <th
+                        scope="col"
+                        className="sticky left-0 z-10 bg-background-secondary px-3 py-2.5 font-mono font-medium text-text-muted border-r border-outline w-12 text-right"
                       >
-                        <td className="px-2.5 py-2 text-center border-r border-outline">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleRowSelection(rowIdx)}
-                            aria-label={`Select row ${rowIdx + 1}`}
-                            className="h-3.5 w-3.5 rounded border-outline cursor-pointer"
-                          />
-                        </td>
-                        <td
-                          className="sticky left-0 z-10 bg-surface px-3 py-2 text-right text-text-muted border-r border-outline tabular-nums"
-                          title={isDuplicate ? 'Exact duplicate of an earlier row' : undefined}
+                        #
+                      </th>
+                      {inspection.headers.map((header, i) => {
+                        const isColFocused = columnFilter === header;
+                        return (
+                          <th
+                            key={`${header}-${i}`}
+                            scope="col"
+                            className={`px-3 py-2.5 font-semibold whitespace-nowrap border-r border-outline-variant last:border-r-0 ${
+                              isColFocused
+                                ? 'bg-info-tint text-on-info-tint'
+                                : 'text-text-primary'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span>{header}</span>
+                              <span className="font-mono text-[10px] font-normal text-text-muted">
+                                {inspection.columnProfiles[i]?.detectedType}
+                              </span>
+                            </div>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-outline-variant font-mono">
+                    {visibleRowData.map(({ row, rowIdx, isBlank, isDuplicate, cellIssues }) => {
+                      const isSelected = selectedRows.has(rowIdx);
+                      const isActiveRow = activeCell?.rowIndex === rowIdx;
+                      return (
+                        <tr
+                          key={rowIdx}
+                          className={
+                            isSelected
+                              ? 'bg-info-tint'
+                              : isBlank
+                              ? 'bg-yellow-50/70'
+                              : isDuplicate
+                              ? 'bg-info-tint/40'
+                              : isActiveRow
+                              ? 'bg-surface-elevated'
+                              : 'hover:bg-surface-elevated'
+                          }
                         >
-                          <span>{rowIdx + 1}</span>
-                          {isDuplicate && (
-                            <span className="ml-1 font-sans text-[10px] font-semibold text-on-info-tint">
-                              DUP
-                            </span>
-                          )}
-                        </td>
-                        {inspection.headers.map((_, colIdx) => {
-                          const cell = row[colIdx] ?? '';
-                          const diag = cellDiagnoses[colIdx];
-                          const isEditing =
-                            editingCell?.rowIdx === rowIdx && editingCell?.colIdx === colIdx;
+                          <td className="px-2.5 py-2 text-center border-r border-outline">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleRowSelection(rowIdx)}
+                              aria-label={`Select row ${rowIdx + 1}`}
+                              className="h-3.5 w-3.5 rounded border-outline cursor-pointer"
+                            />
+                          </td>
+                          <td
+                            className="sticky left-0 z-10 bg-surface px-3 py-2 text-right text-text-muted border-r border-outline tabular-nums"
+                            title={isDuplicate ? 'Exact duplicate of an earlier row' : undefined}
+                          >
+                            <span>{rowIdx + 1}</span>
+                            {isDuplicate && (
+                              <span className="ml-1 font-sans text-[10px] font-semibold text-on-info-tint">
+                                DUP
+                              </span>
+                            )}
+                          </td>
+                          {inspection.headers.map((header, colIdx) => {
+                            const cell = row[colIdx] ?? '';
+                            const issue = cellIssues[colIdx] ?? null;
+                            const isEditing =
+                              editingCell?.rowIdx === rowIdx && editingCell?.colIdx === colIdx;
+                            const isActiveCell =
+                              activeCell?.rowIndex === rowIdx && activeCell?.colIndex === colIdx;
 
-                          const cellTone =
-                            diag.severity === 'error'
-                              ? 'bg-error-tint text-on-error-tint shadow-[inset_0_0_0_1px_rgba(244,63,94,0.35)]'
-                              : diag.severity === 'warning'
-                              ? 'bg-warning-tint text-on-warning-tint shadow-[inset_0_0_0_1px_rgba(245,158,11,0.35)]'
-                              : diag.severity === 'info'
-                              ? 'bg-info-tint text-accent-light shadow-[inset_0_0_0_1px_rgba(79,70,229,0.28)]'
-                              : 'text-text-primary';
+                            const cellTone = getCellHighlightClasses(issue, isActiveCell);
 
-                          const tooltipText =
-                            diag.severity !== 'none'
-                              ? `${diag.label} — ${diag.suggestion}`
+                            const tooltipText = issue
+                              ? `${issue.categoryLabel} · ${issue.title}: ${issue.reason}`
                               : cell;
 
-                          return (
-                            <td
-                              key={colIdx}
-                              onDoubleClick={() => {
-                                if (onEditCell) {
-                                  setEditingCell({ rowIdx, colIdx, draft: cell });
-                                }
-                              }}
-                              title={tooltipText}
-                              className={`max-w-[260px] px-3 py-2 border-r border-outline-variant last:border-r-0 ${
-                                isEditing
-                                  ? 'p-1 bg-surface-elevated'
-                                  : `truncate whitespace-pre ${cellTone}`
-                              } ${onEditCell ? 'cursor-text' : ''}`}
-                            >
-                              {isEditing ? (
-                                <input
-                                  type="text"
-                                  autoFocus
-                                  value={editingCell.draft}
-                                  aria-label={`Edit row ${rowIdx + 1} column ${inspection.headers[colIdx]}`}
-                                  onChange={(e) =>
-                                    setEditingCell((prev) =>
-                                      prev ? { ...prev, draft: e.target.value } : null,
-                                    )
+                            const cellAriaLabel = issue
+                              ? `Row ${rowIdx + 1}, ${header}, ${issue.categoryLabel}: ${issue.title}`
+                              : `Row ${rowIdx + 1}, ${header}: ${cell === '' ? 'empty' : cell}`;
+
+                            return (
+                              <td
+                                key={colIdx}
+                                data-cell-category={issue?.category ?? 'clean'}
+                                data-row-index={rowIdx}
+                                data-col-index={colIdx}
+                                tabIndex={isEditing ? -1 : 0}
+                                aria-label={cellAriaLabel}
+                                onClick={() => {
+                                  if (!isEditing) {
+                                    setActiveCell({ rowIndex: rowIdx, colIndex: colIdx });
                                   }
-                                  onBlur={commitCellEdit}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      commitCellEdit();
-                                    } else if (e.key === 'Escape') {
-                                      e.preventDefault();
-                                      setEditingCell(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (isEditing) return;
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    setActiveCell({ rowIndex: rowIdx, colIndex: colIdx });
+                                  } else if (e.key === 'F2' && onEditCell) {
+                                    e.preventDefault();
+                                    setActiveCell({ rowIndex: rowIdx, colIndex: colIdx });
+                                    setEditingCell({ rowIdx, colIdx, draft: cell });
+                                  }
+                                }}
+                                onDoubleClick={() => {
+                                  setActiveCell({ rowIndex: rowIdx, colIndex: colIdx });
+                                  if (onEditCell) {
+                                    setEditingCell({ rowIdx, colIdx, draft: cell });
+                                  }
+                                }}
+                                title={tooltipText}
+                                className={`max-w-[260px] px-3 py-2 border-r border-outline-variant last:border-r-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset ${
+                                  isEditing
+                                    ? 'p-1 bg-surface-elevated'
+                                    : `truncate whitespace-pre cursor-pointer ${cellTone}`
+                                }`}
+                              >
+                                {isEditing ? (
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    value={editingCell.draft}
+                                    aria-label={`Edit row ${rowIdx + 1} column ${header}`}
+                                    onChange={(e) =>
+                                      setEditingCell((prev) =>
+                                        prev ? { ...prev, draft: e.target.value } : null,
+                                      )
                                     }
-                                  }}
-                                  className="w-full min-w-[110px] rounded border border-primary bg-surface px-2 py-1 font-mono text-xs text-text-primary focus:outline-none"
-                                />
-                              ) : cell === '' ? (
-                                <span className="italic text-text-muted">empty</span>
-                              ) : (
-                                cell
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                                    onBlur={commitCellEdit}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        commitCellEdit();
+                                      } else if (e.key === 'Escape') {
+                                        e.preventDefault();
+                                        setEditingCell(null);
+                                      }
+                                    }}
+                                    className="w-full min-w-[110px] rounded border border-primary bg-surface px-2 py-1 font-mono text-xs text-text-primary focus:outline-none"
+                                  />
+                                ) : cell === '' ? (
+                                  <span className="italic text-text-muted">empty</span>
+                                ) : (
+                                  cell
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Windowed Pagination Bar (keeps <= 100 rows rendered in DOM) */}
+            {matchingRowIndices.length > ROWS_PER_PAGE && (
+              <div
+                data-testid="grid-pagination-bar"
+                className="flex flex-wrap items-center justify-between gap-space-100 rounded-md border border-outline bg-surface-elevated px-space-200 py-space-100 text-xs"
+              >
+                <span className="font-mono text-[11px] tabular-nums text-text-secondary">
+                  Showing rows {(safeGridPage * ROWS_PER_PAGE + 1).toLocaleString()}–
+                  {Math.min(
+                    matchingRowIndices.length,
+                    (safeGridPage + 1) * ROWS_PER_PAGE,
+                  ).toLocaleString()}{' '}
+                  of {matchingRowIndices.length.toLocaleString()}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={safeGridPage === 0}
+                    onClick={() => setGridPage((p) => Math.max(0, p - 1))}
+                    className="glass-btn-secondary inline-flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium disabled:opacity-40 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Prev 100</span>
+                  </button>
+                  <span className="font-mono text-[11px] tabular-nums text-text-muted px-1">
+                    Page {safeGridPage + 1} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeGridPage >= totalPages - 1}
+                    onClick={() => setGridPage((p) => Math.min(totalPages - 1, p + 1))}
+                    className="glass-btn-secondary inline-flex h-7 items-center gap-1 rounded px-2 text-[11px] font-medium disabled:opacity-40 cursor-pointer"
+                  >
+                    <span>Next 100</span>
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         ) : (
@@ -741,6 +1192,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {inspection.columnProfiles.map((col) => {
+                  const counts = diagnostics.countsByColumn[col.name];
                   const notes: string[] = [];
                   if (col.invalidCount > 0) notes.push(`${col.invalidCount} invalid value(s)`);
                   if (col.ambiguousDateCount > 0) notes.push(`${col.ambiguousDateCount} ambiguous date(s)`);
@@ -750,7 +1202,19 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                   return (
                     <tr key={col.name} className="hover:bg-surface-elevated">
                       <td className="px-3 py-2.5 font-medium text-text-primary whitespace-nowrap">
-                        {col.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleOpenGridFromProfile({
+                              columnName: col.name,
+                              issuesOnly: (counts?.total ?? 0) > 0,
+                              category: 'all',
+                            })
+                          }
+                          className="hover:text-primary hover:underline text-left cursor-pointer"
+                        >
+                          {col.name}
+                        </button>
                       </td>
                       <td className="px-3 py-2.5 font-mono text-accent-light whitespace-nowrap">
                         {col.detectedType}
@@ -760,7 +1224,7 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
                       </td>
                       <td
                         className={`px-3 py-2.5 text-right font-mono tabular-nums ${
-                          col.invalidCount > 0 ? 'font-semibold text-on-error-tint' : 'text-text-secondary'
+                          col.invalidCount > 0 ? 'font-semibold text-rose-900' : 'text-text-secondary'
                         }`}
                       >
                         {col.invalidCount}
@@ -786,4 +1250,3 @@ export const InspectionPanel: React.FC<InspectionPanelProps> = ({
     </section>
   );
 };
-

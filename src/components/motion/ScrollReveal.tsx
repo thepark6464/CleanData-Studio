@@ -32,7 +32,7 @@ export const RevealHeading: React.FC<RevealHeadingProps> = ({
   const prefersReduced = useReducedMotion();
   const MotionTag = motion[as];
 
-  if (prefersReduced || !canObserveViewport()) {
+  if (immediate || prefersReduced || !canObserveViewport()) {
     const Tag = as;
     return (
       <Tag id={id} className={className}>
@@ -46,9 +46,8 @@ export const RevealHeading: React.FC<RevealHeadingProps> = ({
       id={id}
       className={className}
       initial={{ opacity: 0, y: 28 }}
-      {...(immediate
-        ? { animate: { opacity: 1, y: 0 } }
-        : { whileInView: { opacity: 1, y: 0 }, viewport: VIEWPORT_CONFIG })}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={VIEWPORT_CONFIG}
       transition={{ duration: 0.8, delay, ease: CINEMATIC_EASE }}
     >
       {children}
@@ -76,7 +75,7 @@ export const RevealText: React.FC<RevealTextProps> = ({
   const prefersReduced = useReducedMotion();
   const MotionTag = motion[as];
 
-  if (prefersReduced || !canObserveViewport()) {
+  if (immediate || prefersReduced || !canObserveViewport()) {
     const Tag = as;
     return (
       <Tag id={id} className={className}>
@@ -90,9 +89,8 @@ export const RevealText: React.FC<RevealTextProps> = ({
       id={id}
       className={className}
       initial={{ opacity: 0, y: 22 }}
-      {...(immediate
-        ? { animate: { opacity: 1, y: 0 } }
-        : { whileInView: { opacity: 1, y: 0 }, viewport: VIEWPORT_CONFIG })}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={VIEWPORT_CONFIG}
       transition={{ duration: 0.7, delay, ease: CINEMATIC_EASE }}
     >
       {children}
@@ -117,7 +115,7 @@ export const RevealMedia: React.FC<RevealMediaProps> = ({
 }) => {
   const prefersReduced = useReducedMotion();
 
-  if (prefersReduced || !canObserveViewport()) {
+  if (immediate || prefersReduced || !canObserveViewport()) {
     return (
       <div id={id} className={className}>
         {children}
@@ -130,9 +128,8 @@ export const RevealMedia: React.FC<RevealMediaProps> = ({
       id={id}
       className={className}
       initial={{ opacity: 0, y: 24, scale: 0.975 }}
-      {...(immediate
-        ? { animate: { opacity: 1, y: 0, scale: 1 } }
-        : { whileInView: { opacity: 1, y: 0, scale: 1 }, viewport: VIEWPORT_CONFIG })}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={VIEWPORT_CONFIG}
       transition={{ duration: 0.78, delay, ease: CINEMATIC_EASE }}
     >
       {children}
