@@ -47,7 +47,12 @@ def export_dataframe_to_csv_bytes(
             safe_row.append(safe_val)
         writer.writerow(safe_row)
 
-    return buf.getvalue().encode("utf-8"), escaped_count
+    csv_text = buf.getvalue()
+    # Match frontend Papa.unparse(..., newline='\n') parity by removing only the
+    # single row terminator appended by csv.writer after the final row.
+    if csv_text.endswith("\n"):
+        csv_text = csv_text[:-1]
+    return csv_text.encode("utf-8"), escaped_count
 
 
 def export_issues_to_csv_bytes(
